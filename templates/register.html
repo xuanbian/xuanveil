@@ -8,7 +8,7 @@
     <p class="section-sub">注册即可提交档案、评论、收藏、赚取经验与徽章。早期注册者自动获得「元老」头衔。</p>
     <div class="divider"></div>
     {% if err %}<div class="alert err">✕ {{ err }}</div>{% endif %}
-    <form method="post" action="/register" class="form-grid" style="grid-template-columns:1fr">
+    <form method="post" action="/register" onsubmit="if(!window.XVGame){if(window.XVToast)XVToast('交互引擎加载中，请稍候重试','info');else alert('交互引擎加载中，请稍候重试');return false}return true" class="form-grid" style="grid-template-columns:1fr">
       <div class="field"><label>代号 / HANDLE <em>*</em></label><input name="handle" required minlength="2" placeholder="字母数字下划线"></div>
       <div class="field"><label>显示名 / DISPLAY NAME <em>*</em></label><input name="display_name" required placeholder="你的名字"></div>
       <div class="field"><label>邮箱 / EMAIL（可选）</label><input type="email" name="email" placeholder="you@example.com"></div>

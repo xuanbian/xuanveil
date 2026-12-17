@@ -7,7 +7,7 @@
     <h1 class="section-title">重新<em>接入</em></h1>
     <div class="divider"></div>
     {% if err %}<div class="alert err">✕ {{ err }}</div>{% endif %}
-    <form method="post" action="/login" class="form-grid" style="grid-template-columns:1fr">
+    <form method="post" action="/login" onsubmit="if(!window.XVGame){if(window.XVToast)XVToast('交互引擎加载中，请稍候重试','info');else alert('交互引擎加载中，请稍候重试');return false}return true" class="form-grid" style="grid-template-columns:1fr">
       <div class="field"><label>代号或邮箱 / HANDLE</label><input name="handle" required placeholder="你的编纂者代号"></div>
       <div class="field"><label>密码 / PASSWORD</label><input type="password" name="password" required placeholder="••••••••"></div>
       <button class="btn btn-filled">接入 / LOG IN →</button>

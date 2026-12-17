@@ -19,7 +19,7 @@
         <div class="u-desc" style="white-space:pre-line;max-height:160px;overflow:hidden">{{ s.body_cn }}</div>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px">
           <span style="font-family:var(--mono);font-size:11px;color:var(--ink-dim)">▲ {{ s.upvotes }} 票 · {{ s.views }} 次观测 · 状态 {{ s.status }}</span>
-          <form method="post" action="/community/upvote/{{ s.id }}"><button type="submit" class="btn btn-ghost" style="padding:6px 14px">▲ 支持</button></form>
+          <form method="post" action="/community/upvote/{{ s.id }}" onsubmit="if(!window.XVGame){if(window.XVToast)XVToast('交互引擎加载中，请稍候重试','info');else alert('交互引擎加载中，请稍候重试');return false}return true"><button type="submit" class="btn btn-ghost" style="padding:6px 14px">▲ 支持</button></form>
         </div>
       </div>
       {% else %}

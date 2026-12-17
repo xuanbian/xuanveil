@@ -15,7 +15,7 @@
     <div class="alert err">✕ {{ error }}</div>
     {% endif %}
 
-    <form method="post" action="/submit" class="form-grid reveal">
+    <form method="post" action="/submit" onsubmit="if(!window.XVGame){if(window.XVToast)XVToast('交互引擎加载中，请稍候重试','info');else alert('交互引擎加载中，请稍候重试');return false}return true" class="form-grid reveal">
       <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" placeholder="Leave this field empty">
       <div class="field">
         <label>编纂者署名 / AUTHOR <em>*</em></label>
