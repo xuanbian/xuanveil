@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}开放实验室 · OPEN LAB{% endblock %}
+{% block desc %}玄帷开放实验室：异常档案 JSON 生成器、随机种子、分级鉴定器、API 调试、数据格式转换等多功能工具箱。{% endblock %}
+{% block head %}
+<style>
+.lab-wrap{max-width:1040px;margin:0 auto}
+.lab-hero{padding:42px 0 12px;text-align:center}
+.lab-hero h1{font-family:var(--serif);font-size:clamp(30px,5vw,54px);font-weight:900;color:var(--bone)}
+.lab-hero h1 em{font-style:normal;color:var(--gold)}
+.lab-hero .sub{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--ink-dim);margin-top:8px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:22px 0}
+.tab{font-family:var(--mono);font-size:11px;padding:8px 14px;border:1px solid var(--line);background:var(--panel);color:var(--ink-dim);cursor:pointer;transition:.18s}
+.tab:hover,.tab.active{border-color:var(--gold);color:var(--bone);background:rgba(176,141,63,.1)}
+.tool{border:1px solid var(--line);background:var(--panel);padding:24px;display:none}
+.tool.active{display:block}
+.tool h2{font-family:var(--serif);font-size:20px;color:var(--bone);margin-bottom:4px}
+.tool .d{font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-bottom:18px;line-height:1.8}
+.tool label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink-dim);margin:12px 0 6px}
+.tool input,.tool select,.tool textarea{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--bone);padding:10px 12px;font-family:var(--serif);font-size:14px}
+.tool textarea{min-height:120px;resize:vertical;line-height:1.8;font-family:var(--mono);font-size:12px}
+.tool .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tool .btn{margin-top:16px}
+.out{background:#08080a;border:1px solid var(--line);border-left:3px solid var(--gold);padding:16px;margin-top:16px;font-family:var(--mono);font-size:12px;line-height:1.8;color:var(--ink);white-space:pre-wrap;word-break:break-all;min-height:60px}
+.gauge{display:flex;align-items:center;gap:12px;margin-top:14px;font-family:var(--mono);font-size:12px}
+.gauge .track{flex:1;height:8px;background:#1c1a1f;border:1px solid var(--line)}
+.gauge .fill{height:100%;transition:width .5s}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font-family:var(--mono);font-size:11px;padding:5px 10px;border:1px solid var(--line);color:var(--gold)}
+@media(max-width:640px){.tool .row{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+<section style="padding:0">
+<div class="wrap lab-wrap">
+  <div class="lab-hero">
+    <div class="eyebrow">[ OPEN TOOLKIT · 面向编纂者的工具 ]</div>
+    <h1>开放<em>实验室</em></h1>
+    <div class="sub">OPEN LAB · 把帷幕拆成零件，再重新组装</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="show('json',this)">◈ 档案 JSON 生成器</button>
+    <button class="tab" onclick="show('seed',this)">⚄ 随机种子</button>
+    <button class="tab" onclick="show('grade',this)">◈ 分级鉴定器</button>
+    <button class="tab" onclick="show('api',this)">⌘ API 调试台</button>
+    <button class="tab" onclick="show('convert',this)">⇄ 格式转换</button>
+  </div>
+
+  <!-- JSON 生成器 -->
+  <div class="tool active" id="tool-json">
+    <h2>档案 JSON 生成器</h2>
+    <div class="d">填写字段，生成符合玄帷开放 API 规范的档案 JSON，可直接用于投稿或二次创作。</div>
+    <div class="row">
+      <div><label>编号 / ID</label><input id="jId" value="AV-001"></div>
+      <div><label>分级 / CLASS</label><select id="jClass"><option>Euclid</option><option>Safe</option><option>Keter</option><option>Apollyon</option></select></div>
+    </div>
+    <label>中文名</label><input id="jName" value="无名异常">
+    <label>摘要</label><input id="jSummary" value="一段尚未被归档的现象。">
+    <label>收容程序（每行一条）</label><textarea id="jProc">保持距离观测。&#10;禁止直接凝视。</textarea>
+    <button class="btn btn-filled" onclick="genJSON()">生成 JSON ↓</button>
+    <div class="out" id="outJson">等待生成…</div>
+  </div>
+
+  <!-- 随机种子 -->
+  <div class="tool" id="tool-seed">
+    <h2>随机种子生成器</h2>
+    <div class="d">基于确定性哈希，同样的种子永远得到同样的结果——适合可复现的创作与实验。</div>
+    <label>种子字符串</label><input id="seedIn" value="玄帷·万象卷" oninput="genSeed()">
+    <div class="chips" id="seedChips"></div>
+    <button class="btn" onclick="genSeed()">↻ 重新生成</button>
+    <div class="out" id="outSeed">等待生成…</div>
+  </div>
+
+  <!-- 分级鉴定器 -->
+  <div class="tool" id="tool-grade">
+    <h2>收容分级鉴定器</h2>
+    <div class="d">根据异常特性勾选，给出建议分级（娱乐向参考，非官方裁定）。</div>
+    <div id="gradeChecks"></div>
+    <button class="btn btn-filled" onclick="grade()">鉴定分级 ↓</button>
+    <div class="gauge"><span>SAFE</span><div class="track"><div class="fill" id="gradeFill" style="width:0;background:#3fbf7f"></div></div><span>KETER</span></div>
+    <div class="out" id="outGrade">等待鉴定…</div>
+  </div>
+
+  <!-- API 调试台 -->
+  <div class="tool" id="tool-api">
+    <h2>API 调试台</h2>
+    <div class="d">选择开放端点，即时查看返回。只读公开数据，无需密钥。</div>
+    <label>端点</label>
+    <select id="apiEndpoint">
+      <option value="/api/v1/stats">GET /api/v1/stats — 站点统计</option>
+      <option value="/api/v1/universes">GET /api/v1/universes — 多宇宙分区</option>
+      <option value="/api/v1/random">GET /api/v1/random — 随机条目</option>
+      <option value="/api/v1/search?q=镜">GET /api/v1/search — 搜索</option>
+      <option value="/api/v1/entries?limit=3">GET /api/v1/entries — 档案列表</option>
+      <option value="/health">GET /health — 健康检查</option>
+    </select>
+    <button class="btn btn-filled" onclick="callApi()">▶ 发送请求</button>
+    <div class="out" id="outApi">等待请求…</div>
+  </div>
+
+  <!-- 格式转换 -->
+  <div class="tool" id="tool-convert">
+    <h2>数据格式转换</h2>
+    <div class="d">在 JSON / Markdown / CSV 之间转换档案列表结构。</div>
+    <label>输入（JSON 数组）</label>
+    <textarea id="cvIn">[{"id":"X-001","name_cn":"噬影匣","class":"Euclid"},{"id":"A-108","name_cn":"审批","class":"Keter"}]</textarea>
+    <label>目标格式</label>
+    <select id="cvFmt"><option value="md">Markdown 表格</option><option value="csv">CSV</option><option value="json">压缩 JSON</option></select>
+    <button class="btn btn-filled" onclick="convert()">⇄ 转换</button>
+    <div class="out" id="outCv">等待转换…</div>
+  </div>
+</div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+function esc(s){return window.XVEscape(s);}
+function show(id,el){
+  document.querySelectorAll('.tool').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  document.getElementById('tool-'+id).classList.add('active');el.classList.add('active');
+}
+function genJSON(){
+  var o={id:document.getElementById('jId').value,name_cn:document.getElementById('jName').value,
+    class:document.getElementById('jClass').value,summary:document.getElementById('jSummary').value,
+    procedure:document.getElementById('jProc').value.split('\n').filter(Boolean),
+    universe:'xuanshu',_generator:'玄帷开放实验室'};
+  document.getElementById('outJson').textContent=JSON.stringify(o,null,2);
+}
+function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
+function genSeed(){
+  var s=document.getElementById('seedIn').value||'玄帷',h=hash(s),out=[];
+  var realms=['玄枢界','厄瑞波斯层','灰塔','镜渊','基建局'];
+  var traits=['认知污染','记忆改写','空间折叠','因果倒置','低频共振','影子增殖'];
+  var cls=['Safe','Euclid','Keter'];
+  document.getElementById('seedChips').innerHTML='';
+  for(var i=0;i<4;i++){
+    var v=hash(s+'|'+i),chip=document.createElement('span');chip.className='chip';
+    chip.textContent=realms[v%5]+' · '+cls[(v>>3)%3];
+    document.getElementById('seedChips').appendChild(chip);
+    out.push('#'+(i+1)+' 编号 AV-'+String(100+v%900)+' / 特性 '+traits[(v>>6)%6]);
+  }
+  document.getElementById('outSeed').textContent='种子「'+s+'」→ 哈希 '+h+'\n'+out.join('\n');
+}
+var GRADE_ITEMS=[
+  ['可被安全观测且无扩散风险',0],['需要特定条件才会触发',1],['会改写接触者记忆',2],
+  ['具备认知污染特性',3],['存在空间或因果异常',4],['难以长期收容',5],['有自主意识与意图',3],['曾造成大规模溢出事件',5]
+];
+(function(){
+  var box=document.getElementById('gradeChecks');
+  GRADE_ITEMS.forEach(function(it,i){
+    var l=document.createElement('label');l.style.cssText='display:flex;align-items:center;gap:8px;margin:6px 0;font-family:var(--serif);font-size:13px;color:var(--ink);cursor:pointer';
+    l.innerHTML='<input type="checkbox" data-w="'+it[1]+'" style="width:auto"> '+esc(it[0]);box.appendChild(l);
+  });
+})();
+function grade(){
+  var w=0;document.querySelectorAll('#gradeChecks input:checked').forEach(function(c){w+=parseInt(c.dataset.w);});
+  var pct=Math.min(100,w/28*100);document.getElementById('gradeFill').style.width=pct+'%';
+  var cls=w<6?'Safe':(w<14?'Euclid':'Keter');
+  document.getElementById('gradeFill').style.background=w<6?'#3fbf7f':(w<14?'#e0b84f':'#e5343d');
+  document.getElementById('outGrade').textContent='风险积分 '+w+' / 28 → 建议分级：'+cls+'\n（娱乐向参考，最终以编纂部裁定为准）';
+}
+async function callApi(){
+  var ep=document.getElementById('apiEndpoint').value,out=document.getElementById('outApi');
+  out.textContent='请求中…';
+  try{var r=await fetch(ep),j=await r.json();out.textContent='HTTP '+r.status+'\n'+JSON.stringify(j,null,2).slice(0,3000);}
+  catch(e){out.textContent='请求失败：'+e.message;}
+}
+function convert(){
+  var arr;try{arr=JSON.parse(document.getElementById('cvIn').value);}catch(e){document.getElementById('outCv').textContent='JSON 解析失败：'+e.message;return;}
+  var fmt=document.getElementById('cvFmt').value,out='';
+  if(fmt==='md'){
+    out='| 编号 | 名称 | 分级 |\n|---|---|---|\n'+arr.map(function(x){return '| '+(x.id||'')+' | '+(x.name_cn||'')+' | '+(x.class||'')+' |';}).join('\n');
+  }else if(fmt==='csv'){
+    out='id,name_cn,class\n'+arr.map(function(x){return [x.id,x.name_cn,x.class].map(function(v){return '"'+String(v||'').replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+  }else{out=JSON.stringify(arr);}
+  document.getElementById('outCv').textContent=out;
+}
+genSeed();
+</script>
+{% endblock %}

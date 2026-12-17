@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}剧情共创工坊 · STORY CO-OP{% endblock %}
+{% block desc %}玄帷剧情共创工坊：浏览官方剧情线与社区分支，投票决定走向，写下你自己的异常故事。{% endblock %}
+{% block head %}
+<style>
+.story-wrap{max-width:960px;margin:0 auto}
+.story-hero{padding:42px 0 14px;text-align:center}
+.story-hero h1{font-family:var(--serif);font-size:clamp(30px,5vw,54px);font-weight:900;color:var(--bone)}
+.story-hero h1 em{font-style:normal;color:var(--gold)}
+.story-hero .sub{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--ink-dim);margin-top:8px}
+.line-nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:18px 0 24px}
+.line-chip{font-family:var(--mono);font-size:11px;padding:7px 14px;border:1px solid var(--line);color:var(--ink-dim);background:var(--panel);cursor:pointer}
+.line-chip.active,.line-chip:hover{border-color:var(--gold);color:var(--bone);background:rgba(176,141,63,.1)}
+.branch{border:1px solid var(--line);background:var(--panel);padding:18px 20px;margin-bottom:12px;position:relative}
+.branch::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--gold)}
+.branch .bh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.branch .bh h3{font-family:var(--serif);font-size:18px;color:var(--bone)}
+.branch .bh .meta{font-family:var(--mono);font-size:10px;color:var(--ink-dim);letter-spacing:.08em}
+.branch .body{color:var(--ink);line-height:1.95;font-size:14.5px;margin:12px 0;white-space:pre-wrap}
+.branch .bf{display:flex;align-items:center;gap:12px}
+.upvote{font-family:var(--mono);font-size:11px;padding:5px 12px;border:1px solid var(--line);background:transparent;color:var(--ink-dim);cursor:pointer;transition:.18s}
+.upvote:hover{border-color:var(--gold);color:var(--gold)}
+.form-box{border:1px solid var(--line);background:var(--panel);padding:22px;margin-top:26px}
+.form-box h3{font-family:var(--serif);font-size:18px;color:var(--bone);margin-bottom:4px}
+.form-box .hint{font-family:var(--mono);font-size:10px;color:var(--ink-dim);margin-bottom:16px}
+.form-box input,.form-box textarea{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--bone);padding:10px 12px;font-family:var(--serif);font-size:14px;margin-bottom:12px}
+.form-box textarea{min-height:130px;resize:vertical;line-height:1.8}
+.hp{position:absolute;left:-9999px}
+.empty{text-align:center;color:var(--ink-dim);font-family:var(--serif);padding:40px;border:1px dashed var(--line)}
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--gold);color:var(--bone);padding:10px 20px;font-family:var(--mono);font-size:12px;z-index:99;display:none}
+</style>
+{% endblock %}
+{% block content %}
+<section style="padding:0">
+<div class="wrap story-wrap">
+  <div class="story-hero">
+    <div class="eyebrow">[ OPEN STORY ENGINE · 开放剧情引擎 ]</div>
+    <h1>剧情<em>共创</em>工坊</h1>
+    <div class="sub">STORY CO-OP WORKSHOP · 你写的分支，也许会成为正史</div>
+  </div>
+
+  <div class="line-nav">
+    <button class="line-chip active" onclick="switchLine('main',this)">主线 · 帷幕之下</button>
+    <button class="line-chip" onclick="switchLine('nightshift',this)">夜班 · 灰塔夜值</button>
+    <button class="line-chip" onclick="switchLine('mirror',this)">镜渊 · 另一个你</button>
+    <button class="line-chip" onclick="switchLine('erebus',this)">深海 · 涨潮之声</button>
+  </div>
+
+  <div id="branchList">
+    {% for b in branches %}
+    <div class="branch">
+      <div class="bh"><h3>{{ b.title }}</h3><span class="meta">{{ b.author }} · {{ b.created_at[:10] }}</span></div>
+      <div class="body">{{ b.body }}</div>
+      <div class="bf"><button class="upvote" onclick="upvote({{ b.id }},this)">▲ {{ b.upvotes }}</button></div>
+    </div>
+    {% else %}
+    <div class="empty">这条剧情线还没有分支。成为第一个执笔者。</div>
+    {% endfor %}
+  </div>
+
+  <div class="form-box">
+    <h3>✎ 写下你的剧情分支</h3>
+    <div class="hint">提交后进入审核队列，被采纳的分支将公开展示并署名。</div>
+    <form onsubmit="submitBranch(event)">
+      <input type="hidden" id="fLine" value="{{ line }}">
+      <input type="text" id="fTitle" placeholder="分支标题" maxlength="120" required>
+      <textarea id="fBody" placeholder="写下这一段剧情……（至少 10 字）" maxlength="4000" required></textarea>
+      <input type="text" name="website" class="hp" autocomplete="off" tabindex="-1">
+      <button class="btn btn-filled" type="submit">提交分支 →</button>
+    </form>
+  </div>
+</div>
+</section>
+<div class="toast" id="toast"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(function(){t.style.display='none';},2200);}
+function esc(s){return window.XVEscape(s);}
+function switchLine(line,el){
+  document.querySelectorAll('.line-chip').forEach(function(c){c.classList.remove('active');});el.classList.add('active');
+  document.getElementById('fLine').value=line;
+  fetch('/story?line='+encodeURIComponent(line)).then(function(r){return r.text();}).then(function(html){
+    var doc=new DOMParser().parseFromString(html,'text/html');
+    document.getElementById('branchList').innerHTML=doc.getElementById('branchList').innerHTML;
+  });
+}
+async function upvote(id,btn){
+  try{var r=await fetch('/api/story/upvote/'+id,{method:'POST'});var j=await r.json();if(j.ok)btn.textContent='▲ '+j.upvotes;}catch(e){toast('投票失败，请重试');}
+}
+async function submitBranch(e){
+  e.preventDefault();
+  {% if not current_user %}toast('请先登录后再提交剧情');return;{% endif %}
+  var body={title:document.getElementById('fTitle').value,content:document.getElementById('fBody').value,line:document.getElementById('fLine').value,website:document.querySelector('input[name=website]').value};
+  try{
+    var r=await fetch('/api/story/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    var j=await r.json();
+    if(j.ok){toast('已提交，等待编纂部审核');document.getElementById('fTitle').value='';document.getElementById('fBody').value='';}
+    else toast(j.error||'提交失败');
+  }catch(err){toast('网络错误');}
+}
+</script>
+{% endblock %}

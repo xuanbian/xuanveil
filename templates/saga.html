@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}万象叙事 · THE LIVING SAGA{% endblock %}
+{% block desc %}玄帷万象叙事：选择世界观与角色，AI 实时生成分支剧情，你的每个选择都改变理智、线索与威胁。{% endblock %}
+{% block head %}
+<style>
+.saga-wrap{max-width:900px;margin:0 auto}
+.saga-hero{padding:44px 0 12px;text-align:center}
+.saga-hero h1{font-family:var(--serif);font-size:clamp(30px,5.5vw,56px);font-weight:900;color:var(--bone)}
+.saga-hero h1 em{font-style:normal;color:var(--blood-bright)}
+.saga-hero .sub{font-family:var(--mono);font-size:11px;letter-spacing:.26em;color:var(--ink-dim);margin-top:8px}
+.setup{border:1px solid var(--line);background:var(--panel);padding:22px;margin:18px 0}
+.setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field label{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--ink-dim);display:block;margin-bottom:6px}
+.field select,.field input{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--bone);padding:10px 12px;font-family:var(--serif);font-size:14px}
+.world-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:12px}
+.wcard{border:1px solid var(--line);padding:10px 12px;cursor:pointer;font-family:var(--serif);font-size:13px;color:var(--ink-dim);transition:.18s}
+.wcsmall{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.1em;opacity:.7;margin-top:3px}
+.wcard:hover,.wcard.sel{border-color:var(--blood);color:var(--bone);background:rgba(184,39,45,.1)}
+.stage{border:1px solid var(--line);background:rgba(8,8,10,.9);margin-top:18px;position:relative;min-height:200px}
+.stage::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--blood),transparent)}
+.stage-inner{padding:26px 28px}
+.act-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.act-head .act{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--blood)}
+.stat-row{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:10px}
+.stat{display:flex;align-items:center;gap:6px;color:var(--ink-dim)}
+.stat b{color:var(--bone);font-weight:400;min-width:20px;text-align:right}
+.mini-track{width:56px;height:5px;background:#1c1a1f;border:1px solid var(--line)}
+.mini-track i{display:block;height:100%;transition:width .4s}
+.scene{font-family:var(--serif);font-size:16.5px;line-height:2.05;color:var(--ink);min-height:90px;white-space:pre-wrap}
+.scene .cursor{color:var(--blood-bright);animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.choices{display:grid;gap:9px;margin-top:22px}
+.choice{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:12px 15px;background:rgba(17,16,19,.9);border:1px solid var(--line);color:var(--ink);font-family:var(--serif);font-size:14.5px;cursor:pointer;transition:.18s;animation:chIn .35s forwards;opacity:0}
+@keyframes chIn{to{opacity:1;transform:none}}
+.choice:hover{border-color:var(--blood);background:rgba(184,39,45,.12);color:var(--bone);padding-left:20px}
+.choice .cn{flex:0 0 auto;width:22px;height:22px;display:grid;place-items:center;border:1px solid var(--line);font-family:var(--mono);font-size:10px;color:var(--ink-dim)}
+.choice:hover .cn{background:var(--blood);color:#fff;border-color:var(--blood)}
+.ending{border:1px solid var(--blood);background:rgba(184,39,45,.06);padding:28px;text-align:center;margin-top:18px}
+.ending h2{font-family:var(--serif);font-size:30px;color:var(--bone);margin-bottom:8px}
+.ending .code{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--blood)}
+@media(max-width:640px){.setup-grid{grid-template-columns:1fr}.stage-inner{padding:20px 18px}}
+</style>
+{% endblock %}
+{% block content %}
+<section style="padding:0">
+<div class="wrap saga-wrap">
+  <div class="saga-hero">
+    <div class="eyebrow">[ POWERED BY 智谱 GLM · 分支叙事引擎 ]</div>
+    <h1>万象<em>叙事</em></h1>
+    <div class="sub">THE LIVING SAGA · 你的选择，正在被帷幕记录</div>
+  </div>
+
+  <div class="setup" id="setup">
+    <div class="setup-grid">
+      <div class="field"><label>你的身份 / PERSONA</label><input id="hero" value="一名值夜的观测员" maxlength="40"></div>
+      <div class="field"><label>当前世界 / REALM</label><select id="worldSel">
+        {% for wid, wname in worlds.items() %}<option value="{{ wid }}">{{ wname }}</option>{% endfor %}
+      </select></div>
+    </div>
+    <div class="world-cards">
+      {% for wid, wname in worlds.items() %}
+      <div class="wcard {% if loop.first %}sel{% endif %}" data-world="{{ wid }}" onclick="pickWorld('{{ wid }}',this)">{{ wname }}<span class="wcsmall">{{ openings[wid][:22] }}…</span></div>
+      {% endfor %}
+    </div>
+    <div style="text-align:center;margin-top:18px"><button class="btn btn-filled" onclick="begin()">▶ 进入帷幕</button></div>
+  </div>
+
+  <div class="stage" id="stage" style="display:none">
+    <div class="stage-inner">
+      <div class="act-head">
+        <div class="act" id="actLabel">第一幕 · 帷幕初启</div>
+        <div class="stat-row">
+          <div class="stat">理智 <div class="mini-track"><i id="barSanity" style="width:100%;background:#3fbf7f"></i></div><b id="sanity">100</b></div>
+          <div class="stat">线索 <b id="clue">0</b></div>
+          <div class="stat">威胁 <div class="mini-track"><i id="barThreat" style="width:0%;background:#e5343d"></i></div><b id="threat">0</b></div>
+        </div>
+      </div>
+      <div class="scene" id="scene"></div>
+      <div class="choices" id="choices"></div>
+    </div>
+  </div>
+
+  <div class="ending" id="ending" style="display:none">
+    <div class="code">ENDING · 帷幕落下</div>
+    <h2 id="endingTitle">记录已归档</h2>
+    <p id="endingDesc" style="color:var(--ink-dim);line-height:2"></p>
+    <div style="margin-top:18px"><button class="btn" onclick="reset()">↺ 再入帷幕</button></div>
+  </div>
+</div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+var state={world:'ashtower',hero:'',step:0,sanity:100,clue:0,threat:0,busy:false,lastChoice:''};
+function esc(s){return window.XVEscape(s);}
+function pickWorld(w,el){
+  state.world=w;
+  document.getElementById('worldSel').value=w;
+  document.querySelectorAll('.wcard').forEach(function(c){c.classList.remove('sel');});
+  el.classList.add('sel');
+}
+document.getElementById('worldSel').addEventListener('change',function(){
+  var w=this.value; state.world=w;
+  document.querySelectorAll('.wcard').forEach(function(c){c.classList.toggle('sel',c.dataset.world===w);});
+});
+function begin(){
+  state.hero=document.getElementById('hero').value.trim()||'无名的观测员';
+  state.step=0;state.sanity=100;state.clue=0;state.threat=0;state.lastChoice='';
+  document.getElementById('setup').style.display='none';
+  document.getElementById('ending').style.display='none';
+  document.getElementById('stage').style.display='block';
+  advance('');
+}
+async function advance(choice){
+  if(state.busy)return; state.busy=true; state.lastChoice=choice;
+  var scene=document.getElementById('scene'), choices=document.getElementById('choices');
+  scene.innerHTML='<span style="color:var(--ink-dim)">帷幕正在翻页…</span>'; choices.innerHTML='';
+  document.getElementById('actLabel').textContent='第'+['一','二','三','四','五','六','七','八','九'][Math.min(state.step,8)]+'幕 · '+(state.step===0?'帷幕初启':'深处');
+  var first=true;
+  try{
+    await XVStream('/api/ai/saga/stream',{world:state.world,hero:state.hero,step:state.step,choice:choice},function(ev){
+      if(ev.t==='delta'){
+        if(first){scene.innerHTML='';first=false;}
+        scene.innerHTML=esc(scene.textContent+ev.v)+'<span class="cursor">▍</span>';
+      }else if(ev.t==='choices'){
+        var d=ev.delta||{};
+        state.sanity=Math.max(0,Math.min(100,state.sanity+(d.sanity||0)));
+        state.clue=Math.max(0,state.clue+(d.clue||0));
+        state.threat=Math.max(0,Math.min(100,state.threat+(d.threat||0)));
+        updateStats();
+        renderChoices(ev.choices||[]);
+      }else if(ev.t==='fallback' && first){
+        scene.innerHTML='<span style="color:var(--ink-dim)">'+esc(ev.reason)+'</span>';first=false;
+      }
+    });
+    if(scene.textContent.indexOf('帷幕正在翻页')>=0)scene.textContent='（此处只有沉默。）';
+  }catch(e){scene.textContent='（帷幕另一侧传来杂音：'+e.message+'）';}
+  state.busy=false;
+}
+function updateStats(){
+  document.getElementById('sanity').textContent=state.sanity;
+  document.getElementById('clue').textContent=state.clue;
+  document.getElementById('threat').textContent=state.threat;
+  document.getElementById('barSanity').style.width=state.sanity+'%';
+  document.getElementById('barThreat').style.width=state.threat+'%';
+  var sb=document.getElementById('barSanity');
+  sb.style.background=state.sanity<35?'#e5343d':(state.sanity<65?'#e0b84f':'#3fbf7f');
+}
+function renderChoices(list){
+  var box=document.getElementById('choices'); box.innerHTML='';
+  if(!list.length){ setTimeout(finish,400); return; }
+  list.slice(0,4).forEach(function(text,i){
+    var b=document.createElement('button');b.className='choice';
+    b.innerHTML='<span class="cn">'+String.fromCharCode(65+i)+'</span><span>'+esc(text)+'</span>';
+    b.onclick=function(){ state.step++; if(state.step>=6){advance(text).then(function(){setTimeout(finish,300);});}else{advance(text);} };
+    box.appendChild(b);
+  });
+}
+function finish(){
+  document.getElementById('stage').style.display='none';
+  var e=document.getElementById('ending');e.style.display='block';
+  var titles=['记录已归档','你成了档案的一部分','帷幕向你合拢','最后一个读者'];
+  var idx=state.sanity<30?2:(state.clue>8?1:(state.threat>70?3:0));
+  document.getElementById('endingTitle').textContent=titles[idx];
+  document.getElementById('endingDesc').textContent='你在「'+state.hero+'」的身份下走过了 '+(state.step+1)+' 幕。最终理智 '+state.sanity+'、线索 '+state.clue+'、威胁 '+state.threat+'。帷幕记住了你的每一个选择——它们现在，也是档案的一部分。';
+}
+function reset(){document.getElementById('setup').style.display='block';document.getElementById('ending').style.display='none';}
+</script>
+{% endblock %}

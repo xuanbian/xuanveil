@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from . import content as C
 from . import database as D
 from . import ai as AI
+from . import ai_expansions as AIX
 from . import auth as AUTH
 from . import enterprise as E
 from . import supabase as SB
@@ -533,6 +534,164 @@ async def game_page(request: Request):
     ))
 
 
+# =====================================================================
+# v1.3 万象卷：AI 对辩庭 / 互动叙事 / 剧情共创 / 档案对战 / 开放实验室
+# =====================================================================
+@app.get("/duel", response_class=HTMLResponse)
+async def duel_page(request: Request, topic: Optional[str] = None):
+    topics = AIX.DUEL_TOPICS
+    cur = topic if topic in topics else topics[0]
+    tally = D.duel_tally(cur)
+    cu = AUTH.current_user(request)
+    voter = f"uid:{cu['uid']}" if cu else f"ip:{request.client.host if request.client else 'unknown'}"
+    return templates.TemplateResponse("duel.html", ctx(
+        request, topics=topics, topic=cur, tally=tally, my_vote=D.my_duel_vote(voter, cur),
+        title_cn="AI 对辩庭", title_en="THE AI DUEL COURT",
+    ))
+
+
+@app.get("/saga", response_class=HTMLResponse)
+async def saga_page(request: Request):
+    return templates.TemplateResponse("saga.html", ctx(
+        request, worlds=AIX.SAGA_WORLDS, openings=AIX.SAGA_OPEN,
+        title_cn="万象叙事", title_en="THE LIVING SAGA",
+    ))
+
+
+@app.get("/story", response_class=HTMLResponse)
+async def story_page(request: Request, line: Optional[str] = None):
+    line = line or "main"
+    branches = D.list_story_branches(line, status="approved", limit=100)
+    return templates.TemplateResponse("story.html", ctx(
+        request, line=line, branches=branches,
+        title_cn="剧情共创工坊", title_en="STORY CO-OP WORKSHOP",
+    ))
+
+
+@app.get("/arena", response_class=HTMLResponse)
+async def arena_page(request: Request):
+    board = D.battle_leaderboard(20)
+    return templates.TemplateResponse("arena.html", ctx(
+        request, board=board, title_cn="异常对战场", title_en="ANOMALY ARENA",
+    ))
+
+
+@app.get("/lab", response_class=HTMLResponse)
+async def lab_page(request: Request):
+    return templates.TemplateResponse("lab.html", ctx(
+        request, title_cn="开放实验室", title_en="OPEN LAB",
+    ))
+
+
+# ---- v1.3 API ----
+@app.post("/api/ai/duel/stream")
+async def api_ai_duel_stream(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid json"}, status_code=400)
+    topic = str(body.get("topic", ""))[:120]
+    stance = str(body.get("stance", "contain"))
+    if not topic:
+        return JSONResponse({"ok": False, "error": "缺少辩题"}, status_code=400)
+    D.log_event("ai_duel", f"{stance}:{topic[:30]}")
+    return _sse_response(AIX.stream_duel(topic, stance))
+
+
+@app.post("/api/ai/saga/stream")
+async def api_ai_saga_stream(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid json"}, status_code=400)
+    return _sse_response(AIX.stream_saga(
+        str(body.get("world", "ashtower"))[:40],
+        str(body.get("hero", ""))[:40],
+        body.get("step", 0),
+        str(body.get("choice", ""))[:120],
+    ))
+
+
+@app.post("/api/ai/arena/stream")
+async def api_ai_arena_stream(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid json"}, status_code=400)
+    a_id, b_id = str(body.get("a", "")), str(body.get("b", ""))
+    a, b = C.find_entry(a_id), C.find_entry(b_id)
+    if not a or not b:
+        return JSONResponse({"ok": False, "error": "未找到指定的两个档案"}, status_code=400)
+    cu = AUTH.current_user(request)
+    D.log_event("ai_arena", f"{a_id} vs {b_id}")
+    return _sse_response(AIX.stream_arena(a, b))
+
+
+@app.post("/api/duel/vote")
+async def api_duel_vote(request: Request):
+    cu = AUTH.current_user(request)
+    voter = f"uid:{cu['uid']}" if cu else f"ip:{request.client.host if request.client else 'unknown'}"
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid json"}, status_code=400)
+    topic, stance = str(body.get("topic", ""))[:120], str(body.get("stance", ""))
+    ok_v, tally = D.cast_duel_vote(voter, topic, stance)
+    return JSONResponse({"ok": ok_v, "tally": tally})
+
+
+@app.get("/api/duel/tally")
+async def api_duel_tally(request: Request, topic: str = ""):
+    return JSONResponse({"ok": True, "tally": D.duel_tally(topic[:120])})
+
+
+@app.post("/api/arena/record")
+async def api_arena_record(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid json"}, status_code=400)
+    a, b, winner = body.get("a", {}), body.get("b", {}), str(body.get("winner", "a"))
+    cu = AUTH.current_user(request)
+    D.record_battle(cu["uid"] if cu else None, a, b, winner)
+    return JSONResponse({"ok": True, "board": D.battle_leaderboard(20)})
+
+
+@app.post("/api/story/submit")
+async def api_story_submit(request: Request):
+    cu = AUTH.current_user(request)
+    if not cu:
+        return JSONResponse({"ok": False, "error": "请先登录"}, status_code=401)
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid json"}, status_code=400)
+    title = str(body.get("title", "")).strip()[:120]
+    content = str(body.get("content", "")).strip()[:4000]
+    if len(title) < 2 or len(content) < 10:
+        return JSONResponse({"ok": False, "error": "标题或正文过短"}, status_code=400)
+    # 蜜罐：机器人填了隐藏字段则静默拒绝
+    if body.get("website"):
+        return JSONResponse({"ok": True})
+    bid = D.add_story_branch(cu["uid"], cu["display_name"], str(body.get("line", "main"))[:40],
+                             int(body.get("parent", 0) or 0), title, content)
+    D.log_event("story_branch", f"{cu['handle']}:{title[:30]}")
+    return JSONResponse({"ok": True, "id": bid})
+
+
+@app.post("/api/story/upvote/{bid}")
+async def api_story_upvote(bid: int, request: Request):
+    cu = AUTH.current_user(request)
+    voter = f"uid:{cu['uid']}" if cu else f"ip:{request.client.host if request.client else 'unknown'}"
+    _, n = D.toggle_story_vote(voter, bid)
+    return JSONResponse({"ok": True, "upvotes": n})
+
+
+@app.get("/api/arena/board")
+async def api_arena_board():
+    return JSONResponse({"ok": True, "board": D.battle_leaderboard(20)})
+
+
 @app.get("/community", response_class=HTMLResponse)
 async def community(request: Request):
     subs = D.list_submissions(limit=100)
@@ -750,7 +909,8 @@ async def sitemap(request: Request):
     urls = ["/", "/archive", "/entities", "/universe", "/lore", "/community", "/api", "/submit",
             "/graph", "/timeline", "/tags", "/daily", "/explore", "/leaderboard", "/badges",
             "/forge", "/oracle", "/search", "/login", "/register", "/about", "/credits", "/game",
-            "/classification", "/lexicon", "/facilities", "/compare", "/changelog"]
+            "/classification", "/lexicon", "/facilities", "/compare", "/changelog",
+            "/duel", "/saga", "/story", "/arena", "/lab"]
     urls += ["/archive/" + a["id"].lower() for a in C.ANOMALIES]
     urls += ["/og/" + a["id"] + ".png" for a in C.ANOMALIES[:0]]  # OG 图不进 sitemap，占位保持兼容
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',

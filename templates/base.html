@@ -68,6 +68,9 @@
     <a href="/timeline" class="{% if request.url.path=='/timeline' %}active{% endif %}">编年</a>
     <a href="/forge" class="{% if request.url.path=='/forge' %}active{% endif %}" style="color:var(--blood-bright)">✦ 锻造炉</a>
     <a href="/oracle" class="{% if request.url.path=='/oracle' %}active{% endif %}">◈ 编纂官</a>
+    <a href="/duel" class="{% if request.url.path=='/duel' %}active{% endif %}">⚖ 对辩庭</a>
+    <a href="/saga" class="{% if request.url.path=='/saga' %}active{% endif %}">◈ 叙事</a>
+    <a href="/arena" class="{% if request.url.path=='/arena' %}active{% endif %}" style="color:var(--gold)">⚔ 对战</a>
     <a href="/game" class="{% if request.url.path=='/game' %}active{% endif %}" style="color:var(--gold)">▸ 夜班</a>
     <a href="/community" class="{% if request.url.path=='/community' %}active{% endif %}">社群</a>
     <a href="/submit" class="nav-cta">+ 提交</a>
@@ -86,6 +89,8 @@
       <a href="/daily">◷ 每日档案</a>
       <a href="/explore">⚄ 随机探索</a>
       <a href="/compare">⚖ 档案对比</a>
+      <a href="/story">✎ 剧情共创</a>
+      <a href="/lab">⚗ 开放实验室</a>
       <a href="/changelog">◷ 更新日志</a>
       <a href="/leaderboard">▲ 排行榜</a>
       <a href="/badges">✦ 徽章</a>
@@ -160,6 +165,10 @@
         <a href="/oracle">◈ 帷幕编纂官</a>
         <a href="/leaderboard">编纂者排行</a>
         <a href="/game">▸ 收容失效 · 夜班</a>
+        <a href="/duel">⚖ AI 对辩庭</a>
+        <a href="/saga">◈ 万象叙事</a>
+        <a href="/story">✎ 剧情共创工坊</a>
+        <a href="/arena">⚔ 异常对战场</a>
         <a href="mailto:{{ site.email }}">联系编纂部</a>
       </div>
       <div class="footer-col">
@@ -168,6 +177,7 @@
         <a href="/graph">知识图谱</a>
         <a href="/timeline">编年时间线</a>
         <a href="/compare">档案对比器</a>
+        <a href="/lab">⚗ 开放实验室</a>
         <a href="/changelog">版本日志</a>
         <a href="/feed.xml">RSS 订阅</a>
         <a href="/feed.json">JSON Feed</a>

@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}异常对战场 · ANOMALY ARENA{% endblock %}
+{% block desc %}玄帷异常对战场：任选两名异常档案对垒，AI 实时生成战报并裁定胜负，查看战绩排行榜。{% endblock %}
+{% block head %}
+<style>
+.arena-wrap{max-width:960px;margin:0 auto}
+.arena-hero{padding:42px 0 14px;text-align:center}
+.arena-hero h1{font-family:var(--serif);font-size:clamp(30px,5vw,54px);font-weight:900;color:var(--bone)}
+.arena-hero h1 em{font-style:normal;color:var(--blood-bright)}
+.arena-hero .sub{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--ink-dim);margin-top:8px}
+.pickers{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:18px 0}
+.picker{border:1px solid var(--line);background:var(--panel);padding:18px;position:relative}
+.picker::before{content:"";position:absolute;top:0;left:0;right:0;height:3px}
+.picker.a::before{background:#7fb0e0}.picker.b::before{background:#e0b84f}
+.picker .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--ink-dim);margin-bottom:10px}
+.picker input{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--bone);padding:10px 12px;font-family:var(--serif);font-size:14px}
+.suggest{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.suggest button{font-family:var(--mono);font-size:10px;padding:4px 9px;background:transparent;border:1px solid var(--line);color:var(--ink-dim);cursor:pointer}
+.suggest button:hover{border-color:var(--blood);color:var(--bone)}
+.battle-ctl{text-align:center;margin:6px 0 20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.vsstage{border:1px solid var(--line);background:rgba(8,8,10,.9);min-height:180px;padding:24px;display:none;position:relative}
+.vsstage::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--blood)}
+.fighters{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-bottom:18px}
+.fighter{text-align:center}
+.fighter .fn{font-family:var(--serif);font-size:20px;color:var(--bone);font-weight:900}
+.fighter .fc{font-family:var(--mono);font-size:10px;color:var(--ink-dim);letter-spacing:.12em;margin-top:4px}
+.fighter .fp{font-family:var(--mono);font-size:12px;color:var(--gold);margin-top:6px}
+.fighter.win .fn{color:var(--blood-bright);text-shadow:0 0 16px rgba(229,52,61,.5)}
+.fighter .badge-win{display:inline-block;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:#fff;background:var(--blood);padding:2px 8px;margin-top:6px;opacity:0;transition:.3s}
+.fighter.win .badge-win{opacity:1}
+.vsmark{font-family:var(--serif);font-size:30px;font-weight:900;color:var(--ink-dim)}
+.report{font-family:var(--serif);font-size:15px;line-height:2.05;color:var(--ink);white-space:pre-wrap;min-height:80px}
+.report .cursor{color:var(--blood-bright);animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.board{border:1px solid var(--line);background:var(--panel);padding:18px;margin-top:22px}
+.board h3{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--gold);margin-bottom:12px}
+.board-row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed var(--line);font-family:var(--serif);font-size:13px;color:var(--ink)}
+.board-row b{color:var(--bone)}
+.board-row .rk{font-family:var(--mono);color:var(--blood);margin-right:8px}
+@media(max-width:640px){.pickers{grid-template-columns:1fr}.fighters{grid-template-columns:1fr}.vsmark{padding:8px 0}}
+</style>
+{% endblock %}
+{% block content %}
+<section style="padding:0">
+<div class="wrap arena-wrap">
+  <div class="arena-hero">
+    <div class="eyebrow">[ POWERED BY 智谱 GLM · 实时战报 ]</div>
+    <h1>异常<em>对战场</em></h1>
+    <div class="sub">ANOMALY ARENA · 让两个不可能的存在，解释谁更不可能</div>
+  </div>
+
+  <div class="pickers">
+    <div class="picker a">
+      <div class="lbl">◈ A 方 / 输入档案编号或名称</div>
+      <input id="aIn" placeholder="例如 X-001 或 噬影匣" value="X-001">
+      <div class="suggest"><button onclick="setA('X-001')">X-001 噬影匣</button><button onclick="setA('X-013')">X-013 凝视者</button><button onclick="randomPick('a')">↻ 随机</button></div>
+    </div>
+    <div class="picker b">
+      <div class="lbl">◈ B 方 / 输入档案编号或名称</div>
+      <input id="bIn" placeholder="例如 A-108 或 永不结束的审批" value="A-108">
+      <div class="suggest"><button onclick="setB('A-108')">A-108 审批</button><button onclick="setB('X-042')">X-042 回声井</button><button onclick="randomPick('b')">↻ 随机</button></div>
+    </div>
+  </div>
+
+  <div class="battle-ctl">
+    <button class="btn btn-filled" id="fightBtn" onclick="fight()">⚔ 开始对战</button>
+    <button class="btn" onclick="swap()">⇄ 交换双方</button>
+  </div>
+
+  <div class="vsstage" id="stage">
+    <div class="fighters">
+      <div class="fighter" id="fa"><div class="fn" id="faName">—</div><div class="fc" id="faClass">—</div><div class="fp" id="faPower">—</div><span class="badge-win">WINNER</span></div>
+      <div class="vsmark">VS</div>
+      <div class="fighter" id="fb"><div class="fn" id="fbName">—</div><div class="fc" id="fbClass">—</div><div class="fp" id="fbPower">—</div><span class="badge-win">WINNER</span></div>
+    </div>
+    <div class="report" id="report"></div>
+  </div>
+
+  <div class="board">
+    <h3>▲ 战绩排行榜 / HALL OF ANOMALIES</h3>
+    <div id="boardList">
+      {% for row in board %}<div class="board-row"><span><span class="rk">{{ loop.index }}</span>{{ row.name }}</span><b>{{ row.wins }} 胜</b></div>{% else %}<div class="empty" style="border:none;padding:18px;text-align:center;color:var(--ink-dim);font-family:var(--mono);font-size:11px">尚无战绩，打响第一场对战。</div>{% endfor %}
+    </div>
+  </div>
+</div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+var SAMPLE=['X-001','X-013','X-042','A-108','E-017','M-009','B-011','AV-317'],busy=false;
+function esc(s){return window.XVEscape(s);}
+function setA(v){document.getElementById('aIn').value=v;}
+function setB(v){document.getElementById('bIn').value=v;}
+function swap(){var a=document.getElementById('aIn'),b=document.getElementById('bIn'),t=a.value;a.value=b.value;b.value=t;}
+function randomPick(side){var v=SAMPLE[Math.floor(Math.random()*SAMPLE.length)];document.getElementById(side+'In').value=v;}
+async function fight(){
+  if(busy)return;busy=true;
+  var btn=document.getElementById('fightBtn');btn.disabled=true;btn.textContent='⚔ 交锋中…';
+  var stage=document.getElementById('stage');stage.style.display='block';
+  var report=document.getElementById('report');report.textContent='收容舱正在校准…';
+  ['fa','fb'].forEach(function(id){document.getElementById(id).classList.remove('win');});
+  try{
+    await XVStream('/api/ai/arena/stream',{a:document.getElementById('aIn').value.trim(),b:document.getElementById('bIn').value.trim()},function(ev){
+      if(ev.t==='meta'){
+        fill('a',ev.a);fill('b',ev.b);report.textContent='';
+      }else if(ev.t==='delta'){
+        if(report.textContent==='收容舱正在校准…')report.textContent='';
+        report.innerHTML=esc(report.textContent+ev.v)+'<span class="cursor">▍</span>';
+      }else if(ev.t==='done'){
+        var winId=ev.winner==='a'?'fa':'fb';
+        document.getElementById(winId).classList.add('win');
+        report.innerHTML=report.textContent.replace('<span class="cursor">▍</span>','');
+        fetch('/api/arena/record',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:ev.a,b:ev.b,winner:ev.winner})});
+        loadBoard();
+      }else if(ev.t==='fallback' && report.textContent==='收容舱正在校准…'){report.textContent=ev.reason+'…';}
+    });
+  }catch(e){report.textContent='对战中断：'+e.message;}
+  btn.disabled=false;btn.textContent='⚔ 再战一场';busy=false;
+}
+function fill(side,d){
+  if(!d)return;
+  var p=side==='a'?'fa':'fb';
+  document.getElementById(p+'Name').textContent=d.name||'—';
+  document.getElementById(p+'Class').textContent=(d.class||'EUCLID').toUpperCase()+' · '+(d.trait||'');
+  document.getElementById(p+'Power').textContent='战力 '+(d.power||0);
+}
+function loadBoard(){
+  fetch('/api/arena/board').then(function(r){return r.json();}).then(function(j){
+    if(!j.ok)return;
+    var box=document.getElementById('boardList');box.innerHTML='';
+    (j.board||[]).forEach(function(row,i){
+      var d=document.createElement('div');d.className='board-row';
+      d.innerHTML='<span><span class="rk">'+(i+1)+'</span>'+esc(row.name)+'</span><b>'+row.wins+' 胜</b>';
+      box.appendChild(d);
+    });
+  });
+}
+</script>
+{% endblock %}

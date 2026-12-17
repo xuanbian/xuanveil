@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}AI 对辩庭 · THE DUEL COURT{% endblock %}
+{% block desc %}玄帷 AI 对辩庭：收容派与开放派就异常伦理命题展开辩论，你作为陪审团投票裁决。{% endblock %}
+{% block head %}
+<style>
+.duel-wrap{max-width:960px;margin:0 auto}
+.duel-hero{padding:44px 0 18px;text-align:center;position:relative}
+.duel-hero h1{font-family:var(--serif);font-size:clamp(30px,5.5vw,56px);font-weight:900;color:var(--bone);letter-spacing:.05em}
+.duel-hero h1 em{font-style:normal;color:var(--blood-bright)}
+.duel-hero .sub{font-family:var(--mono);font-size:11px;letter-spacing:.28em;color:var(--ink-dim);margin-top:8px}
+.topic-bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:22px 0 26px}
+.topic-chip{font-family:var(--mono);font-size:11px;padding:7px 13px;border:1px solid var(--line);color:var(--ink-dim);background:var(--panel);cursor:pointer;transition:.18s}
+.topic-chip:hover,.topic-chip.active{border-color:var(--blood);color:var(--bone);background:rgba(184,39,45,.12)}
+.topic-title{text-align:center;font-family:var(--serif);font-size:19px;color:var(--bone);margin-bottom:20px;padding:0 12px}
+.topic-title b{color:var(--gold)}
+.arena{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.debater{border:1px solid var(--line);background:var(--panel);min-height:300px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+.debater::before{content:"";position:absolute;top:0;left:0;right:0;height:3px}
+.debater.contain::before{background:linear-gradient(90deg,#4a7fb5,#7fb0e0)}
+.debater.open::before{background:linear-gradient(90deg,#b8862d,#e0b84f)}
+.debater .dh{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.debater .dh .sig{font-family:var(--serif);font-size:22px;font-weight:900}
+.debater.contain .dh .sig{color:#7fb0e0}
+.debater.open .dh .sig{color:#e0b84f}
+.debater .dh .who b{font-family:var(--serif);font-size:16px;color:var(--bone);display:block}
+.debater .dh .who small{font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--ink-dim)}
+.debater .speech{flex:1;padding:20px;font-family:var(--serif);font-size:15px;line-height:2.05;color:var(--ink);white-space:pre-wrap;overflow-y:auto;max-height:340px}
+.debater .speech .cursor{color:var(--blood-bright);animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.debater .stance-tag{position:absolute;right:12px;top:12px;font-family:var(--mono);font-size:9px;letter-spacing:.1em;padding:2px 7px;border:1px solid var(--line);color:var(--ink-dim)}
+.vs{display:grid;place-items:center;font-family:var(--serif);font-size:26px;font-weight:900;color:var(--blood-bright);text-shadow:0 0 18px rgba(229,52,61,.5)}
+.ctl{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0 22px}
+.jury{border:1px solid var(--line);background:var(--panel);padding:22px;text-align:center}
+.jury h3{font-family:var(--serif);font-size:18px;color:var(--bone);margin-bottom:6px}
+.jury .hint{font-family:var(--mono);font-size:10px;color:var(--ink-dim);letter-spacing:.1em;margin-bottom:18px}
+.vote-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.vote-btn{font-family:var(--serif);font-size:15px;padding:12px 26px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;transition:.18s;position:relative;min-width:180px}
+.vote-btn.contain:hover,.vote-btn.contain.sel{border-color:#7fb0e0;color:#cfe2f5;background:rgba(74,127,181,.12)}
+.vote-btn.open:hover,.vote-btn.open.sel{border-color:#e0b84f;color:#f5e6c0;background:rgba(184,134,45,.12)}
+.vote-btn small{display:block;font-family:var(--mono);font-size:10px;color:var(--ink-dim);margin-top:4px}
+.tally{display:flex;height:8px;margin:20px auto 8px;max-width:560px;border:1px solid var(--line);overflow:hidden}
+.tally .a{background:linear-gradient(90deg,#4a7fb5,#7fb0e0);transition:width .5s}
+.tally .b{background:linear-gradient(90deg,#e0b84f,#b8862d);transition:width .5s}
+.tally-num{font-family:var(--mono);font-size:11px;color:var(--ink-dim);letter-spacing:.1em}
+@media(max-width:720px){.arena{grid-template-columns:1fr}.vs{padding:6px 0}}
+</style>
+{% endblock %}
+{% block content %}
+<section style="padding:0">
+<div class="wrap duel-wrap">
+  <div class="duel-hero">
+    <div class="eyebrow">[ POWERED BY 智谱 GLM · 双 AI 人格引擎 ]</div>
+    <h1>AI <em>对辩庭</em></h1>
+    <div class="sub">THE DUEL COURT · 两种立场，一个真相，由你裁决</div>
+  </div>
+
+  <div class="topic-bar">
+    {% for t in topics %}
+    <button class="topic-chip {% if t==topic %}active{% endif %}" onclick="location.href='/duel?topic={{ t|urlencode }}'">{{ loop.index }}. {{ t }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="topic-title">本场辩题：<b>「{{ topic }}」</b></div>
+
+  <div class="ctl">
+    <button class="btn btn-filled" id="startBtn" onclick="startDebate()">⚖ 开庭辩论</button>
+    <span style="align-self:center;font-family:var(--mono);font-size:10px;color:var(--ink-dim)" id="engineHint">点击后两位 AI 辩手将依次陈述立场</span>
+  </div>
+
+  <div class="arena">
+    <div class="debater contain">
+      <div class="stance-tag">收容派 / CONTAIN</div>
+      <div class="dh"><div class="sig">守</div><div class="who"><b>灰塔收容官</b><small>THE WARDEN · 秩序优先</small></div></div>
+      <div class="speech" id="speechContain"><span style="color:var(--ink-dim)">等待开庭……</span></div>
+    </div>
+    <div class="vs">VS</div>
+    <div class="debater open">
+      <div class="stance-tag">开放派 / OPEN</div>
+      <div class="dh"><div class="sig">启</div><div class="who"><b>玄枢守卷人</b><small>THE KEEPER · 真相优先</small></div></div>
+      <div class="speech" id="speechOpen"><span style="color:var(--ink-dim)">等待开庭……</span></div>
+    </div>
+  </div>
+
+  <div class="jury">
+    <h3>陪审团裁决</h3>
+    <div class="hint">JURY VERDICT · 每 IP / 用户一题一票，可改票</div>
+    <div class="vote-row">
+      <button class="vote-btn contain {% if my_vote=='contain' %}sel{% endif %}" id="voteContain" onclick="vote('contain')">我支持收容派<small>秩序是记录的容器</small></button>
+      <button class="vote-btn open {% if my_vote=='open' %}sel{% endif %}" id="voteOpen" onclick="vote('open')">我支持开放派<small>真相不该被封存</small></button>
+    </div>
+    <div class="tally"><div class="a" id="tallyA" style="width:50%"></div><div class="b" id="tallyB" style="width:50%"></div></div>
+    <div class="tally-num" id="tallyNum">收容 {{ tally.contain }} 票 · 开放 {{ tally.open }} 票</div>
+  </div>
+</div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+var TOPIC={{ topic|tojson }}, TALLY={{ tally|tojson }}, busy=false;
+function renderTally(t){
+  var tot=t.contain+t.open, a=tot?Math.round(t.contain/tot*100):50;
+  document.getElementById('tallyA').style.width=a+'%';
+  document.getElementById('tallyB').style.width=(100-a)+'%';
+  document.getElementById('tallyNum').textContent='收容 '+t.contain+' 票 · 开放 '+t.open+' 票';
+}
+renderTally(TALLY);
+function setSel(s){
+  document.getElementById('voteContain').classList.toggle('sel',s==='contain');
+  document.getElementById('voteOpen').classList.toggle('sel',s==='open');
+}
+async function vote(stance){
+  try{
+    var r=await fetch('/api/duel/vote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic:TOPIC,stance:stance})});
+    var j=await r.json(); if(j.ok){renderTally(j.tally);setSel(stance);}
+  }catch(e){}
+}
+function typeInto(el,text){
+  return new Promise(function(res){
+    var i=0; el.textContent='';
+    var timer=setInterval(function(){
+      el.textContent=text.slice(0,++i);
+      if(i>=text.length){clearInterval(timer);}
+    },18);
+    setTimeout(function(){clearInterval(timer);el.textContent=text;res();},Math.min(2600,text.length*18+200));
+  });
+}
+async function debateOne(stance,el){
+  var text='';
+  await XVStream('/api/ai/duel/stream',{topic:TOPIC,stance:stance},function(ev){
+    if(ev.t==='delta'){
+      if(!text) el.textContent='';
+      text+=ev.v; el.textContent=text+'▍';
+      el.scrollTop=el.scrollHeight;
+    }else if(ev.t==='meta'){
+      el.textContent='';
+    }
+  });
+  el.textContent=text||'（辩手陷入了沉默）';
+  return text;
+}
+async function startDebate(){
+  if(busy)return; busy=true;
+  var btn=document.getElementById('startBtn');btn.disabled=true;btn.textContent='⚖ 辩论进行中…';
+  var a=document.getElementById('speechContain'), b=document.getElementById('speechOpen');
+  a.textContent='';b.textContent='';
+  try{
+    await debateOne('contain',a);
+    await new Promise(function(r){setTimeout(r,400);});
+    await debateOne('open',b);
+    document.getElementById('engineHint').textContent='辩论结束 · 请投票裁决';
+  }catch(e){
+    a.textContent='（对辩庭信号中断：'+e.message+'）';
+  }finally{
+    btn.disabled=false;btn.textContent='⚖ 重新辩论';busy=false;
+  }
+}
+</script>
+{% endblock %}

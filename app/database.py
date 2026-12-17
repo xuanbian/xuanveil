@@ -124,6 +124,43 @@ SCHEMA = [
         created_at TEXT NOT NULL,
         UNIQUE(voter, target_type, target_id)
     )""",
+    """CREATE TABLE IF NOT EXISTS duel_votes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        voter TEXT NOT NULL,
+        topic TEXT NOT NULL,
+        stance TEXT NOT NULL,          -- contain / open
+        created_at TEXT NOT NULL,
+        UNIQUE(voter, topic)
+    )""",
+    """CREATE TABLE IF NOT EXISTS story_branches (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid INTEGER,
+        author TEXT NOT NULL,
+        line_id TEXT NOT NULL,         -- 剧情线 id
+        parent_id INTEGER DEFAULT 0,   -- 父节点分支 id
+        title TEXT NOT NULL,
+        body TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'pending',  -- pending / approved
+        upvotes INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL
+    )""",
+    """CREATE TABLE IF NOT EXISTS story_votes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        voter TEXT NOT NULL,
+        branch_id INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE(voter, branch_id)
+    )""",
+    """CREATE TABLE IF NOT EXISTS arena_battles (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        uid INTEGER,
+        a_id TEXT NOT NULL,
+        b_id TEXT NOT NULL,
+        winner TEXT NOT NULL,
+        a_name TEXT NOT NULL,
+        b_name TEXT NOT NULL,
+        created_at TEXT NOT NULL
+    )""",
 ]
 
 
@@ -533,6 +570,91 @@ def leaderboard(limit=20):
     for i, r in enumerate(rows, 1):
         d = dict(r); d["rank"] = i; d["level"] = level_of(d["xp"])[0]; out.append(d)
     return out
+
+
+# ---------- 对辩庭投票 ----------
+def cast_duel_vote(voter, topic, stance):
+    """一题一票，可改票。返回 (是否成功, 当前计票 dict)。"""
+    if stance not in ("contain", "open"):
+        return False, duel_tally(topic)
+    conn = get_conn(); c = conn.cursor()
+    c.execute("DELETE FROM duel_votes WHERE voter=? AND topic=?", (voter, topic))
+    c.execute("INSERT INTO duel_votes(voter,topic,stance,created_at) VALUES(?,?,?,?)",
+              (voter, topic, stance, datetime.now().isoformat()))
+    conn.commit(); conn.close()
+    return True, duel_tally(topic)
+
+
+def duel_tally(topic):
+    conn = get_conn()
+    rows = conn.execute("SELECT stance,COUNT(*) n FROM duel_votes WHERE topic=? GROUP BY stance", (topic,)).fetchall()
+    conn.close()
+    t = {"contain": 0, "open": 0}
+    for r in rows:
+        t[r["stance"]] = r["n"]
+    return t
+
+
+def my_duel_vote(voter, topic):
+    conn = get_conn()
+    r = conn.execute("SELECT stance FROM duel_votes WHERE voter=? AND topic=?", (voter, topic)).fetchone()
+    conn.close()
+    return r["stance"] if r else None
+
+
+# ---------- 剧情共创 ----------
+def add_story_branch(uid, author, line_id, parent_id, title, body):
+    conn = get_conn()
+    conn.execute("INSERT INTO story_branches(uid,author,line_id,parent_id,title,body,status,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                 (uid, author, line_id, parent_id, title, body, "pending", datetime.now().isoformat()))
+    conn.commit(); bid = conn.execute("SELECT last_insert_rowid()").fetchone()[0]; conn.close()
+    return bid
+
+
+def list_story_branches(line_id=None, status="approved", limit=100):
+    conn = get_conn()
+    sql = "SELECT * FROM story_branches WHERE 1=1"
+    args = []
+    if status:
+        sql += " AND status=?"; args.append(status)
+    if line_id:
+        sql += " AND line_id=?"; args.append(line_id)
+    sql += " ORDER BY upvotes DESC,id DESC LIMIT ?"; args.append(limit)
+    rows = conn.execute(sql, args).fetchall(); conn.close()
+    return [dict(r) for r in rows]
+
+
+def toggle_story_vote(voter, branch_id):
+    conn = get_conn(); c = conn.cursor()
+    exists = c.execute("SELECT 1 FROM story_votes WHERE voter=? AND branch_id=?", (voter, branch_id)).fetchone()
+    if exists:
+        c.execute("DELETE FROM story_votes WHERE voter=? AND branch_id=?", (voter, branch_id))
+        c.execute("UPDATE story_branches SET upvotes=MAX(0,upvotes-1) WHERE id=?", (branch_id,))
+        res = False
+    else:
+        c.execute("INSERT INTO story_votes(voter,branch_id,created_at) VALUES(?,?,?)",
+                  (voter, branch_id, datetime.now().isoformat()))
+        c.execute("UPDATE story_branches SET upvotes=upvotes+1 WHERE id=?", (branch_id,))
+        res = True
+    n = c.execute("SELECT upvotes FROM story_branches WHERE id=?", (branch_id,)).fetchone()
+    conn.commit(); conn.close()
+    return res, (n["upvotes"] if n else 0)
+
+
+# ---------- 对战记录 ----------
+def record_battle(uid, a, b, winner):
+    conn = get_conn()
+    conn.execute("INSERT INTO arena_battles(uid,a_id,b_id,winner,a_name,b_name,created_at) VALUES(?,?,?,?,?,?,?)",
+                 (uid, a.get("id", ""), b.get("id", ""), winner,
+                  a.get("name", ""), b.get("name", ""), datetime.now().isoformat()))
+    conn.commit(); conn.close()
+
+
+def battle_leaderboard(limit=20):
+    conn = get_conn()
+    rows = conn.execute("""SELECT winner AS name,COUNT(*) wins FROM arena_battles
+                           GROUP BY winner ORDER BY wins DESC LIMIT ?""", (limit,)).fetchall()
+    conn.close(); return [dict(r) for r in rows]
 
 
 if __name__ == "__main__":

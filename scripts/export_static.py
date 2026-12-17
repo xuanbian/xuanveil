@@ -16,7 +16,8 @@ SRC_STATIC = os.path.join(BASE, "static")
 PAGES = ["/", "/archive", "/entities", "/universe", "/lore", "/graph", "/timeline",
          "/forge", "/oracle", "/community", "/api", "/search", "/tags", "/daily",
          "/explore", "/leaderboard", "/badges", "/login", "/register", "/about", "/credits", "/game",
-         "/classification", "/lexicon", "/facilities", "/compare", "/changelog"]
+         "/classification", "/lexicon", "/facilities", "/compare", "/changelog",
+         "/duel", "/saga", "/story", "/arena", "/lab"]
 
 INDEX_PAGES = ["/archive/" + x for x in []]  # 档案详情按需从 API 生成
 

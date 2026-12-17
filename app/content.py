@@ -19,7 +19,7 @@ SITE = {
     "developer": "玄编",
     "email": "3843077113@qq.com",
     "phone": "+86 19899499550",
-    "version": "1.2.0 / 深渊卷",
+    "version": "1.3.0 / 万象卷",
 }
 
 # =====================================================================
@@ -521,3 +521,17 @@ def all_entries():
             d["category"] = key
             items.append(d)
     return items
+
+
+def find_entry(entry_id):
+    """按编号精确查找任意条目（不区分大小写），供对战等模块使用。"""
+    if not entry_id:
+        return None
+    target = str(entry_id).lower()
+    for coll in (ANOMALIES, ENTITIES, LOCATIONS, EVENTS, ARTIFACTS, ORGS):
+        for e in coll:
+            if str(e.get("id", "")).lower() == target:
+                d = dict(e)
+                d.setdefault("name_cn", d.get("name", ""))
+                return d
+    return None
