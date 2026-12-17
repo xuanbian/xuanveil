@@ -37,10 +37,19 @@ jobs:
         with:
           node-version: '20'
 
+      - name: 启动本地渲染服务
+        run: |
+          nohup python -m uvicorn app.main:app --host 127.0.0.1 --port 8043 > /tmp/xv-ci.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8043/ -o /dev/null; then echo "本地服务就绪"; break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:8043/ -o /dev/null || { echo "本地服务启动失败"; cat /tmp/xv-ci.log; exit 1; }
+
       - name: 导出静态站
         env:
           SITE_BASE_URL: ${{ secrets.API_ORIGIN || 'https://a09666eb2ff6dca9b.app.workbuddy.host' }}
-        run: python scripts/export_static.py --api "$SITE_BASE_URL" || python scripts/export_static.py
+        run: python scripts/export_static.py --api "$SITE_BASE_URL" --local http://127.0.0.1:8043
 
       - name: 上传静态站 Artifact
         uses: actions/upload-artifact@v4

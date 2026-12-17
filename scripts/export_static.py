@@ -89,6 +89,16 @@ export const onRequest: PagesFunction = async (context) => {{
             f.write(proxy)
         print("  代理: functions/api/[[path]].ts")
 
+    # 生成 Cloudflare Pages 路由重写：/classification -> classification.html
+    with open(os.path.join(OUT, "_redirects"), "w") as f:
+        for p in PAGES:
+            if p == "/":
+                continue
+            slug = p.strip("/").replace("/", "_")
+            f.write(f"{p}  /{slug}.html  200\n")
+        f.write("/*  /index.html  200\n")  # SPA 兜底
+    print("  路由: _redirects")
+
     # 生成部署说明
     with open(os.path.join(OUT, "README.txt"), "w") as f:
         f.write("玄帷 THE XUAN VEIL — Cloudflare Pages 导出目录\n")

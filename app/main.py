@@ -91,7 +91,12 @@ async def home(request: Request):
 
 
 @app.get("/archive", response_class=HTMLResponse)
-async def archive(request: Request, universe: Optional[str] = None, cls: Optional[str] = None, q: Optional[str] = None, page: int = 1):
+async def archive(request: Request, universe: Optional[str] = None, cls: Optional[str] = None, q: Optional[str] = None, page: str = "1"):
+    # 容错解析页码：非法/缺失值一律回退第 1 页，避免 422 错误页
+    try:
+        page_i = int(page)
+    except (ValueError, TypeError):
+        page_i = 1
     items = C.ANOMALIES
     if universe:
         items = [a for a in items if a["universe"] == universe]
@@ -103,8 +108,8 @@ async def archive(request: Request, universe: Optional[str] = None, cls: Optiona
     total = len(items)
     per = 60
     pages = max(1, (total + per - 1) // per)
-    page = max(1, min(page, pages))
-    start = (page - 1) * per
+    page_i = max(1, min(page_i, pages))
+    start = (page_i - 1) * per
     paged = items[start:start + per]
 
     def _url(p):
@@ -116,8 +121,8 @@ async def archive(request: Request, universe: Optional[str] = None, cls: Optiona
 
     return templates.TemplateResponse("archive.html", ctx(
         request, items=paged, all_items=C.ANOMALIES, universe=universe, cls=cls, q=q,
-        total_matched=total, page=page, pages=pages,
-        page_url=_url, has_prev=page > 1, has_next=page < pages,
+        total_matched=total, page=page_i, pages=pages,
+        page_url=_url, has_prev=page_i > 1, has_next=page_i < pages,
         title_cn="异常档案库", title_en="ANOMALY ARCHIVE",
     ))
 
