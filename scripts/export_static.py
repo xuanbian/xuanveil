@@ -123,7 +123,30 @@ export const onRequest: PagesFunction = async (context) => {{
 """
         with open(os.path.join(OUT, "functions", "api", "[[path]].ts"), "w") as f:
             f.write(proxy)
-        print("  代理: functions/api/[[path]].ts (含 /api/zhipu 直连智谱)")
+        # 独立精确路由：/api/zhipu 优先命中，避免被 catch-all / _redirects 干扰
+        zhipu_fn = """// 玄帷 · AI 智谱直连代理（精确路由，署名玄编）
+const ZHIPU = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+export const onRequestPost: PagesFunction = async (context) => {
+  try {
+    const body = await context.request.json();
+    const key = (body.key || '').slice(0, 200);
+    const payload = (body.payload && typeof body.payload === 'object') ? body.payload : body;
+    delete payload.key;
+    if (!key) return new Response(JSON.stringify({error: '缺少 key'}), {status: 400, headers: {'Content-Type': 'application/json'}});
+    const r = await fetch(ZHIPU, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key},
+      body: JSON.stringify(payload)
+    });
+    return new Response(r.body, {status: r.status, headers: {'Content-Type': r.headers.get('content-type') || 'application/json'}});
+  } catch (e) {
+    return new Response(JSON.stringify({error: String(e)}), {status: 502, headers: {'Content-Type': 'application/json'}});
+  }
+};
+"""
+        with open(os.path.join(OUT, "functions", "api", "zhipu.ts"), "w") as f:
+            f.write(zhipu_fn)
+        print("  代理: functions/api/zhipu.ts (精确路由) + [[path]].ts")
 
     # 目录结构已让 /slug 直接命中 slug/index.html，无需逐页重定向（避免 .html 漂亮URL循环）。
     # 仅保留一个 404 兜底：未匹配路径显示首页。
