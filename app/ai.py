@@ -19,7 +19,17 @@ import time
 import hashlib
 import requests
 
-from . import _ai_config as cfg
+try:
+    from . import _ai_config as cfg
+except ImportError:
+    # 部署/CI 环境不含 _ai_config.py（含密钥、被 git 忽略）。
+    # 用环境变量兜底；无密钥时 AI 走离线编纂引擎，站点仍可正常启动与部署。
+    import os as _os
+    class _FallbackCfg:
+        ZHIPU_API_KEY = _os.environ.get("ZHIPU_API_KEY", "")
+        ZHIPU_API_URL = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+        ZHIPU_MODEL = _os.environ.get("ZHIPU_MODEL", "glm-4-flash-250414")
+    cfg = _FallbackCfg()
 
 # 首选快速模型，失败自动回退
 MODELS = [cfg.ZHIPU_MODEL] + [m for m in ("glm-4-flash-250414", "glm-4-flash") if m != cfg.ZHIPU_MODEL]

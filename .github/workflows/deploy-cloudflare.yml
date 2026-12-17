@@ -41,6 +41,9 @@ jobs:
         run: python -m pip install -r requirements.txt --break-system-packages -q
 
       - name: 启动本地渲染服务
+        env:
+          ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
+          ZHIPU_MODEL: ${{ secrets.ZHIPU_MODEL }}
         run: |
           nohup python -m uvicorn app.main:app --host 127.0.0.1 --port 8043 > /tmp/xv-ci.log 2>&1 &
           for i in $(seq 1 30); do
