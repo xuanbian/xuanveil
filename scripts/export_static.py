@@ -57,9 +57,16 @@ def main():
         data = fetch(origin.rstrip("/") + p)
         if data is None:
             continue
-        rel = "index" if p == "/" else p.strip("/").replace("/", "_")
-        with open(os.path.join(OUT, rel + ".html"), "wb") as f:
-            f.write(data)
+        if p == "/":
+            with open(os.path.join(OUT, "index.html"), "wb") as f:
+                f.write(data)
+        else:
+            # 目录结构：/archive -> archive/index.html，避免 Cloudflare .html 漂亮URL重定向循环
+            slug = p.strip("/").replace("/", "_")
+            d = os.path.join(OUT, slug)
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, "index.html"), "wb") as f:
+                f.write(data)
         done += 1
     print(f"  页面: {done}")
 
@@ -89,15 +96,11 @@ export const onRequest: PagesFunction = async (context) => {{
             f.write(proxy)
         print("  代理: functions/api/[[path]].ts")
 
-    # 生成 Cloudflare Pages 路由重写：/classification -> classification.html
+    # 目录结构已让 /slug 直接命中 slug/index.html，无需逐页重定向（避免 .html 漂亮URL循环）。
+    # 仅保留一个 404 兜底：未匹配路径显示首页。
     with open(os.path.join(OUT, "_redirects"), "w") as f:
-        for p in PAGES:
-            if p == "/":
-                continue
-            slug = p.strip("/").replace("/", "_")
-            f.write(f"{p}  /{slug}.html  200\n")
-        f.write("/*  /index.html  200\n")  # SPA 兜底
-    print("  路由: _redirects")
+        f.write("404  /index.html  404\n")
+    print("  路由: _redirects(404兜底)")
 
     # 生成部署说明
     with open(os.path.join(OUT, "README.txt"), "w") as f:
