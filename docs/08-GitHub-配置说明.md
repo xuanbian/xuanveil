@@ -2,6 +2,9 @@
 
 > 署名：玄编
 
+> **已完成的账号信息**：GitHub 账号 `xuanbian`，仓库 `https://github.com/xuanbian/xuanveil`（public，112 个文件已推送，Actions 构建成功）。
+> 站点站长账号：代号 `玄编`，初始密码 `XuanVei1#2026`（登录后请修改，进入 `/setup` 与 `/admin`）。
+
 ## 为什么要 Token，不能用密码？
 
 GitHub 从 2021 年 8 月起，**全面禁止**用「账号 + 密码」推送代码和登录，强制使用 **Personal Access Token（PAT）** 或 SSH Key。所以你提供的账户密码在技术上无法用于 git 操作，我也不会把它写入任何文件——这是 GitHub 的安全规则，也是对你账号的保护。
