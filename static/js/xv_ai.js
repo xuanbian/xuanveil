@@ -76,27 +76,35 @@
     }
     if(!res.body) throw new Error('浏览器不支持流式响应');
     var reader=res.body.getReader(), dec=new TextDecoder('utf-8'), buf='';
-    while(true){
-      var r=await reader.read(); if(r.done) break;
-      buf+=dec.decode(r.value,{stream:true});
-      var idx;
-      while((idx=buf.indexOf('\n\n'))>=0){
-        var chunk=buf.slice(0,idx); buf=buf.slice(idx+2);
-        var lines=chunk.split('\n');
-        for(var i=0;i<lines.length;i++){
-          var line=lines[i].trim();
-          if(line.indexOf('data:')!==0) continue;
-          var payload=line.slice(5).trim();
-          if(payload==='[DONE]') continue;
-          var obj; try{ obj=JSON.parse(payload); }catch(e){ continue; }
-          var ch=(obj.choices&&obj.choices[0])||{};
-          var d=ch.delta||{};
-          if(d.reasoning_content){ onEvent({t:'reasoning',v:d.reasoning_content}); }
-          if(d.content){ onEvent({t:'delta',v:d.content,model:model}); }
-          if(obj.usage){ onEvent({t:'usage',usage:obj.usage}); }
-        }
+    // 块级容错：单个 chunk 解码/解析失败只跳过该块；读取中断时用已收到内容正常收尾，
+    // 绝不因结束阶段的偶发异常整体 reject（否则会触发「快生成完突然变离线」）。
+    try{
+      while(true){
+        var r;
+        try{ r=await reader.read(); }catch(e){ break; } // 流中断：保留已收内容收尾
+        if(r.done) break;
+        try{
+          buf+=dec.decode(r.value,{stream:true});
+          var idx;
+          while((idx=buf.indexOf('\n\n'))>=0){
+            var chunk=buf.slice(0,idx); buf=buf.slice(idx+2);
+            var lines=chunk.split('\n');
+            for(var i=0;i<lines.length;i++){
+              var line=lines[i].trim();
+              if(line.indexOf('data:')!==0) continue;
+              var payload=line.slice(5).trim();
+              if(payload==='[DONE]') continue;
+              var obj; try{ obj=JSON.parse(payload); }catch(e){ continue; }
+              var ch=(obj.choices&&obj.choices[0])||{};
+              var d=ch.delta||{};
+              if(d.reasoning_content){ onEvent({t:'reasoning',v:d.reasoning_content}); }
+              if(d.content){ onEvent({t:'delta',v:d.content,model:model}); }
+              if(obj.usage){ onEvent({t:'usage',usage:obj.usage}); }
+            }
+          }
+        }catch(e){ /* 单块异常跳过，继续读下一块 */ }
       }
-    }
+    }catch(e){ /* 兜底：已收内容照常返回 */ }
     return model;
   }
 
@@ -156,10 +164,62 @@
     return {text:scene||text.slice(0,200),choices:choices.slice(0,4),delta:delta};
   }
 
-  // 离线兜底文案
+  // 离线兜底文案（多样化组合，避免每次雷同）
+  function pick(arr,seed){ return arr[Math.abs(seed)%arr.length]; }
+  function offlineArchive(topic,universe,language){
+    var s=hash((topic||'')+'|'+universe+'|'+Date.now());
+    var uni={'xuanshu':'玄枢界·东方志怪','erebus':'厄瑞波斯层·深海不可名状','ashtower':'灰塔·现代收容','mirrorabyss':'镜渊·镜像身份','bureau':'基建局·官僚恐怖'}[universe]||'玄枢界';
+    var names=['噬影匣','无声钟','逆写簿','第九层台阶','锈色瞳孔','折叠走廊','失温标本','复眼之墙'];
+    var cls=['Euclid','Keter','Safe','Quarantine'];
+    var summ=['一段拒绝被归类、每次观测都会微调自身描述的记录。','在严格隔离下仍表现出稳定异常性的实体，成因未明。','档案本身会随阅读者的记忆产生细微漂移。','一个只在被遗忘时才会显现的异常结构。'];
+    var descs=[
+      '所有接触过该对象的观测者，都在事后报告中写下了一句完全相同、却无人记得说过的话。文字本身没有异常，异常的是「一致性」。',
+      '对象在无人注视时会改变摆放方位，但监控录像显示它从未移动。位移只发生在「目光离开」与「重新回到」之间的认知空隙里。',
+      '每当档案被誊抄一份，原件就会多出一行不属于任何已知笔迹的注释。注释内容总是指向下一次誊抄者的一个微小习惯。',
+      '它不反射光，而是反射「被期待看到的画面」。三名观测者在同一时刻看到了三种完全不同的形态，且都坚称另有两人看错了。'
+    ];
+    var procs=[
+      '按 Euclid 级常规收容：双人复核、全程记录、禁止私自补充或删改描述。任何新增细节须经编纂部交叉验证。',
+      '隔离于低照度收容舱，观测时长每次不超过七分钟。观测者须在离开后完成一次记忆校准访谈。',
+      '以「不命名」为首要原则。档案编号不得与任何已知词汇建立稳定关联，以防对象通过语言锚定自身。',
+      '维持信息隔离，禁止跨档案引用。若发现本档案出现在其他条目的引用列表中，立即启动全库回溯。'
+    ];
+    var incs=[
+      '一次例行巡检中，值班表上多出了一个不存在于任何排班系统的姓名，笔迹与本报告完全一致。',
+      '第 三次开箱复核时，容器内计数牌由「3」变为「4」，而增出的那一枚上刻着观测者本人的代号。',
+      '报告归档后的第七日，摘要段自行改写了一次，新版本比原版更准确——这被认为是异常而非修正。',
+      '没有任何事故发生。这正是本报告最需要被标注的地方——「什么都没发生」本身，成为了记录对象。'
+    ];
+    var nm=pick(names,s), c=pick(cls,s>>3), su=pick(summ,s>>6), de=pick(descs,s>>9), pr=pick(procs,s>>12), inc=pick(incs,s>>15);
+    var head='【编号】AV-'+String((s%900)+100)+'\n【名称】'+(topic||nm)+' / '+(language==='en'?'Untitled Entity':'未名异常')+'\n【分级】'+c+'\n【分区】'+uni+'\n';
+    if(language==='en') return head+'\n[SUMMARY] '+su+'\n[DESCRIPTION] '+de+'\n[PROCEDURE] '+pr+'\n[INCIDENT] '+inc;
+    return head+'\n【摘要】'+su+'\n【描述】'+de+'\n【收容程序】'+pr+'\n【事故记录】'+inc;
+  }
+  function offlineOracle(q){
+    var s=hash((q||'')+Date.now());
+    var openings=['关于「'+(q||'此事')+'」，档案给出的答案永远比问题本身多上一层。','你问的这个问题，在帷幕的索引里出现过 '+(s%40+3)+' 次，每一次的措辞都略有不同。','记录，是唯一的收容——而关于「'+(q||'它')+'」的记录，从来不止一个版本。'];
+    var bodies=['现存档案倾向于将其归类为信息污染而非实体异常：它不改变物质，只改变「被相信的版本」。交叉比对三份独立记录后，共同点只剩下一个——所有目击者都声称自己是最先发现的人。','编纂部的立场是审慎的：既不过度解读，也不假装无事发生。可公开的部分到此为止，剩余内容需要更高权限的核验。','值得注意的是，这个问题本身可能就是异常的一部分。每当它被正式提出，档案库就会多出一条无法溯源的新条目。'];
+    var ends=['建议：保持记录，持续观测，不要试图遗忘。','建议：以编号称呼它，永远不要使用它的自称。','建议：下一次提问前，先确认提问的念头是否属于你自己。'];
+    return pick(openings,s)+'\n\n'+pick(bodies,s>>4)+'\n\n'+pick(ends,s>>8);
+  }
   function offlineDuel(topic,stance){ return stance==='contain'?('「'+topic+'」——我立场不变：收容。你谈真相，我谈后果。秩序不是恐惧的产物，而是让记录得以延续的唯一容器。记住，记录，是唯一的收容——而收容，先要有一个足够坚固的边界。'):('「'+topic+'」——你把边界筑得越高，帷幕就越像一面谎言。被封存的异常不会消失，只会在无人核验的暗处发酵。我主张记录并理解它：让更多人看见，才有更多人能辨认它下一次换上的面孔。'); }
   function offlineArena(pa,pb){ var w=pa.power>=pb.power?pa:pb,l=pa.power>=pb.power?pb:pa; return '03:33，收容舱内的观测灯同时闪烁。A 方「'+pa.name+'」以「'+pa.trait+'」先行压迫，B 方「'+pb.name+'」则以「'+pb.trait+'」稳住阵型。双方在隔离场中僵持了十七秒——真正交锋的并非物质，而是两者对「现实该如何定义」的分歧。\n\n最终，「'+l.name+'」凭借更稳定的特性结构占据了场域主导，观测读数回落至安全区间。本场裁定：「'+w.name+'」胜。'; }
-  function offlineSaga(world,hero,step){ var w={xuanshu:'玄枢界',erebus:'厄瑞波斯层',ashtower:'灰塔',mirrorabyss:'镜渊',bureau:'基建局'}[world]||'灰塔'; var s=hash(world+'|'+hero+'|'+step); var scenes=['你在'+w+'的走廊尽头停下。灯管发出不稳定的嗡鸣，墙上的值班表被人用红笔圈出了一个并不存在的日期。「'+hero+'」这个称呼，在档案里第一次出现时，笔迹却像是很多年前留下的。','水面下的敲击声变了节奏——三短，两长，再三短。你在'+w+'待得越久，就越难确定自己是在观察，还是被什么东西观察。口袋里的记录本上，多出了一行不属于你的字。','镜子里的「'+hero+'」比你慢了半拍。它没有转身，只是静静看着你先做出的每一个动作。你意识到：如果现在转身，会有一个「你」留在这里，替你继续往下读。']; return {text:scenes[s%scenes.length],choices:['靠近它，看清它的样子','后退，记录此刻的读数','呼叫支援，请求双人复核'],delta:{sanity:-(s%9)-2,clue:(s>>3)%4+1,threat:(s>>6)%6}}; }
+  function offlineSaga(world,hero,step,choice){ var w={xuanshu:'玄枢界',erebus:'厄瑞波斯层',ashtower:'灰塔',mirrorabyss:'镜渊',bureau:'基建局'}[world]||'灰塔'; var s=hash(world+'|'+hero+'|'+step+'|'+choice); var H=hero||'观测者';
+    var scenes=[
+      '你在'+w+'的走廊尽头停下。灯管发出不稳定的嗡鸣，墙上的值班表被人用红笔圈出了一个并不存在的日期。「'+H+'」这个称呼，在档案里第一次出现时，笔迹却像是很多年前留下的。',
+      '水面下的敲击声变了节奏——三短，两长，再三短。你在'+w+'待得越久，就越难确定自己是在观察，还是被什么东西观察。口袋里的记录本上，多出了一行不属于你的字。',
+      '镜子里的「'+H+'」比你慢了半拍。它没有转身，只是静静看着你先做出的每一个动作。你意识到：如果现在转身，会有一个「你」留在这里，替你继续往下读。',
+      ''+w+'的档案架在无人触碰时自行重排了一格。抽出的那册封面空白，只有页脚写着：本次记录将从你读到这句话时开始。你的心跳被计入了观测数据。',
+      '你循着「'+H+'」留下的线索走到第'+(s%9+2)+'层闸门。门缝里透出的光不属于任何已知光谱。对讲机里传来你自己的声音，比你提前三秒说出了你正要问的问题。',
+      '地面开始极轻微地震颤，频率与你的呼吸同步。在'+w+'，人们说这叫「被承认」——当空间开始模仿你，说明它已经记住了你。记录本空白处浮现一个问题：你要继续，还是把这一段删掉？'
+    ];
+    var csets=[
+      ['靠近它，看清它的样子','后退，记录此刻的读数','呼叫支援，请求双人复核'],
+      ['念出档案编号，试探它的反应','合上记录本，假装什么都没发生','沿原路返回，标记此处坐标'],
+      ['伸手触碰那行不属于你的字','用已知术语为它命名','退后三步，持续观测十分钟'],
+      ['追问「'+H+'」的真实身份','接受它给出的新规则','把当前段落誊抄进随身本']
+    ];
+    return {text:pick(scenes,s),choices:pick(csets,s>>5),delta:{sanity:-(s%9)-2,clue:(s>>3)%4+1,threat:(s>>6)%6}}; }
 
   function feedText(text,onEvent,step,delay){
     return new Promise(function(res){ var i=0; var t=setInterval(function(){ if(i>=text.length){clearInterval(t);res();return;} onEvent({t:'delta',v:text.slice(i,i+step)}); i+=step; },delay||15); });
@@ -174,11 +234,11 @@
       var buf=[];
       try{
         await rawStream(genMessages(p.topic||'',p.universe||'xuanshu',p.language||'cn'),{max_tokens:900,temperature:0.85},function(ev){ if(ev.t==='delta'){buf.push(ev.v);onEvent(ev);} });
-        if(!buf.length) throw new Error('empty');
         onEvent({t:'done',engine:'智谱 GLM',latency:(Date.now()-t0)/1000});
       }catch(e){
+        if(buf.length){ onEvent({t:'done',engine:'智谱 GLM',latency:(Date.now()-t0)/1000,partial:true}); return; }
         onEvent({t:'fallback',reason:'AI 通道拥堵，已切换离线编纂引擎',detail:e.message});
-        var raw='【编号】AV-'+String(hash(p.topic||'')%900+100)+'\n【名称】'+(p.topic||'无名异常')+' / Untitled\n【分级】Euclid\n【摘要】一段无法归类的记录。\n【描述】'+offlineDuel(p.topic||'', 'open')+'\n【收容程序】按 Euclid 级常规收容，双人复核，禁止私自补充细节。\n【事故记录】一次未被解释的观测事件中，报告自己多出了一行字。';
+        var raw=offlineArchive(p.topic||'',p.universe||'xuanshu',p.language||'cn');
         await feedText(raw,onEvent,24,15);
         onEvent({t:'done',engine:'离线编纂引擎',latency:(Date.now()-t0)/1000,data:{raw:raw,source:'local'}});
       }
@@ -188,11 +248,11 @@
       var buf2=[];
       try{
         await rawStream(oracleMessages((payload||{}).question,(payload||{}).history),{max_tokens:320,temperature:0.9},function(ev){ if(ev.t==='delta'){buf2.push(ev.v);onEvent(ev);} });
-        if(!buf2.length) throw new Error('empty');
         onEvent({t:'done',engine:'智谱 GLM'});
       }catch(e){
+        if(buf2.length){ onEvent({t:'done',engine:'智谱 GLM',partial:true}); return; }
         onEvent({t:'fallback',reason:'已切换离线编纂官'});
-        await feedText(offlineDuel((payload||{}).question||'', 'open'),onEvent,6,20);
+        await feedText(offlineOracle((payload||{}).question||''),onEvent,6,20);
         onEvent({t:'done',engine:'离线编纂引擎'});
       }
       return;
@@ -203,9 +263,9 @@
       var buf3=[];
       try{
         await rawStream(duelMessages(topic,stance),{max_tokens:300,temperature:0.9},function(ev){ if(ev.t==='delta'){buf3.push(ev.v);onEvent(ev);} });
-        if(!buf3.length) throw new Error('empty');
         onEvent({t:'done',engine:'智谱 GLM',latency:(Date.now()-t0)/1000});
       }catch(e){
+        if(buf3.length){ onEvent({t:'done',engine:'智谱 GLM',latency:(Date.now()-t0)/1000,partial:true}); return; }
         onEvent({t:'fallback',reason:'AI 通道拥堵，已切换离线辩手',detail:e.message});
         await feedText(offlineDuel(topic,stance),onEvent,8,20);
         onEvent({t:'done',engine:'离线辩手',latency:(Date.now()-t0)/1000});
@@ -222,9 +282,9 @@
       var buf4=[];
       try{
         await rawStream(ar.msgs,{max_tokens:380,temperature:0.85},function(ev){ if(ev.t==='delta'){buf4.push(ev.v);onEvent(ev);} });
-        if(!buf4.length) throw new Error('empty');
         onEvent({t:'done',winner:ar.winner,a:ar.pa,b:ar.pb,engine:'智谱 GLM',latency:(Date.now()-t0)/1000});
       }catch(e){
+        if(buf4.length){ onEvent({t:'done',winner:ar.winner,a:ar.pa,b:ar.pb,engine:'智谱 GLM',latency:(Date.now()-t0)/1000,partial:true}); return; }
         onEvent({t:'fallback',reason:'AI 通道拥堵，已切换离线战报员',detail:e.message});
         await feedText(offlineArena(ar.pa,ar.pb),onEvent,10,15);
         onEvent({t:'done',winner:ar.winner,a:ar.pa,b:ar.pb,engine:'离线战报员',latency:(Date.now()-t0)/1000});
@@ -237,12 +297,21 @@
       var buf5=[];
       try{
         await rawStream(sagaMessages(world,hero,step,choice,null),{max_tokens:420,temperature:0.9},function(ev){ if(ev.t==='delta'){buf5.push(ev.v);onEvent(ev);} });
-        if(!buf5.length) throw new Error('empty');
-        var parsed=parseSaga(buf5.join(''));
-        onEvent({t:'choices',choices:parsed.choices,delta:parsed.delta});
-        onEvent({t:'done',engine:'智谱 GLM',latency:(Date.now()-t0)/1000});
+        if(buf5.length){
+          var parsed=parseSaga(buf5.join(''));
+          onEvent({t:'choices',choices:parsed.choices,delta:parsed.delta});
+          onEvent({t:'done',engine:'智谱 GLM',latency:(Date.now()-t0)/1000});
+          return;
+        }
+        throw new Error('empty');
       }catch(e){
-        var off=offlineSaga(world,hero,step);
+        var off=offlineSaga(world,hero,step,choice);
+        if(buf5.length){
+          var parsed2=parseSaga(buf5.join(''));
+          onEvent({t:'choices',choices:parsed2.choices.length?parsed2.choices:off.choices,delta:parsed2.delta});
+          onEvent({t:'done',engine:'智谱 GLM',latency:(Date.now()-t0)/1000,partial:true});
+          return;
+        }
         onEvent({t:'fallback',reason:'AI 通道拥堵，已切换离线叙事引擎',detail:e.message});
         await feedText(off.text,onEvent,10,15);
         onEvent({t:'choices',choices:off.choices,delta:off.delta});

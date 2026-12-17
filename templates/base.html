@@ -114,6 +114,7 @@
       </div>
       <button class="util-btn" onclick="XVLang(document.documentElement.lang.startsWith('en')?'cn':'en')" title="语言 / Language">🌐 <span id="langLabel">中/EN</span></button>
       <span style="width:1px;height:18px;background:var(--line);margin:0 2px"></span>
+      <span id="xv-auth-slot">
       {% if current_user %}
         <a href="/notifications" title="通知" style="position:relative">🔔{% if current_user.unread %}<span class="badge-dot">{{ current_user.unread }}</span>{% endif %}</a>
         <a href="/favorites">★</a>
@@ -128,6 +129,7 @@
         <a href="/login">登录</a>
         <a href="/register" class="join-link">+ 加入帷幕</a>
       {% endif %}
+      </span>
     </div>
   </div>
 </div>
@@ -213,6 +215,7 @@
 <script src="/static/js/enterprise.js"></script>
 <script src="/static/js/effects.js"></script>
 <script src="/static/js/onboarding.js"></script>
+<script src="/static/js/xv_social.js"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

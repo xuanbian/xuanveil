@@ -89,11 +89,22 @@
 <script>
 var SAMPLE=['X-001','X-013','X-042','A-108','E-017','M-009','B-011','AV-317'],busy=false;
 window.XV_ARENA_INDEX={{ arena_index|tojson }};
+var ALL_IDS=Object.keys(window.XV_ARENA_INDEX||{});
+if(ALL_IDS.length<8)ALL_IDS=SAMPLE.slice(); // 极端兜底
+window.XV_ARENA_POOL=ALL_IDS; // 供 AI 战报/离线引擎使用全量池
 function esc(s){return window.XVEscape(s);}
 function setA(v){document.getElementById('aIn').value=v;}
 function setB(v){document.getElementById('bIn').value=v;}
 function swap(){var a=document.getElementById('aIn'),b=document.getElementById('bIn'),t=a.value;a.value=b.value;b.value=t;}
-function randomPick(side){var v=SAMPLE[Math.floor(Math.random()*SAMPLE.length)];document.getElementById(side+'In').value=v;}
+// 全量真随机：从 1700+ 档案中抽取，避免来来回回都是同几个
+function randomPick(side){
+  var input=document.getElementById(side+'In');
+  var other=document.getElementById((side==='a'?'b':'a')+'In');
+  var pool=ALL_IDS;
+  var v,tries=0;
+  do{ v=pool[Math.floor(Math.random()*pool.length)]; tries++; }while(v===other.value && tries<12);
+  input.value=v;
+}
 async function fight(){
   if(busy)return;busy=true;
   var btn=document.getElementById('fightBtn');btn.disabled=true;btn.textContent='⚔ 交锋中…';
@@ -134,7 +145,27 @@ function loadBoard(){
       d.innerHTML='<span><span class="rk">'+(i+1)+'</span>'+esc(row.name)+'</span><b>'+row.wins+' 胜</b>';
       box.appendChild(d);
     });
-  });
+  }).catch(function(){});
 }
+// 页面加载：从全量档案池随机填入 A/B，并生成动态建议按钮
+(function initRandom(){
+  if(ALL_IDS.length>=2){
+    randomPick('a');
+    do{ randomPick('b'); }while(document.getElementById('bIn').value===document.getElementById('aIn').value);
+    // 动态建议：每方随机 2 个
+    ['a','b'].forEach(function(side){
+      var wrap=document.querySelector('.picker.'+side+' .suggest');
+      if(!wrap)return;
+      var btns=wrap.querySelectorAll('button');
+      for(var i=0;i<2 && i<btns.length;i++){
+        var id=ALL_IDS[Math.floor(Math.random()*ALL_IDS.length)];
+        var meta=window.XV_ARENA_INDEX[id]||{};
+        btns[i].textContent=id+' '+(meta.name||'').slice(0,6);
+        btns[i].setAttribute('onclick',"set"+side.toUpperCase()+"('"+id+"')");
+      }
+    });
+  }
+  loadBoard();
+})();
 </script>
 {% endblock %}

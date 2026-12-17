@@ -94,10 +94,29 @@
     });
   };
 
-  /* ---------- Service Worker 注册 ---------- */
+  /* ---------- Service Worker 注册 + 版本更新自动刷新 ---------- */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('/sw.js').catch(function () {});
+      navigator.serviceWorker.register('/sw.js').then(function (reg) {
+        // 检测新版本：发现等待中的 SW 时让它立即激活
+        if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        reg.addEventListener('updatefound', function () {
+          var nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener('statechange', function () {
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+              nw.postMessage({ type: 'SKIP_WAITING' });
+            }
+          });
+        });
+      }).catch(function () {});
+      // 新 SW 接管后自动刷新一次（防循环）
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (reloaded) return;
+        reloaded = true;
+        try { location.reload(); } catch (e) {}
+      });
     });
   }
 

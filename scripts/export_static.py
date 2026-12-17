@@ -200,9 +200,13 @@ export default {
         return new Response(JSON.stringify({ok:true,data:{}}), {status:200, headers:{...CORS,'Content-Type':'application/json'}});
       }
     }
-    // 其余动态交互 API：静态只读站无后端，返回合法 JSON 让前端优雅降级（不崩溃、无404）
+    // 其余动态交互 API：静态只读站无后端，返回合法 JSON 让前端优雅降级（不崩溃、无404/405）
     if (p.startsWith('/api/')) {
       return new Response(JSON.stringify({ok:false, error:'只读演示站：该交互暂不可用', demo:true}), {status:200, headers:{...CORS,'Content-Type':'application/json'}});
+    }
+    // 原生表单 POST（登录/注册/投稿/投票）：正常情况下被前端 JS 拦截；此处兜底避免静态站 405
+    if (request.method === 'POST' && (p === '/login' || p === '/register' || p === '/submit' || p.startsWith('/community/upvote/'))) {
+      return new Response('<!doctype html><meta charset=utf-8><title>提示</title><body style="font-family:system-ui;padding:40px;text-align:center"><h2>请使用页面上的交互入口</h2><p>本站为静态演示站，请返回对应页面填写表单，交互会保存在本机浏览器。</p><p><a href="/">返回首页</a></p></body>', {status:200, headers:{...CORS, 'Content-Type':'text/html; charset=utf-8'}});
     }
     return env.ASSETS.fetch(request);
   }
@@ -211,7 +215,7 @@ export default {
         with open(os.path.join(OUT, "_worker.js"), "w") as f:
             f.write(worker_js)
         with open(os.path.join(OUT, "_routes.json"), "w") as f:
-            f.write('{"version":1,"include":["/api/*"],"exclude":[]}\n')
+            f.write('{"version":1,"include":["/api/*","/login","/register","/submit","/community/upvote/*"],"exclude":[]}\n')
         old_fn = os.path.join(OUT, "functions")
         if os.path.isdir(old_fn):
             shutil.rmtree(old_fn)

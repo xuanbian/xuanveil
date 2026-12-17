@@ -827,11 +827,11 @@ async def game2_page(request: Request):
     balanced = []
     for _u, items in by_u.items():
         _rnd.shuffle(items)
-        balanced.extend(items[:20])
+        balanced.extend(items[:150])  # 每界最多150，保证题库充足、反复游玩不重复
     _rnd.shuffle(balanced)
     universes = [{"id": u["id"], "cn": u["name_cn"], "sigil": u.get("sigil", "")} for u in C.UNIVERSES]
     return templates.TemplateResponse("game2.html", ctx(
-        request, quiz=balanced[:100], universes=universes,
+        request, quiz=balanced[:600], universes=universes,  # 全量级题库，杜绝"来来回回那几个"
         title_cn="收容判定局", title_en="CONTAINMENT TRIBUNAL",
     ))
 
