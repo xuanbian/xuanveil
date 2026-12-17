@@ -336,6 +336,19 @@
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__xvDeferredPrompt = e; });
   }
 
+  // 兜底：捕获阶段阻止原生表单 POST 到静态路径（仅当专属拦截器尚未就绪时生效）
+  var ready = false;
+  document.addEventListener('submit', function (e) {
+    if (ready) return;
+    var f = e.target;
+    if (!f || f.tagName !== 'FORM') return;
+    var action = (f.getAttribute('action') || '');
+    if (/^\/(login|register|submit|community\/upvote\/)/.test(action) && (f.getAttribute('method') || '').toLowerCase() === 'post') {
+      e.preventDefault();
+      toast('交互引擎加载中，请稍候重试', 'info');
+    }
+  }, true); // 捕获阶段，先于冒泡监听器
+
   function init() {
     patchFetch();
     renderAuth();
@@ -345,6 +358,7 @@
     interceptSubmit();
     interceptUpvoteForms();
     enhanceInstall();
+    ready = true;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

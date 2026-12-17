@@ -1,5 +1,5 @@
-/* 玄帷 · Service Worker — 代码网络优先(保证更新即时生效) + 素材缓存优先(离线可用)，署名玄编 */
-const CACHE = 'xuanveil-v4';
+/* 玄帷 · Service Worker — 关键JS原生加载 + 素材缓存优先，署名玄编 */
+const CACHE = 'xuanveil-v5';
 const SHELL = ['/', '/offline', '/static/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
@@ -27,12 +27,18 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  const path = url.pathname;
+  // 关键交互 JS 完全交给浏览器原生加载：SW 接管(clients.claim)时若 respondWith 这些请求，
+  // 导航/更新竞态会导致 net::ERR_ABORTED，使 XVCloud/XVSocial 未定义、表单拦截失效。
+  if (path.indexOf('/static/js/') === 0 ||
+      path === '/sw.js' || path === '/manifest.webmanifest') {
+    return; // 不调用 respondWith，浏览器原生处理
+  }
   // API / 查询 / XML / JSON：完全不缓存
-  if (url.pathname.startsWith('/api') || url.pathname.includes('?') ||
-      url.pathname.endsWith('.xml') || url.pathname.endsWith('.json')) {
+  if (path.startsWith('/api') || url.search ||
+      path.endsWith('.xml') || path.endsWith('.json')) {
     return;
   }
-  const path = url.pathname;
   // 代码文件（JS/CSS/HTML）：网络优先，后台更新缓存 —— 保证改版立即生效，离线回退缓存
   const isCode = path.endsWith('.js') || path.endsWith('.css') || path.endsWith('.webmanifest') ||
                  path === '/' || (!path.includes('.') && !path.startsWith('/static/'));
