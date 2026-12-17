@@ -19,9 +19,12 @@
     {id:'glm-4.5-flash', name:'GLM-4.5-Flash', provider:'zhipu', tier:'maybe', thinking:true, efforts:['low','high','max'], desc:'智谱 · 混合推理'},
     {id:'glm-4.5-air', name:'GLM-4.5-Air', provider:'zhipu', tier:'paid', thinking:true, efforts:['low','high','max'], desc:'智谱 · 旗舰轻量'},
     {id:'glm-4.5', name:'GLM-4.5', provider:'zhipu', tier:'paid', thinking:true, efforts:['low','high','max'], desc:'智谱 · 旗舰 355B'},
-    {id:'glm-4.6', name:'GLM-4.6', provider:'zhipu', tier:'paid', thinking:true, efforts:['low','high','max'], desc:'智谱 · 最强 200K'},
+    {id:'glm-4.6', name:'GLM-4.6', provider:'zhipu', tier:'paid', thinking:true, efforts:['low','high','max'], desc:'智谱 · 旗舰 200K'},
+    {id:'glm-4.6x', name:'GLM-4.6X 终极推理', provider:'zhipu', tier:'paid', thinking:true, efforts:['low','high','max','xhigh'], desc:'智谱 · 最牛推理旗舰'},
+    {id:'glm-4.5-x', name:'GLM-4.5-X 高阶推理', provider:'zhipu', tier:'paid', thinking:true, efforts:['low','high','max'], desc:'智谱 · 深度推理'},
     // DeepSeek
     {id:'deepseek-chat', name:'DeepSeek-V3 Chat', provider:'deepseek', tier:'paid', thinking:false, efforts:[], desc:'DeepSeek · 通用对话'},
+    {id:'deepseek-v3.1', name:'DeepSeek-V3.1 混合推理', provider:'deepseek', tier:'paid', thinking:true, efforts:['low','high'], desc:'DeepSeek · 最新混合推理'},
     {id:'deepseek-reasoner', name:'DeepSeek-R1 推理', provider:'deepseek', tier:'paid', thinking:true, efforts:[], desc:'DeepSeek · 深度推理'},
     // 阿里通义千问
     {id:'qwen-plus', name:'通义千问 Plus', provider:'qwen', tier:'paid', thinking:false, efforts:[], desc:'阿里 · 通用旗舰'},

@@ -8,7 +8,7 @@
     <p class="section-sub">由社群提交、等待审核的档案。每一份都是帷幕的一块砖。为你喜欢的档案投上一票——升格由票数决定。</p>
     <div class="divider"></div>
 
-    <div style="display:grid;gap:16px;max-width:900px">
+    <div id="communityList" style="display:grid;gap:16px;max-width:900px">
       {% for s in submissions %}
       <div class="universe-card reveal" style="cursor:default;--uc:{% if s.official %}var(--gold){% else %}var(--blood){% endif %}">
         <div class="u-code">#{{ s.id }} · {{ s.category|upper }} · {{ s.universe|upper }} · {{ s.created_at[:10] }}</div>
@@ -31,4 +31,43 @@
     </div>
   </div>
 </section>
+{% endblock %}
+{% block scripts %}
+<script>
+/* 云同步：从常驻后端拉取最新投稿，跨设备可见。署名玄编 */
+(function(){
+  if(!window.XVCloud || !window.XVCloud.available()) return;
+  var need=document.getElementById('communityList'); if(!need) return;
+  window.XVCloud.get('submissions','select=*&order=created_at.desc&limit=100').then(function(rows){
+    if(!rows || !rows.length) return;
+    var esc=window.XVEscape||function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});};
+    // 移除“尚无档案”占位
+    var empty=need.querySelector('p[style*="成为第一个"]'); if(empty && empty.parentNode) empty.parentNode.remove();
+    // 已渲染的静态 id 集合，避免重复
+    var seen={}; need.querySelectorAll('.u-code').forEach(function(e){ var m=(e.textContent||'').match(/#(\d+)/); if(m) seen[m[1]]=1; });
+    rows.forEach(function(s){
+      var key=String(s.id); if(seen[key]) return; seen[key]=1;
+      var card=document.createElement('div');
+      card.className='universe-card reveal'; card.style.cssText='cursor:default;--uc:'+(s.official?'var(--gold)':'var(--blood)');
+      var d=new Date(s.created_at); var ds=isNaN(d)?'':d.toISOString().slice(0,10);
+      card.innerHTML='<div class="u-code">#'+esc(key)+' · '+esc((s.category||'anomaly').toUpperCase())+' · '+esc((s.universe||'xuanshu').toUpperCase())+' · '+ds+'</div>'+
+        '<div class="u-name" style="font-size:24px">'+esc(s.title_cn)+(s.official?' <span style="color:var(--gold);font-size:13px">★ 官方认证</span>':'')+'</div>'+
+        '<div class="u-name-en">by '+esc(s.author)+'</div>'+
+        '<div class="u-desc" style="white-space:pre-line;max-height:160px;overflow:hidden">'+esc(s.body_cn)+'</div>'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px">'+
+          '<span style="font-family:var(--mono);font-size:11px;color:var(--ink-dim)">▲ '+(s.upvotes||0)+' 票 · 云端已同步</span>'+
+          '<button class="btn btn-ghost xv-cloud-upvote" data-id="'+esc(key)+'" style="padding:6px 14px">▲ 支持</button>'+
+        '</div>';
+      need.insertBefore(card, need.firstChild);
+    });
+    need.querySelectorAll('.xv-cloud-upvote').forEach(function(btn){
+      btn.onclick=function(){
+        window.XVCloud.rpc('increment_upvote',{row_id:parseInt(btn.dataset.id,10)||0}).then(function(){
+          btn.textContent='▲ 已支持';btn.disabled=true;
+        }).catch(function(){});
+      };
+    });
+  }).catch(function(){});
+})();
+</script>
 {% endblock %}

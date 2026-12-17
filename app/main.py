@@ -836,6 +836,28 @@ async def game2_page(request: Request):
     ))
 
 
+@app.get("/arcade", response_class=HTMLResponse)
+async def arcade_page(request: Request):
+    """玄帷游戏厅：5 款原创小游戏，题库取自全量档案，成绩走云端排行榜。"""
+    import random as _rnd
+    pool = []
+    for a in C.ANOMALIES:
+        pool.append({
+            "id": a.get("id", ""),
+            "name": a.get("name_cn") or a.get("name", ""),
+            "summary": (a.get("summary_cn") or a.get("summary") or "")[:48],
+            "code": (a.get("code") or a.get("id") or "")[:8],
+            "class": a.get("class", "Euclid"),
+            "universe": a.get("universe", "xuanshu"),
+        })
+    _rnd.shuffle(pool)
+    universes = [{"id": u["id"], "cn": u["name_cn"], "sigil": u.get("sigil", "")} for u in C.UNIVERSES]
+    return templates.TemplateResponse("arcade.html", ctx(
+        request, pool=pool[:400], universes=universes,
+        title_cn="玄帷游戏厅", title_en="THE ARCADE",
+    ))
+
+
 @app.get("/community", response_class=HTMLResponse)
 async def community(request: Request):
     subs = D.list_submissions(limit=100)

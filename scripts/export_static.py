@@ -18,7 +18,7 @@ PAGES = ["/", "/archive", "/entities", "/universe", "/lore", "/graph", "/timelin
          "/forge", "/oracle", "/community", "/api", "/search", "/tags", "/daily",
          "/explore", "/leaderboard", "/badges", "/login", "/register", "/about", "/credits", "/game",
          "/classification", "/lexicon", "/facilities", "/compare", "/changelog",
-         "/duel", "/saga", "/story", "/arena", "/lab", "/game2",
+         "/duel", "/saga", "/story", "/arena", "/lab", "/game2", "/arcade",
          "/submit", "/favorites", "/notifications", "/offline", "/ai-settings"]
 
 # 开放 API 静态端点（GET，无鉴权）
@@ -53,6 +53,9 @@ def main():
     ap.add_argument("--api", default="", help="线上 API origin，作为 Worker 回源地址")
     ap.add_argument("--local", default="http://127.0.0.1:8043", help="本地抓取地址")
     ap.add_argument("--static-only", action="store_true", help="纯静态，不含后端代理")
+    ap.add_argument("--sb-url", default=os.environ.get("SUPABASE_URL", "https://mnyqrkvwrehdwstqvhvu.supabase.co"), help="Supabase URL")
+    # anon key 为公开密钥（Supabase 设计如此，安全由 RLS 保证），内置默认值确保 CI 无需额外配置
+    ap.add_argument("--sb-anon", default=os.environ.get("SUPABASE_ANON", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1ueXFya3Z3cmVoZHdzdHF2aHZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0OTQzMjksImV4cCI6MjExMzA3MDMyOX0.MHVz_9c452SWLiOD5jSQIBpmjL7XBGeJPB1h2zv9IMc"), help="Supabase anon key")
     args = ap.parse_args()
 
     origin = args.local
@@ -144,6 +147,14 @@ def main():
         src = os.path.join(SRC_STATIC, pwa_file)
         if os.path.exists(src):
             shutil.copy2(src, os.path.join(OUT, pwa_file))
+    # 6b) 注入 Supabase 公开配置到 xv_cloud.js（anon key 公开，安全由 RLS 保证）
+    cloud_js = os.path.join(OUT, "static", "js", "xv_cloud.js")
+    if os.path.exists(cloud_js) and args.sb_anon:
+        cj = open(cloud_js, encoding="utf-8").read()
+        cj = cj.replace("__SUPABASE_URL__", args.sb_url.rstrip("/"))
+        cj = cj.replace("__SUPABASE_ANON__", args.sb_anon)
+        open(cloud_js, "w", encoding="utf-8").write(cj)
+        print("  Supabase 云配置已注入 xv_cloud.js")
     print("  静态资源 + PWA 根目录文件: done")
 
     # 7) Worker 代理（AI 直连智谱；其余 /api/* 回源）
@@ -161,10 +172,12 @@ const ENDPOINTS = {
   openai: 'https://api.openai.com/v1/chat/completions'
 };
 const ORIGIN = '__ORIGIN__';
+const SB_URL = '__SB_URL__';
+const SB_ANON = '__SB_ANON__';
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type,Authorization'
+  'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type,Authorization,apikey,Prefer'
 };
 export default {
   async fetch(request, env, ctx) {
@@ -190,6 +203,22 @@ export default {
       }
     }
     const p = url.pathname;
+    // 常驻后端代理：/api/sb/<path> → Supabase REST（同源，避免 CORS，anon key 由服务端注入）
+    if (p.startsWith('/api/sb/') && SB_URL && SB_ANON) {
+      const sub = p.slice('/api/sb/'.length);
+      const target = SB_URL + '/rest/v1/' + sub + url.search;
+      try {
+        const h = {'Content-Type':'application/json','apikey':SB_ANON,'Authorization':'Bearer ' + SB_ANON};
+        const prefer = request.headers.get('Prefer'); if (prefer) h['Prefer'] = prefer;
+        const init = {method: request.method, headers: h, redirect:'follow'};
+        if (request.method !== 'GET' && request.method !== 'HEAD') init.body = request.body;
+        const r = await fetch(target, init);
+        const ct = r.headers.get('content-type') || 'application/json';
+        return new Response(r.body, {status: r.status, headers: {...CORS, 'Content-Type': ct}});
+      } catch (e) {
+        return new Response(JSON.stringify({error:'后端代理异常', detail:String(e)}), {status:502, headers:{...CORS,'Content-Type':'application/json'}});
+      }
+    }
     // 开放 API v1：返回静态导出的 JSON 数据（强制 JSON content-type）
     if (p.startsWith('/api/v1/') || p === '/api/v1') {
       try {
@@ -211,7 +240,7 @@ export default {
     return env.ASSETS.fetch(request);
   }
 };
-""".replace("__ORIGIN__", worker_origin)
+""".replace("__ORIGIN__", worker_origin).replace("__SB_URL__", args.sb_url.rstrip("/")).replace("__SB_ANON__", args.sb_anon)
         with open(os.path.join(OUT, "_worker.js"), "w") as f:
             f.write(worker_js)
         with open(os.path.join(OUT, "_routes.json"), "w") as f:

@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}玄帷游戏厅 · THE ARCADE{% endblock %}
+{% block desc %}玄帷游戏厅：翻牌配对、界域速配、收容行动、代号解密、记忆长廊五款原创小游戏，题库取自全量档案，成绩跨设备同步排行榜。{% endblock %}
+{% block head %}
+<style>
+#arcRoot{min-height:calc(100vh - 120px);background:radial-gradient(circle at 50% 20%,rgba(184,39,45,.07),transparent 62%)}
+.ar-wrap{max-width:1000px;margin:0 auto;padding:36px 18px 70px}
+.ar-hero{text-align:center;margin-bottom:26px}
+.ar-hero h1{font-family:var(--serif);font-size:clamp(30px,6vw,54px);font-weight:900;color:var(--bone);margin:0}
+.ar-hero h1 em{font-style:normal;color:var(--blood-bright)}
+.ar-hero .sub{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--ink-dim);margin-top:8px}
+.ar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:26px}
+.ar-card{border:1px solid var(--line);background:var(--panel);padding:18px 14px;cursor:pointer;transition:.18s;text-align:center;position:relative;overflow:hidden}
+.ar-card:hover{transform:translateY(-4px);border-color:var(--gold);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.ar-card.sel{border-color:var(--blood-bright);background:rgba(184,39,45,.14);box-shadow:inset 0 -3px var(--blood-bright)}
+.ar-card .ic{font-size:30px;line-height:1;margin-bottom:10px}
+.ar-card h3{font-family:var(--serif);font-size:17px;color:var(--bone);font-weight:900;margin:0 0 4px}
+.ar-card small{font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--ink-dim)}
+.ar-stage{border:1px solid var(--line);background:rgba(8,8,10,.92);padding:24px;min-height:360px;position:relative}
+.ar-hud{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-family:var(--mono);font-size:12px;color:var(--ink-dim);border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:18px}
+.ar-hud b{color:var(--bone);font-size:16px;font-weight:400}
+.ar-btn{padding:11px 22px;border:1px solid var(--blood);background:rgba(184,39,45,.14);color:var(--bone);font-family:var(--serif);font-weight:900;font-size:14px;cursor:pointer;transition:.15s;letter-spacing:.06em}
+.ar-btn:hover{background:var(--blood);color:#fff}
+.ar-btn:disabled{opacity:.4;cursor:not-allowed}
+.ar-msg{font-family:var(--serif);font-size:14px;color:var(--ink);line-height:1.9}
+/* 翻牌 */
+.flip-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.flip{border:1px solid var(--line);background:var(--bg2);aspect-ratio:1.3;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:var(--serif);font-size:12px;color:var(--bone);transition:.2s;padding:8px;text-align:center;word-break:break-all;transform-style:preserve-3d}
+.flip:hover{border-color:var(--gold)}
+.flip.open{background:rgba(184,39,45,.2);border-color:var(--blood-bright)}
+.flip.matched{background:rgba(76,175,125,.18);border-color:#4caf7d;color:#bfe8d2;opacity:.7;cursor:default}
+.flip.hide{color:transparent;background:repeating-linear-gradient(45deg,#16161a,#16161a 6px,#1c1c21 6px,#1c1c21 12px)}
+/* 界域速配 */
+.realm-q{font-family:var(--serif);font-size:19px;color:var(--bone);font-weight:900;margin:8px 0 4px;line-height:1.7}
+.realm-s{font-family:var(--serif);font-size:13px;color:var(--ink-dim);line-height:1.8;margin-bottom:18px}
+.realm-opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.realm-opt{padding:14px;border:1px solid var(--line);background:var(--bg2);color:var(--bone);font-family:var(--serif);font-size:15px;font-weight:900;cursor:pointer;transition:.15s}
+.realm-opt:hover{border-color:var(--gold);transform:translateY(-2px)}
+.realm-opt.ok{border-color:#4caf7d;background:rgba(76,175,125,.2)}
+.realm-opt.no{border-color:var(--blood);background:rgba(184,39,45,.2)}
+/* 收容行动 */
+.hole-field{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.hole{aspect-ratio:1;border:1px solid var(--line);background:var(--bg2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:34px;position:relative;font-family:var(--serif);color:var(--bone)}
+.hole .mole{display:none;font-size:14px;background:var(--blood);color:#fff;width:100%;height:100%;align-items:center;justify-content:center;word-break:break-all;padding:6px;text-align:center}
+.hole.up .mole{display:flex}
+/* 解密 */
+.cipher-q{font-family:var(--mono);font-size:26px;letter-spacing:.3em;color:var(--blood-bright);text-align:center;margin:20px 0;word-break:break-all}
+.cipher-input{display:block;width:100%;padding:12px;font-family:var(--mono);font-size:16px;background:var(--bg2);border:1px solid var(--line);color:var(--bone);margin:14px 0}
+/* 记忆长廊 */
+.seq-display{font-family:var(--mono);font-size:clamp(20px,5vw,36px);letter-spacing:.35em;color:var(--bone);text-align:center;padding:30px 10px;min-height:90px}
+.seq-input{display:block;width:100%;padding:12px;font-family:var(--mono);font-size:18px;letter-spacing:.2em;text-align:center;background:var(--bg2);border:1px solid var(--line);color:var(--bone);margin:14px 0}
+/* 排行榜 */
+.ar-board{margin-top:26px;border:1px solid var(--line);background:var(--panel);padding:16px 20px}
+.ar-board h3{font-family:var(--serif);font-size:15px;color:var(--gold);margin:0 0 12px;letter-spacing:.1em}
+.board-row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--ink);padding:6px 0;border-bottom:1px dashed var(--line)}
+.board-row .rk{color:var(--blood-bright);margin-right:10px}
+.board-row b{color:var(--bone);font-weight:400}
+@media(max-width:640px){.flip-grid{grid-template-columns:repeat(3,1fr)}.hole-field{gap:6px}}
+</style>
+{% endblock %}
+{% block content %}
+<div id="arcRoot"><div class="ar-wrap">
+  <div class="ar-hero">
+    <h1>玄帷<em>游戏厅</em></h1>
+    <div class="sub">THE ARCADE · 五款原创游戏 · 成绩跨设备同步</div>
+  </div>
+
+  <div class="ar-grid" id="gameMenu">
+    <div class="ar-card sel" data-g="flip"><div class="ic">🃏</div><h3>翻牌配对</h3><small>MEMORY FLIP</small></div>
+    <div class="ar-card" data-g="realm"><div class="ic">🌐</div><h3>界域速配</h3><small>REALM MATCH</small></div>
+    <div class="ar-card" data-g="contain"><div class="ic">🎯</div><h3>收容行动</h3><small>CONTAINMENT</small></div>
+    <div class="ar-card" data-g="cipher"><div class="ic">🔐</div><h3>代号解密</h3><small>CIPHER</small></div>
+    <div class="ar-card" data-g="seq"><div class="ic">🧠</div><h3>记忆长廊</h3><small>SEQUENCE</small></div>
+  </div>
+
+  <div class="ar-stage">
+    <div class="ar-hud">
+      <span>游戏 <b id="hGame">翻牌配对</b></span>
+      <span>得分 <b id="hScore">0</b></span>
+      <span>最佳 <b id="hBest">0</b></span>
+      <span id="hExtra"></span>
+    </div>
+    <div id="arBody"></div>
+  </div>
+
+  <div class="ar-board">
+    <h3>◈ 云端排行榜 · <span id="boardGame">翻牌配对</span></h3>
+    <div id="boardList"><div class="board-row">加载中…</div></div>
+  </div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  'use strict';
+  var POOL = {{ pool|tojson }};
+  var UNI = {{ universes|tojson }};
+  var GAMES = {
+    flip:{name:'翻牌配对',key:'flip'}, realm:{name:'界域速配',key:'realm'},
+    contain:{name:'收容行动',key:'contain'}, cipher:{name:'代号解密',key:'cipher'}, seq:{name:'记忆长廊',key:'seq'}
+  };
+  var cur='flip', score=0, timer=null, bestKey='xuanveil:arcbest:';
+  function esc(s){return window.XVEscape?window.XVEscape(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+  function toast(m,t){if(window.XVToast)window.XVToast(m,t||'info');}
+  function $(id){return document.getElementById(id);}
+  function setScore(n){score=n;$('hScore').textContent=n;}
+  function best(){return parseInt(localStorage.getItem(bestKey+cur)||'0',10)||0;}
+  function saveBest(n){if(n>best()){localStorage.setItem(bestKey+cur,String(n));} $('hBest').textContent=best();}
+  function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+  function sample(a,n){return shuffle(a).slice(0,n);}
+  function clearTimer(){if(timer){clearInterval(timer);timer=null;}}
+  function player(){var u=window.XVGame&&window.XVGame.user?window.XVGame.user():null;return u&&u.handle?u.handle:('guest_'+Math.floor(Math.random()*9000+1000));}
+  function submitScore(n){
+    saveBest(n);
+    if(window.XVGame)window.XVGame.score('arcade_'+cur,n,GAMES[cur].name).catch(function(){});
+    loadBoard();
+  }
+  function loadBoard(){
+    $('boardGame').textContent=GAMES[cur].name;
+    if(!window.XVGame){$('boardList').innerHTML='<div class="board-row">排行榜加载中…</div>';return;}
+    window.XVGame.leaderboard('arcade_'+cur).then(function(j){
+      var b=(j&&j.board)||[];
+      $('boardList').innerHTML = b.length? b.map(function(r,i){return '<div class="board-row"><span><span class="rk">'+(i+1)+'</span>'+esc(r.player)+'</span><b>'+r.score+'</b></div>';}).join('') : '<div class="board-row">暂无记录，成为第一吧</div>';
+    }).catch(function(){$('boardList').innerHTML='<div class="board-row">排行榜暂不可用</div>';});
+  }
+  function startBtn(label,fn){$('arBody').innerHTML='<div class="ar-msg" style="text-align:center;padding:60px 10px">'+label+'<br><br><button class="ar-btn" id="arStart">开始游戏 →</button></div>';$('arStart').onclick=fn;}
+
+  /* ---------- 1. 翻牌配对 ---------- */
+  function gameFlip(){
+    var cards=sample(POOL,8).map(function(p){return {t:p.name};});
+    var deck=shuffle(cards.concat(cards.map(function(c){return {t:c.t};})));
+    var first=null,lock=false,matched=0,moves=0;
+    $('hExtra').textContent='步数 0';
+    $('arBody').innerHTML='<div class="ar-msg" style="margin-bottom:6px">翻开卡片，找出 8 对相同档案。</div><div class="flip-grid" id="flipGrid"></div>';
+    var grid=$('flipGrid');
+    deck.forEach(function(c,i){
+      var d=document.createElement('div');d.className='flip hide';d.dataset.t=c.t;d.textContent=c.t;
+      d.onclick=function(){
+        if(lock||d.classList.contains('open')||d.classList.contains('matched'))return;
+        d.classList.remove('hide');d.classList.add('open');
+        if(!first){first=d;return;}
+        moves++;$('hExtra').textContent='步数 '+moves;
+        if(first.dataset.t===d.dataset.t){
+          first.classList.add('matched');d.classList.add('matched');first=null;matched++;
+          setScore(Math.max(0,1600-moves*40));
+          if(matched===8){var s=score;clearTimer();toast('全部配对！得分 '+s,'success');submitScore(s);setTimeout(gameFlip,1400);}
+        }else{
+          lock=true;var a=first,b=d;first=null;
+          setTimeout(function(){a.classList.add('hide');a.classList.remove('open');b.classList.add('hide');b.classList.remove('open');lock=false;},700);
+        }
+      };
+      grid.appendChild(d);
+    });
+  }
+
+  /* ---------- 2. 界域速配 ---------- */
+  function gameRealm(){
+    var q=sample(POOL.filter(function(p){return UNI.some(function(u){return u.id===p.universe;});}),12);
+    var idx=0,streak=0,time=30;
+    $('hExtra').textContent='剩余 '+time+'s';
+    $('arBody').innerHTML='<div id="realmBox"></div>';
+    clearTimer();timer=setInterval(function(){time--;$('hExtra').textContent='剩余 '+time+'s';if(time<=0){clearTimer();submitScore(score);toast('时间到！得分 '+score,'info');setTimeout(gameRealm,1200);}},1000);
+    function next(){
+      if(idx>=q.length){idx=0;q=sample(POOL,12);}
+      var item=q[idx++];
+      var correct=UNI.find(function(u){return u.id===item.universe;});
+      var opts=sample(UNI.filter(function(u){return u.id!==item.universe;}),2).concat([correct]);opts=shuffle(opts);
+      $('realmBox').innerHTML='<div class="realm-q">'+esc(item.name)+'</div><div class="realm-s">'+esc(item.summary)+'</div><div class="realm-opts" id="realmOpts"></div>';
+      var box=$('realmOpts');
+      opts.forEach(function(o){
+        var b=document.createElement('div');b.className='realm-opt';b.textContent=o.cn;
+        b.onclick=function(){
+          if(o.id===correct.id){b.classList.add('ok');streak++;setScore(streak*10);}
+          else{b.classList.add('no');streak=0;time=Math.max(1,time-3);}
+          setTimeout(next,320);
+        };
+        box.appendChild(b);
+      });
+    }
+    next();
+  }
+
+  /* ---------- 3. 收容行动（限时点击） ---------- */
+  function gameContain(){
+    var n=sample(POOL,9),t=20,caught=0;
+    setScore(0);$('hExtra').textContent='剩余 '+t+'s';
+    $('arBody').innerHTML='<div class="ar-msg" style="margin-bottom:6px">异常已突破收容！在它们逃逸前点击收容（点错会扣分）。</div><div class="hole-field" id="holes"></div>';
+    var field=$('holes');
+    for(var i=0;i<9;i++){var h=document.createElement('div');h.className='hole';h.innerHTML='<div class="mole"></div>';field.appendChild(h);}
+    var holes=Array.prototype.slice.call(field.children);
+    clearTimer();var spawn=setInterval(function(){
+      holes.forEach(function(h){if(h.classList.contains('up')){h.classList.remove('up');}});
+      var k=Math.floor(Math.random()*9);var h=holes[k];var item=n[Math.floor(Math.random()*n.length)];
+      h.querySelector('.mole').textContent=item.name;h.classList.add('up');h.dataset.good=Math.random()>0.25?'1':'0';
+    },650);
+    var tick=setInterval(function(){t--;$('hExtra').textContent='剩余 '+t+'s';if(t<=0){clearInterval(spawn);clearInterval(tick);submitScore(score);toast('收容结束！得分 '+score,'info');setTimeout(gameContain,1200);}},1000);
+    timer=tick;
+    holes.forEach(function(h){h.onclick=function(){
+      if(!h.classList.contains('up'))return;
+      if(h.dataset.good==='1'){caught++;setScore(score+10);h.classList.remove('up');}
+      else{setScore(Math.max(0,score-8));h.classList.remove('up');}
+    };});
+  }
+
+  /* ---------- 4. 代号解密 ---------- */
+  function gameCipher(){
+    var rounds=8,r=0,streak=0;
+    setScore(0);$('hExtra').textContent='第 1 / '+rounds+' 题';
+    $('arBody').innerHTML='<div id="cipherBox"></div>';
+    function next(){
+      if(r>=rounds){submitScore(score);toast('解密完成！得分 '+score,'success');setTimeout(gameCipher,1400);return;}
+      var item=POOL[Math.floor(Math.random()*POOL.length)];
+      var code=(item.id||'X-001').toUpperCase();
+      // 简单凯撒位移加密字母
+      var shift=1+Math.floor(Math.random()*5);
+      var enc=code.split('').map(function(ch){var m=ch.match(/[A-Z]/);if(!m)return ch;return String.fromCharCode(((ch.charCodeAt(0)-65+shift)%26)+65);}).join('');
+      $('hExtra').textContent='第 '+(r+1)+' / '+rounds+' 题';
+      $('cipherBox').innerHTML='<div class="ar-msg" style="text-align:center">破译被加密的档案编号，输入原始代号：</div><div class="cipher-q" id="cipherText">'+esc(enc)+'</div><input class="cipher-input" id="cipherIn" autocomplete="off" placeholder="输入原文编号"><button class="ar-btn" id="cipherOk">提交</button><div class="ar-msg" id="cipherHint" style="margin-top:10px"></div>';
+      var input=$('cipherIn');input.focus();
+      function check(){
+        if(input.value.trim().toUpperCase()===code){streak++;setScore(streak*25);$('cipherHint').textContent='✓ 正确';}
+        else{$('cipherHint').textContent='✗ 答案是 '+code+'（位移 '+shift+'）';streak=0;}
+        r++;setTimeout(next,700);
+      }
+      $('cipherOk').onclick=check;input.onkeydown=function(e){if(e.key==='Enter')check();};
+    }
+    next();
+  }
+
+  /* ---------- 5. 记忆长廊 ---------- */
+  function gameSeq(){
+    var level=1,seq=[];
+    setScore(0);$('hExtra').textContent='第 1 关';
+    $('arBody').innerHTML='<div class="ar-msg" style="text-align:center">记住闪现的编号序列，然后原样输入。</div><div class="seq-display" id="seqDisp">准备…</div><input class="seq-input" id="seqIn" autocomplete="off" placeholder="输入编号序列"><button class="ar-btn" id="seqOk">提交</button>';
+    function gen(){seq=[];for(var i=0;i<level+2;i++){seq.push(String(Math.floor(Math.random()*9)+1));}return seq.join('');}
+    function show(){
+      var ans=gen();var disp=$('seqDisp');disp.textContent=ans;
+      setTimeout(function(){disp.textContent='••••••';},Math.min(2200,700+level*250));
+      return ans;
+    }
+    var answer=show();
+    $('seqOk').onclick=function(){
+      var v=$('seqIn').value.trim();
+      if(v===answer){setScore(score+level*20);level++;$('hExtra').textContent='第 '+level+' 关';$('seqIn').value='';answer=show();}
+      else{submitScore(score);toast('记忆中断！到达第 '+level+' 关，得分 '+score,'info');setTimeout(gameSeq,1400);}
+    };
+  }
+
+  var STARTERS={flip:gameFlip,realm:gameRealm,contain:gameContain,cipher:gameCipher,seq:gameSeq};
+  function select(g){
+    cur=g;clearTimer();setScore(0);
+    document.querySelectorAll('#gameMenu .ar-card').forEach(function(c){c.classList.toggle('sel',c.dataset.g===g);});
+    $('hGame').textContent=GAMES[g].name;$('hBest').textContent=best();
+    startBtn('<span style="font-size:40px">'+({flip:'🃏',realm:'🌐',contain:'🎯',cipher:'🔐',seq:'🧠'})[g]+'</span><br>'+GAMES[g].name+' · '+({flip:'翻开卡片找出配对',realm:'限时判断档案所属界域',contain:'点击收容逃逸的异常',cipher:'破译加密的档案编号',seq:'记住序列并原样输入'})[g],STARTERS[g]);
+    loadBoard();
+  }
+  document.querySelectorAll('#gameMenu .ar-card').forEach(function(c){c.onclick=function(){select(c.dataset.g);};});
+  $('hBest').textContent=best();
+  select('flip');
+})();
+</script>
+{% endblock %}
