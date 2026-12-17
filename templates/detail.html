@@ -1,5 +1,34 @@
 {% extends "base.html" %}
 {% block title %}{{ entry.id }} · {{ entry.name_cn }}{% endblock %}
+{% block jsonld %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "headline": "{{ entry.name_cn }} / {{ entry.name_en }}",
+      "description": {{ entry.summary_cn|tojson }},
+      "inLanguage": "zh-CN",
+      "dateModified": "2025-01-01",
+      "author": {"@type": "Person", "name": "{{ site.author }}"},
+      "publisher": {"@type": "Organization", "name": "玄帷 THE XUAN VEIL"},
+      "mainEntityOfPage": {"@type": "WebPage", "@id": "{{ site_base_url }}/archive/{{ entry.id }}"},
+      "about": {{ entry.tags|tojson }},
+      "articleSection": "{{ entry.universe }}"
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "首页", "item": "{{ site_base_url }}/"},
+        {"@type": "ListItem", "position": 2, "name": "异常档案库", "item": "{{ site_base_url }}/archive"},
+        {"@type": "ListItem", "position": 3, "name": "{{ entry.name_cn }}", "item": "{{ site_base_url }}/archive/{{ entry.id }}"}
+      ]
+    }
+  ]
+}
+</script>
+{% endblock %}
 {% block content %}
 {% set imgs = {'xuanshu':'realm_xuanshu.webp','erebus':'realm_erebus.webp','ashtower':'realm_ashtower.webp','mirrorabyss':'realm_mirror.webp','bureau':'realm_bureau.webp'} %}
 <section style="padding:0">

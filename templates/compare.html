@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}档案对比器 · FILE COMPARATOR{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ ANALYSIS / 档案对比器 ]</div>
+    <h1 class="section-title">档案<em>对比器</em></h1>
+    <p class="section-sub">选择两份档案，逐字段并排比较。差异项以高亮标出——找出它们之间的因果暗流。</p>
+    <div class="divider"></div>
+
+    <div class="grid grid-2" style="gap:16px;margin-bottom:26px">
+      <div class="card-panel" style="padding:18px">
+        <label style="font-family:var(--mono);font-size:11px;color:var(--ink-dim);letter-spacing:.1em">档案 A / FILE A</label>
+        <input id="selA" list="entryList" placeholder="输入编号或名称，如 X-001 / 噬影匣" value="{{ a or '' }}" style="width:100%;margin-top:8px">
+        <div id="previewA" style="font-size:12px;color:var(--ink-dim);margin-top:8px"></div>
+      </div>
+      <div class="card-panel" style="padding:18px">
+        <label style="font-family:var(--mono);font-size:11px;color:var(--ink-dim);letter-spacing:.1em">档案 B / FILE B</label>
+        <input id="selB" list="entryList" placeholder="输入编号或名称" value="{{ b or '' }}" style="width:100%;margin-top:8px">
+        <div id="previewB" style="font-size:12px;color:var(--ink-dim);margin-top:8px"></div>
+      </div>
+    </div>
+    <datalist id="entryList">
+      {% for x in index %}<option value="{{ x.id }}">{{ x.name }}</option>{% endfor %}
+    </datalist>
+    <div style="display:flex;gap:12px;margin-bottom:30px;flex-wrap:wrap">
+      <button class="btn btn-filled" onclick="doCompare()">⚖ 开始对比</button>
+      <button class="btn btn-ghost" onclick="swapFiles()">⇄ 交换 A / B</button>
+      <button class="btn btn-ghost" onclick="randomPair()">⚄ 随机抽取两份</button>
+    </div>
+
+    {% if left and right %}
+    <div class="card-panel" style="padding:0;overflow:hidden">
+      <table style="width:100%;border-collapse:collapse;font-size:14px">
+        <thead>
+          <tr style="background:var(--bg2)">
+            <th style="padding:14px 18px;text-align:left;width:16%;color:var(--ink-dim);font-family:var(--mono);font-size:11px">字段 / FIELD</th>
+            <th style="padding:14px 18px;text-align:left;width:42%;color:var(--blood-bright)">{{ left.id }} · {{ left.name_cn }}</th>
+            <th style="padding:14px 18px;text-align:left;width:42%;color:var(--blood-bright)">{{ right.id }} · {{ right.name_cn }}</th>
+          </tr>
+        </thead>
+        <tbody id="cmpBody"></tbody>
+      </table>
+    </div>
+    <div class="doc-note" style="margin-top:20px">对比基于结构化元数据。相同字段以暗色显示，不同字段以血色高亮。完整正文请点<a href="/archive/{{ left.id }}" style="color:var(--blood)"> {{ left.id }} </a>与<a href="/archive/{{ right.id }}" style="color:var(--blood)"> {{ right.id }} </a>。</div>
+    {% elif a or b %}
+    <p style="color:var(--ink-dim)">未找到对应档案，请检查编号后重试。</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const CMP_INDEX = {{ index|tojson }};
+const L = {{ left|tojson if left else 'null' }};
+const R = {{ right|tojson if right else 'null' }};
+function esc(s){return window.XVEscape?XVEscape(s):String(s==null?'':s);}
+function lookup(v){
+  if(!v) return null;
+  var q=v.trim().toLowerCase();
+  return CMP_INDEX.find(function(x){return x.id.toLowerCase()===q||x.name.toLowerCase()===q||(x.en||'').toLowerCase()===q;})||null;
+}
+function updatePreview(id,elId){
+  var it=lookup(document.getElementById(id).value);
+  document.getElementById(elId).textContent=it?(it.id+' · '+it.name+' · '+it['class']):'— 未匹配 —';
+}
+document.getElementById('selA').addEventListener('input',function(){updatePreview('selA','previewA');});
+document.getElementById('selB').addEventListener('input',function(){updatePreview('selB','previewB');});
+function doCompare(){
+  var a=lookup(document.getElementById('selA').value), b=lookup(document.getElementById('selB').value);
+  if(!a||!b){XVToast('请填入两个有效档案编号','error');return;}
+  location.href='/compare?a='+encodeURIComponent(a.id)+'&b='+encodeURIComponent(b.id);
+}
+function swapFiles(){
+  var a=document.getElementById('selA').value,b=document.getElementById('selB').value;
+  document.getElementById('selA').value=b;document.getElementById('selB').value=a;
+  updatePreview('selA','previewA');updatePreview('selB','previewB');
+}
+function randomPair(){
+  var a=CMP_INDEX[Math.floor(Math.random()*CMP_INDEX.length)],b=CMP_INDEX[Math.floor(Math.random()*CMP_INDEX.length)];
+  location.href='/compare?a='+encodeURIComponent(a.id)+'&b='+encodeURIComponent(b.id);
+}
+function tagList(tags){return (tags||[]).map(function(t){return '<span class="tag"># '+esc(t)+'</span>';}).join(' ');}
+if(L&&R){
+  var fields=[
+    ['收容分级 / CLASS','class'],['危险度 / DANGER','danger'],['状态 / STATUS','status'],
+    ['宇宙分区 / UNIVERSE','universe'],['标签 / TAGS','tags'],['摘要 / SUMMARY','summary_cn']
+  ];
+  var rows='';
+  fields.forEach(function(f){
+    var va=L[f[1]],vb=R[f[1]];
+    if(f[1]==='tags'){va=tagList(va);vb=tagList(vb);}else{va=esc(va);vb=esc(vb);}
+    var diff=String(L[f[1]])!==String(R[f[1]]);
+    rows+='<tr style="border-top:1px solid var(--line)">'+
+      '<td style="padding:12px 18px;color:var(--ink-dim);font-family:var(--mono);font-size:11px;vertical-align:top">'+f[0]+'</td>'+
+      '<td style="padding:12px 18px;vertical-align:top;'+(diff?'color:var(--blood-bright)':'color:var(--ink-dim)')+'">'+va+'</td>'+
+      '<td style="padding:12px 18px;vertical-align:top;'+(diff?'color:var(--blood-bright)':'color:var(--ink-dim)')+'">'+vb+'</td></tr>';
+  });
+  document.getElementById('cmpBody').innerHTML=rows;
+}
+</script>
+{% endblock %}

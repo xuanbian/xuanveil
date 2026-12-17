@@ -18,6 +18,26 @@
 <meta property="og:site_name" content="{{ site.name_cn }}">
 {% block ogimage %}<meta property="og:image" content="/api/og/preview.png?title={{ site.name_cn|urlencode }}&subtitle=XUAN%20VEIL">{% endblock %}
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="{{ site_base_url or '' }}{{ request.url.path }}">
+{% block jsonld %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "{{ site.name_cn }} THE XUAN VEIL",
+  "alternateName": "玄帷 · 开放异常档案库",
+  "url": "{{ site_base_url or '' }}/",
+  "description": "原创多宇宙异常档案开放平台。任何人都可以自由发布与分享自己的作品。记录，是唯一的收容。",
+  "inLanguage": "zh-CN",
+  "author": {"@type": "Person", "name": "{{ site.author }}"},
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": "{{ site_base_url or '' }}/search?q={search_term_string}",
+    "query-input": "required name=search_term_string"
+  }
+}
+</script>
+{% endblock %}
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="512x512" href="/static/icons/icon-512x512.png">
@@ -26,6 +46,7 @@
 {% block head %}{% endblock %}
 </head>
 <body>
+<a href="#main-content" class="skip-link">跳转到主要内容 / Skip to content</a>
 <div id="readProgress"></div>
 
 <header class="topbar">
@@ -64,6 +85,8 @@
       <a href="/facilities">▣ 收容设施</a>
       <a href="/daily">◷ 每日档案</a>
       <a href="/explore">⚄ 随机探索</a>
+      <a href="/compare">⚖ 档案对比</a>
+      <a href="/changelog">◷ 更新日志</a>
       <a href="/leaderboard">▲ 排行榜</a>
       <a href="/badges">✦ 徽章</a>
       <a href="/api">API</a>
@@ -102,7 +125,9 @@
   </div>
 </div>
 
+<main id="main-content" tabindex="-1">
 {% block content %}{% endblock %}
+</main>
 
 <!-- 滚动公告带 -->
 <div class="ticker" aria-hidden="true">
@@ -142,6 +167,8 @@
         <a href="/search">全站搜索</a>
         <a href="/graph">知识图谱</a>
         <a href="/timeline">编年时间线</a>
+        <a href="/compare">档案对比器</a>
+        <a href="/changelog">版本日志</a>
         <a href="/feed.xml">RSS 订阅</a>
         <a href="/feed.json">JSON Feed</a>
         <a href="/api">开放 API</a>

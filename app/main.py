@@ -63,6 +63,7 @@ def ctx(request, **kw):
     base = dict(
         request=request,
         site=C.SITE,
+        site_base_url=os.environ.get("SITE_BASE_URL", "").rstrip("/"),
         universes=C.UNIVERSES,
         bulletins=C.BULLETINS,
         stats=D.stats(),
@@ -156,6 +157,28 @@ async def lore(request: Request):
     return templates.TemplateResponse("lore.html", ctx(
         request, chapters=C.LORE_CHAPTERS, events=C.EVENTS,
         title_cn="世界观圣经", title_en="WORLD BIBLE",
+    ))
+
+
+@app.get("/compare", response_class=HTMLResponse)
+async def compare_page(request: Request, a: Optional[str] = None, b: Optional[str] = None):
+    # 为选择器提供紧凑索引（编号 + 名称），不渲染全部正文，避免首屏过重
+    index = [{"id": x["id"], "name": x["name_cn"], "class": x.get("class", "")}
+             for x in C.ANOMALIES]
+    by_id = {x["id"].lower(): x for x in C.ANOMALIES}
+    left = by_id.get((a or "").lower())
+    right = by_id.get((b or "").lower())
+    return templates.TemplateResponse("compare.html", ctx(
+        request, index=index, left=left, right=right, a=a, b=b,
+        title_cn="档案对比器", title_en="FILE COMPARATOR",
+    ))
+
+
+@app.get("/changelog", response_class=HTMLResponse)
+async def changelog_page(request: Request):
+    from . import changelog as LOG
+    return templates.TemplateResponse("changelog.html", ctx(
+        request, releases=LOG.RELEASES, title_cn="版本日志", title_en="CHANGELOG",
     ))
 
 
@@ -722,7 +745,7 @@ async def sitemap(request: Request):
     urls = ["/", "/archive", "/entities", "/universe", "/lore", "/community", "/api", "/submit",
             "/graph", "/timeline", "/tags", "/daily", "/explore", "/leaderboard", "/badges",
             "/forge", "/oracle", "/search", "/login", "/register", "/about", "/credits", "/game",
-            "/classification", "/lexicon", "/facilities"]
+            "/classification", "/lexicon", "/facilities", "/compare", "/changelog"]
     urls += ["/archive/" + a["id"].lower() for a in C.ANOMALIES]
     urls += ["/og/" + a["id"] + ".png" for a in C.ANOMALIES[:0]]  # OG 图不进 sitemap，占位保持兼容
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',

@@ -27,14 +27,17 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "font-src 'self' https://fonts.gstatic.com data:; "
             "img-src 'self' data: blob: https:; "
             "connect-src 'self'; "
+            "object-src 'none'; "
+            "frame-src 'self'; "
             "frame-ancestors 'self'; "
             "base-uri 'self'; "
             "form-action 'self'"
         )
         response.headers.setdefault("Content-Security-Policy", csp)
         response.headers.setdefault("X-Request-ID", uuid.uuid4().hex[:16])
-        response.headers.setdefault("Server", "XuanVeil/3.1")
+        response.headers.setdefault("Server", "XuanVeil/3.2")
         response.headers.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        response.headers.setdefault("Cross-Origin-Resource-Policy", "same-origin")
         response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
         response.headers.setdefault("X-Accel-Buffering", "no")
         return response
