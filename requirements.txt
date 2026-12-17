@@ -1,4 +1,5 @@
-fastapi
+fastapi>=0.100,<0.130
+starlette<1.0
 uvicorn
 jinja2
 python-multipart
