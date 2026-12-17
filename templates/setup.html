@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}接入向导 · INTEGRATIONS{% endblock %}
+{% block head %}
+<style>
+.setup-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:22px;margin-top:26px}
+.setup-card{background:linear-gradient(160deg,var(--panel),var(--bg2));border:1px solid var(--line);padding:26px;position:relative;overflow:hidden}
+.setup-card::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,var(--blood),transparent)}
+.setup-card h3{font-family:var(--serif);font-size:22px;color:var(--bone);margin-bottom:6px}
+.setup-card .sub{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--ink-dim);margin-bottom:18px}
+.setup-card label{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--ink-dim);margin:14px 0 6px}
+.setup-card input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:10px 12px;font-family:var(--mono);font-size:13px;outline:none}
+.setup-card input:focus{border-color:var(--blood)}
+.pill{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:3px 9px;border:1px solid var(--line);color:var(--ink-dim);margin-left:8px;vertical-align:middle}
+.pill.on{color:#3fbf7f;border-color:#2b6b4a}
+.pill.off{color:var(--ink-dim)}
+.test-out{margin-top:12px;font-family:var(--mono);font-size:11px;line-height:1.8;white-space:pre-wrap;color:var(--ink-dim);max-height:150px;overflow:auto}
+.test-out.ok{color:#4fd1a1}.test-out.bad{color:#e56060}
+.howto{font-size:13px;color:var(--ink-dim);line-height:1.9;margin-top:16px;border-top:1px dashed var(--line);padding-top:14px}
+.howto code{font-family:var(--mono);font-size:12px;color:var(--gold);background:var(--bg);padding:1px 5px}
+.howto ol{padding-left:20px}
+.howto li{margin-bottom:6px}
+.sec-title{margin-top:44px}
+</style>
+{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ SETUP / 接入向导 · 仅站长可见 ]</div>
+    <h1 class="section-title">外部服务<em>接入</em> <span style="font-family:var(--mono);font-size:12px;color:var(--blood);letter-spacing:.1em">· INTEGRATIONS</span></h1>
+    <p class="section-sub">在这里填入 Supabase 与 Cloudflare 的密钥即可启用「大规模投稿云端存档」与「一键部署到你的 Cloudflare Pages」。配置写入服务端 <code>data/integrations.json</code>（权限 600），密钥永远不会出现在前端页面或接口返回中。</p>
+    <div class="divider"></div>
+
+    <div class="setup-grid">
+      <!-- Supabase -->
+      <div class="setup-card">
+        <h3>Supabase <span id="sbPill" class="pill {{ 'on' if sb_status.enabled else 'off' }}">{{ '已启用' if sb_status.enabled else '未配置' }}</span></h3>
+        <div class="sub">POSTGRES · 大规模投稿后端 · 免费 500MB</div>
+        <label>PROJECT URL</label>
+        <input id="sbUrl" placeholder="https://xxxxxx.supabase.co" value="{{ cfg.supabase.url }}">
+        <label>ANON PUBLIC KEY（可公开，读取用）</label>
+        <input id="sbAnon" placeholder="eyJhbGciOi..." value="{{ cfg.supabase.anon_key }}">
+        <label>SERVICE_ROLE KEY（绝密，仅服务端写入用）</label>
+        <input id="sbService" type="password" placeholder="eyJhbGciOi..." value="{{ cfg.supabase.service_key }}">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+          <button class="btn btn-filled" style="padding:9px 16px" onclick="saveAll()">保存并生效</button>
+          <button class="btn" style="padding:9px 16px" onclick="testTarget('supabase')">测试连接</button>
+        </div>
+        <div class="test-out" id="sbOut"></div>
+        <div class="howto">
+          <b style="color:var(--bone)">三步拿到密钥：</b>
+          <ol>
+            <li>登录 <code>supabase.com</code> → New project（区域选 Singapore / Tokyo 延迟最低）。</li>
+            <li>左侧 <b>SQL Editor</b> → New query → 粘贴 <code>docs/supabase-schema.sql</code> 全部内容 → Run。</li>
+            <li>左侧 <b>Settings → API</b>：复制 <b>Project URL</b>、<b>anon public</b>、<b>service_role secret</b> 填入上方，点「测试连接」。</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Cloudflare -->
+      <div class="setup-card">
+        <h3>Cloudflare Pages <span id="cfPill" class="pill {{ 'on' if cfg.cloudflare.has_token else 'off' }}">{{ '密钥已保存' if cfg.cloudflare.has_token else '未配置' }}</span></h3>
+        <div class="sub">EDGE CDN · 静态站与全球加速 · 免费无限流量</div>
+        <label>ACCOUNT ID</label>
+        <input id="cfAccount" placeholder="32 位十六进制，在 dashboard 右侧栏可复制" value="{{ cfg.cloudflare.account_id }}">
+        <label>API TOKEN（权限：Cloudflare Pages:Edit + Account:Read）</label>
+        <input id="cfToken" type="password" placeholder="仅在服务端保存" value="{{ cfg.cloudflare.api_token }}">
+        <label>PAGES 项目名</label>
+        <input id="cfProject" placeholder="xuanveil" value="{{ cfg.cloudflare.project_name }}">
+        <label>自定义域名（可选，绑定后再填）</label>
+        <input id="cfDomain" placeholder="xuanveil.yourdomain.com" value="{{ cfg.cloudflare.custom_domain }}">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+          <button class="btn btn-filled" style="padding:9px 16px" onclick="saveAll()">保存并生效</button>
+          <button class="btn" style="padding:9px 16px" onclick="testTarget('cloudflare')">测试令牌</button>
+        </div>
+        <div class="test-out" id="cfOut"></div>
+        <div class="howto">
+          <b style="color:var(--bone)">拿到令牌与部署：</b>
+          <ol>
+            <li>登录 <code>dash.cloudflare.com</code> → 右上头像 → <b>My Profile → API Tokens → Create Token</b> → 自定义令牌，加权限 <code>Cloudflare Pages: Edit</code> 与 <code>Account Settings: Read</code>。</li>
+            <li>在右侧栏复制 <b>Account ID</b>，与 Token 一起填入上方并保存。</li>
+            <li>在服务器/本地执行：<code>bash scripts/deploy_cloudflare.sh</code>，脚本会读取本页保存的配置自动导出并上传。</li>
+            <li>或把 <code>CLOUDFLARE_API_TOKEN</code>、<code>CLOUDFLARE_ACCOUNT_ID</code> 填进 GitHub 仓库 Secrets，推送即自动部署（见 <code>.github/workflows/deploy-cloudflare.yml</code>）。</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="eyebrow" style="margin-top:38px">[ STATUS / 当前生效状态 ]</div>
+    <div class="card-panel" style="margin-top:12px;font-family:var(--mono);font-size:12px;line-height:2;color:var(--ink-dim)">
+      <div>本地投稿库：<span style="color:#4fd1a1">SQLite · 可用</span>（data/xuanveil.db）</div>
+      <div>Supabase 双写：<span style="color:{{ '#4fd1a1' if sb_status.enabled else 'var(--ink-dim)' }}">{{ '已启用，投稿将同时写入 Supabase' if sb_status.enabled else '未启用（配置后自动双写，无需改代码）' }}</span></div>
+      <div>配置文件：{{ cfg.config_path }} · 最后更新 {{ cfg.updated_at or '—' }}</div>
+      <div>环境变量优先级高于本页配置（SUPABASE_URL / CLOUDFLARE_API_TOKEN）。</div>
+    </div>
+    <div style="margin-top:22px"><a href="/admin" class="btn btn-ghost" style="padding:8px 14px">← 返回管理后台</a></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+async function post(url, body){
+  var r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  return r.json();
+}
+async function saveAll(){
+  var btn=event&&event.target; if(btn){btn.disabled=true;}
+  try{
+    var j=await post('/api/setup/save',{
+      supabase:{url:document.getElementById('sbUrl').value.trim(),anon_key:document.getElementById('sbAnon').value.trim(),service_key:document.getElementById('sbService').value.trim()},
+      cloudflare:{account_id:document.getElementById('cfAccount').value.trim(),api_token:document.getElementById('cfToken').value.trim(),project_name:document.getElementById('cfProject').value.trim(),custom_domain:document.getElementById('cfDomain').value.trim()}
+    });
+    if(!j.ok) throw new Error(j.error||'保存失败');
+    XVToast('已保存并即时生效','success');
+    setTimeout(function(){location.reload();},900);
+  }catch(e){XVToast('保存失败：'+e.message,'error');}
+  finally{if(btn){btn.disabled=false;}}
+}
+async function testTarget(target){
+  var out=document.getElementById(target==='supabase'?'sbOut':'cfOut');
+  out.className='test-out'; out.textContent='检测中…';
+  var body= target==='supabase'
+    ? {target:'supabase',url:document.getElementById('sbUrl').value.trim(),key:document.getElementById('sbService').value.trim()||document.getElementById('sbAnon').value.trim()}
+    : {target:'cloudflare',account_id:document.getElementById('cfAccount').value.trim(),token:document.getElementById('cfToken').value.trim()};
+  try{
+    var j=await post('/api/setup/test',body);
+    if(!j.ok) throw new Error(j.error||'检测失败');
+    var d=j.data;
+    out.className='test-out '+(d.ok?'ok':'bad');
+    out.textContent=(d.ok?'✓ 连接成功':'✕ 连接失败')+' · HTTP '+(d.status||'—')+' · '+(d.ms||'—')+'ms\n'+(d.hint||'')+(d.error?('\n'+d.error):'')+(d.projects?('\n项目：'+d.projects.join(', ')):'');
+  }catch(e){out.className='test-out bad';out.textContent='✕ '+e.message;}
+}
+</script>
+{% endblock %}

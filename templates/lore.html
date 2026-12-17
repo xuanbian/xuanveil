@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}世界观圣经 · WORLD BIBLE{% endblock %}
+{% block content %}
+<section style="padding-bottom:0">
+  <div class="wrap">
+    <div class="eyebrow">[ LORE / 世界观圣经 ]</div>
+    <h1 class="section-title">{{ title_cn }} <em>/ {{ title_en }}</em></h1>
+    <p class="section-sub">玄帷宇宙的完整设定。这是所有档案的地基，也是编纂者共同的契约。由玄编执笔。</p>
+    <div class="divider"></div>
+
+    <div style="max-width:900px">
+      {% for ch in chapters %}
+      <div class="lore-chapter reveal">
+        <div class="lore-num">{{ ch.num }}</div>
+        <div style="margin-left:76px">
+          <h2 class="lore-title">{{ ch.title_cn }}</h2>
+          <div class="lore-title-en">{{ ch.title_en }}</div>
+          <div class="lore-body"><p>{{ ch.body_cn }}</p></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="divider" style="margin:40px 0"></div>
+    <div class="eyebrow">◆ 编年事件 / CHRONICLE EVENTS</div>
+    <div style="max-width:900px">
+      {% for e in events %}
+      <div class="lore-chapter reveal">
+        <div class="lore-num">{{ loop.index }}</div>
+        <div style="margin-left:76px">
+          <h2 class="lore-title" style="font-size:22px">{{ e.name_cn }} <span style="color:var(--ink-dim);font-size:14px;font-family:var(--mono)">{{ e.date }}</span></h2>
+          <div class="lore-title-en">{{ e.name_en }} · {{ e.status }}</div>
+          <div class="lore-body"><p>{{ e.body_cn }}</p></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div style="max-width:900px;margin-top:40px;padding:26px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--blood)">
+      <div class="eyebrow">编纂署名 / AUTHOR</div>
+      <p style="color:var(--ink);line-height:2">本文档由 <b style="color:var(--bone)">{{ site.author }}</b> 撰写并持续维护。联系：{{ site.phone }} · {{ site.email }}</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

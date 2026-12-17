@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>{% block title %}{{ site.name_cn }} · {{ site.tagline_cn }}{% endblock %} | THE XUAN VEIL</title>
+<meta name="description" content="{% block desc %}玄帷 THE XUAN VEIL —— 原创多宇宙异常档案开放平台。任何人都可以自由发布与分享自己的作品。记录，是唯一的收容。{% endblock %}">
+<meta name="keywords" content="玄帷,异常档案,SCP,怪谈,恐怖,多宇宙,开放平台,玄编,原创,都市传说,克苏鲁,志怪">
+<meta name="author" content="{{ site.author }}">
+<meta name="theme-color" content="#b8272d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="玄帷">
+<meta name="format-detection" content="telephone=no">
+<meta property="og:title" content="{{ site.name_cn }} THE XUAN VEIL — {{ site.tagline_cn }}">
+<meta property="og:description" content="原创多宇宙异常档案开放平台。记录，是唯一的收容。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ site.name_cn }}">
+{% block ogimage %}<meta property="og:image" content="/api/og/preview.png?title={{ site.name_cn|urlencode }}&subtitle=XUAN%20VEIL">{% endblock %}
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/static/icons/icon-512x512.png">
+<link rel="stylesheet" href="/static/css/main.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23070708'/%3E%3Crect x='10' y='10' width='44' height='44' fill='none' stroke='%23b8272d' stroke-width='2' transform='rotate(45 32 32)'/%3E%3Ctext x='32' y='42' font-size='28' fill='%23e5343d' text-anchor='middle'%3E玄%3C/text%3E%3C/svg%3E">
+{% block head %}{% endblock %}
+</head>
+<body>
+<div id="readProgress"></div>
+
+<header class="topbar">
+  <a href="/" class="brand">
+    <div class="brand-sigil"><span>玄</span></div>
+    <div class="brand-txt">
+      <b>玄帷</b>
+      <small>THE XUAN VEIL</small>
+    </div>
+  </a>
+  <button class="menu-toggle" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
+  <nav class="nav">
+    <a href="/" class="{% if request.url.path=='/' %}active{% endif %}">序</a>
+    <a href="/archive" class="{% if request.url.path.startswith('/archive') %}active{% endif %}">档案</a>
+    <a href="/entities" class="{% if request.url.path=='/entities' %}active{% endif %}">图鉴</a>
+    <a href="/universe" class="{% if request.url.path=='/universe' %}active{% endif %}">宇宙</a>
+    <a href="/lore" class="{% if request.url.path=='/lore' %}active{% endif %}">圣经</a>
+    <a href="/graph" class="{% if request.url.path=='/graph' %}active{% endif %}">图谱</a>
+    <a href="/timeline" class="{% if request.url.path=='/timeline' %}active{% endif %}">编年</a>
+    <a href="/forge" class="{% if request.url.path=='/forge' %}active{% endif %}" style="color:var(--blood-bright)">✦ 锻造炉</a>
+    <a href="/oracle" class="{% if request.url.path=='/oracle' %}active{% endif %}">◈ 编纂官</a>
+    <a href="/game" class="{% if request.url.path=='/game' %}active{% endif %}" style="color:var(--gold)">▸ 夜班</a>
+    <a href="/community" class="{% if request.url.path=='/community' %}active{% endif %}">社群</a>
+    <a href="/submit" class="nav-cta">+ 提交</a>
+  </nav>
+</header>
+
+<!-- 二级工具栏 -->
+<div class="subbar">
+  <div class="wrap subbar-inner">
+    <div class="subbar-links">
+      <a href="/search">⌕ 全站搜索</a>
+      <a href="/tags"># 标签云</a>
+      <a href="/daily">◷ 每日档案</a>
+      <a href="/explore">⚄ 随机探索</a>
+      <a href="/leaderboard">▲ 排行榜</a>
+      <a href="/badges">✦ 徽章</a>
+      <a href="/api">API</a>
+    </div>
+    <div class="subbar-user">
+      <!-- 企业级工具：安装 / 主题 / 语言 -->
+      <button id="installBtn" class="util-btn" onclick="XVInstall()" title="安装为应用">⬇ 安装</button>
+      <div style="position:relative">
+        <button class="util-btn" onclick="XVTogglePanel('themePanel')" title="主题 / Theme">◐ <span data-i18n="主题">主题</span></button>
+        <div id="themePanel" class="theme-panel">
+          <div class="tp-title">选择主题 / SELECT THEME</div>
+          <div class="theme-opt active" data-theme-opt="abyss" onclick="XVTheme('abyss')"><span class="swatch" style="background:#b8272d"></span>深渊墨 <small>ABYSS</small></div>
+          <div class="theme-opt" data-theme-opt="bloodmoon" onclick="XVTheme('bloodmoon')"><span class="swatch" style="background:#ff3b3b"></span>血月 <small>BLOOD MOON</small></div>
+          <div class="theme-opt" data-theme-opt="archive" onclick="XVTheme('archive')"><span class="swatch" style="background:#e8e4db;border-color:#999"></span>档案白 <small>ARCHIVE</small></div>
+          <div class="theme-opt" data-theme-opt="jade" onclick="XVTheme('jade')"><span class="swatch" style="background:#2e8b7a"></span>幽玉 <small>JADE</small></div>
+          <div class="theme-opt" data-theme-opt="void" onclick="XVTheme('void')"><span class="swatch" style="background:#8b5cf6"></span>虚空紫 <small>VOID</small></div>
+        </div>
+      </div>
+      <button class="util-btn" onclick="XVLang(document.documentElement.lang.startsWith('en')?'cn':'en')" title="语言 / Language">🌐 <span id="langLabel">中/EN</span></button>
+      <span style="width:1px;height:18px;background:var(--line);margin:0 2px"></span>
+      {% if current_user %}
+        <a href="/notifications" title="通知" style="position:relative">🔔{% if current_user.unread %}<span class="badge-dot">{{ current_user.unread }}</span>{% endif %}</a>
+        <a href="/favorites">★</a>
+        <a href="/u/{{ current_user.handle }}" class="user-chip">
+          <span class="avatar-mini">{{ current_user.display_name[0] }}</span>
+          {{ current_user.display_name }}
+          <small>Lv.{{ current_user.level }}</small>
+        </a>
+        {% if current_user.role in ['admin','owner'] %}<a href="/admin">⚙</a>{% endif %}
+        <a href="/logout">登出</a>
+      {% else %}
+        <a href="/login">登录</a>
+        <a href="/register" class="join-link">+ 加入帷幕</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% block content %}{% endblock %}
+
+<!-- 滚动公告带 -->
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-inner">
+    {% for b in bulletins %}{% for i in range(2) %}
+    <span class="ticker-item"><span class="tg">{{ b.tag }}</span> {{ b.cn }} &nbsp;/&nbsp; {{ b.en }}</span>
+    {% endfor %}{% endfor %}
+  </div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="brand"><div class="brand-sigil"><span>玄</span></div><div class="brand-txt"><b>玄帷</b><small>THE XUAN VEIL</small></div></div>
+        <p class="footer-desc">一个开放的多宇宙异常档案库。由玄编创立，向所有编纂者开放。每一份被写下并传播的故事，都在加厚——或撕裂——帷幕。</p>
+      </div>
+      <div class="footer-col">
+        <h4>档案 / ARCHIVE</h4>
+        <a href="/archive">异常档案</a>
+        <a href="/entities">实体图鉴</a>
+        <a href="/universe">多宇宙分区</a>
+        <a href="/lore">世界观圣经</a>
+      </div>
+      <div class="footer-col">
+        <h4>参与 / JOIN</h4>
+        <a href="/submit">提交作品</a>
+        <a href="/community">社群档案</a>
+        <a href="/forge">✦ AI 档案锻造炉</a>
+        <a href="/oracle">◈ 帷幕编纂官</a>
+        <a href="/leaderboard">编纂者排行</a>
+        <a href="/game">▸ 收容失效 · 夜班</a>
+        <a href="mailto:{{ site.email }}">联系编纂部</a>
+      </div>
+      <div class="footer-col">
+        <h4>发现 / 开放</h4>
+        <a href="/search">全站搜索</a>
+        <a href="/graph">知识图谱</a>
+        <a href="/timeline">编年时间线</a>
+        <a href="/feed.xml">RSS 订阅</a>
+        <a href="/feed.json">JSON Feed</a>
+        <a href="/api">开放 API</a>
+        <a href="/about">关于本站</a>
+        <a href="/credits">致谢名单</a>
+        {% if current_user and current_user.role in ['admin','owner'] %}<a href="/setup">⚙ 接入向导</a>{% endif %}
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div>© {{ year }} {{ site.name_cn }} · THE XUAN VEIL &nbsp;|&nbsp; 内容署名：<span style="color:var(--bone)">{{ site.author }}</span> &nbsp;|&nbsp; 网站开发：<span style="color:var(--blood-bright)">{{ site.developer }}</span></div>
+      <div>{{ site.phone }} &nbsp;·&nbsp; {{ site.email }}</div>
+      <div class="creed">「记录，是唯一的收容。」 / TO RECORD IS THE ONLY CONTAINMENT</div>
+    </div>
+  </div>
+</footer>
+
+<!-- 声音引擎：BGM + 音效 -->
+<div id="audioDock" class="audio-dock">
+  <div id="audioPanel" class="audio-panel"></div>
+  <button id="audioToggle" class="audio-toggle" title="声音 / Sound Engine">♪</button>
+</div>
+<!-- 新手引导挂载点 -->
+<div id="tourRoot"></div>
+
+<script src="/static/js/main.js"></script>
+<script src="/static/js/ambient.js"></script>
+<script src="/static/js/enterprise.js"></script>
+<script src="/static/js/effects.js"></script>
+<script src="/static/js/onboarding.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

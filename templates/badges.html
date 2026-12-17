@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}徽章 · BADGES{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ BADGES / 成就徽章 ]</div>
+    <h1 class="section-title">编纂者<em>勋章</em></h1>
+    <p class="section-sub">共 {{ badges|length }} 枚徽章。通过阅读、创作、互动与坚守来解锁它们。灰色为尚未获得。</p>
+    <div class="divider"></div>
+    <div class="grid-auto">
+      {% for b in badges %}
+      <div class="badge-item {{ '' if b.code in mine else 'locked' }}">
+        <div class="bicon">{{ b.icon }}</div>
+        <b>{{ b.name_cn }}</b>
+        <small>{{ b.name_en }}</small>
+        <p style="color:var(--ink-dim);font-size:11px;margin-top:8px">{{ b.desc }}</p>
+        <div style="color:var(--blood);font-family:var(--mono);font-size:10px;margin-top:6px">+{{ b.xp }} XP</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% if not current_user %}<p style="color:var(--ink-dim);margin-top:24px"><a href="/register" style="color:var(--blood)">注册</a> 后开始收集徽章。</p>{% endif %}
+  </div>
+</section>
+{% endblock %}

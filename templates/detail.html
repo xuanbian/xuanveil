@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}{{ entry.id }} · {{ entry.name_cn }}{% endblock %}
+{% block content %}
+{% set imgs = {'xuanshu':'realm_xuanshu.webp','erebus':'realm_erebus.webp','ashtower':'realm_ashtower.webp','mirrorabyss':'realm_mirror.webp','bureau':'realm_bureau.webp'} %}
+<section style="padding:0">
+  <div class="detail-hero" style="background-image:url('/static/images/{{ imgs.get(entry.universe,'hero_eye.webp') }}')"></div>
+</section>
+<section style="padding-top:0">
+  <div class="detail-head">
+    <div class="wrap">
+      <div class="detail-id">档案编号 / FILE NO. {{ entry.id }} &nbsp;·&nbsp; {{ entry.universe|upper }}</div>
+      <div class="detail-name">{{ entry.name_cn }}</div>
+      <div class="detail-name-en">{{ entry.name_en }}</div>
+      <div class="classification">
+        <div class="cls-box"><span>收容分级 / CLASS</span><b class="danger">{{ entry.class }}</b></div>
+        <div class="cls-box"><span>危险度 / DANGER</span><b class="danger">{{ entry.danger }}</b></div>
+        <div class="cls-box"><span>状态 / STATUS</span><b>{{ entry.status }}</b></div>
+        <div class="cls-box"><span>编纂 / AUTHOR</span><b>{{ site.author }}</b></div>
+      </div>
+      <div class="tag-row">
+        {% for t in entry.tags %}<span class="tag"># {{ t }}</span>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <div class="detail-body">
+      <div class="doc-block">
+        <h3>摘要 / SUMMARY</h3>
+        <p>{{ entry.summary_cn }}</p>
+        <p style="color:var(--ink-dim);font-size:13px;margin-top:12px">{{ entry.summary_en }}</p>
+      </div>
+      <div class="doc-block">
+        <h3>描述 / DESCRIPTION</h3>
+        <p>{{ entry.desc_cn }}</p>
+      </div>
+      <div class="doc-block">
+        <h3>收容程序 / SPECIAL PROCEDURES</h3>
+        <p>{{ entry.procedure_cn }}</p>
+      </div>
+      <div class="doc-block">
+        <h3>事故记录 / INCIDENT LOG</h3>
+        <p>{{ entry.incident_cn }}</p>
+      </div>
+      <div class="doc-note">{{ entry.notes_cn }}</div>
+
+      <div style="margin-top:40px;display:flex;gap:12px;flex-wrap:wrap">
+        <a href="/archive" class="btn btn-ghost">← 返回档案库</a>
+        <button class="btn" onclick="toggleFav('{{ entry.id }}')" id="favBtn">{{ '★ 已收藏' if is_fav else '☆ 收藏' }}</button>
+        <a href="/forge" class="btn">✦ 锻造相似档案</a>
+        <a href="/submit" class="btn">+ 提交相关档案</a>
+      </div>
+
+      <!-- 评论区 -->
+      <div style="margin-top:50px;padding-top:30px;border-top:1px solid var(--line)">
+        <div class="eyebrow">[ DISCUSSION / 观测记录 ]</div>
+        <h3 style="font-family:var(--serif);font-size:24px;color:var(--bone);margin-bottom:20px">编纂者讨论 <span style="color:var(--blood)">({{ comments|length }})</span></h3>
+        {% if current_user %}
+        <div class="field" style="margin-bottom:20px">
+          <textarea id="commentBox" placeholder="记下你对这份档案的观测..." style="min-height:90px"></textarea>
+          <button class="btn btn-filled" style="margin-top:10px;align-self:flex-start" onclick="postComment('{{ entry.id }}')">发表观测 →</button>
+        </div>
+        {% else %}
+        <p style="color:var(--ink-dim);font-size:13px"><a href="/login" style="color:var(--blood)">登录</a> 后参与讨论。</p>
+        {% endif %}
+        <div id="commentList">
+          {% for c in comments %}
+          <div class="comment-item">
+            <div class="comment-head"><span class="avatar-mini">{{ c.author[0] }}</span><span class="who">{{ c.author }}</span><span class="when">{{ c.created_at[:16] }}</span></div>
+            <div class="comment-body">{{ c.body }}</div>
+          </div>
+          {% else %}<p style="color:var(--ink-dim)">还没有观测记录。成为第一个。</p>{% endfor %}
+        </div>
+      </div>
+
+      <div style="margin-top:30px;padding-top:20px;border-top:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--ink-dim);line-height:1.9">
+        本档案由 {{ site.author }} 编纂 · 玄帷开放档案库<br>
+        {{ site.phone }} · {{ site.email }}<br>
+        「记录，是唯一的收容。」
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+async function postComment(id){
+  var box=document.getElementById('commentBox'), body=box.value.trim();
+  if(!body){alert('请输入内容');return;}
+  var r=await fetch('/api/comment',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({body:body,target_type:'anomaly',target_id:id})});
+  var j=await r.json();
+  if(j.ok){
+    var list=document.getElementById('commentList');
+    if(list.querySelector('p')) list.innerHTML='';
+    var d=document.createElement('div');d.className='comment-item';
+    d.innerHTML='<div class="comment-head"><span class="avatar-mini">'+j.data.author[0]+'</span><span class="who">'+j.data.author+'</span><span class="when">刚刚</span></div><div class="comment-body">'+j.data.body+'</div>';
+    list.insertBefore(d,list.firstChild);box.value='';
+  } else { alert(j.error||'发表失败'); }
+}
+async function toggleFav(id){
+  var r=await fetch('/api/favorite',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({target_type:'anomaly',target_id:id})});var j=await r.json();
+  if(j.ok){var b=document.getElementById('favBtn');b.textContent=j.data.favorited?'★ 已收藏':'☆ 收藏';}
+}
+</script>
+{% endblock %}

@@ -1,0 +1,692 @@
+# -*- coding: utf-8 -*-
+"""
+玄帷 · THE XUAN VEIL — 开放异常档案平台
+FastAPI 单端口全栈应用：页面渲染 + REST API + SEO 端点
+作者署名：玄编
+"""
+import os
+import html
+import json
+import asyncio
+from datetime import datetime
+from typing import Optional
+
+from fastapi import FastAPI, Request, Form, HTTPException
+from fastapi.responses import HTMLResponse, JSONResponse, Response, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from pydantic import BaseModel
+
+from . import content as C
+from . import database as D
+from . import ai as AI
+from . import auth as AUTH
+from . import enterprise as E
+from . import supabase as SB
+from . import integrations as INTG
+from .middleware import (
+    SecurityHeadersMiddleware, GZipMiddleware,
+    RateLimitMiddleware, TimingMiddleware,
+)
+
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TEMPLATES = os.path.join(BASE, "templates")
+STATIC = os.path.join(BASE, "static")
+
+app = FastAPI(
+    title="玄帷 THE XUAN VEIL — 开放异常档案库",
+    description="原创多宇宙异常档案开放平台。记录，是唯一的收容。",
+    version=C.SITE["version"],
+)
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+templates = Jinja2Templates(directory=TEMPLATES)
+
+# ---------------------------------------------------------------------
+# 企业级中间件（Timing 最外层 → GZip 最内层）
+# ---------------------------------------------------------------------
+app.add_middleware(TimingMiddleware)
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RateLimitMiddleware, limiter=E.limiter)
+app.add_middleware(GZipMiddleware, minimum_size=600)
+
+D.init_db()
+
+# ---------------------------------------------------------------------
+# 通用模板上下文
+# ---------------------------------------------------------------------
+def ctx(request, **kw):
+    cu = AUTH.current_user(request)
+    user = D.get_user(cu["uid"]) if cu else None
+    if user:
+        user["level"] = D.level_of(user["xp"])[0]
+        user["unread"] = D.unread_count(user["id"])
+    base = dict(
+        request=request,
+        site=C.SITE,
+        universes=C.UNIVERSES,
+        bulletins=C.BULLETINS,
+        stats=D.stats(),
+        year=datetime.now().year,
+        current_user=user,
+    )
+    base.update(kw)
+    return base
+
+
+@app.exception_handler(404)
+async def not_found(request: Request, exc):
+    return templates.TemplateResponse("404.html", ctx(request), status_code=404)
+
+
+# ---------------------------------------------------------------------
+# 页面路由
+# ---------------------------------------------------------------------
+@app.get("/", response_class=HTMLResponse)
+async def home(request: Request):
+    return templates.TemplateResponse("index.html", ctx(
+        request, anomalies=C.ANOMALIES[:4], events=C.EVENTS,
+        total_archives=len(C.ANOMALIES), total_entries=len(C.all_entries()),
+    ))
+
+
+@app.get("/archive", response_class=HTMLResponse)
+async def archive(request: Request, universe: Optional[str] = None, cls: Optional[str] = None, q: Optional[str] = None):
+    items = C.ANOMALIES
+    if universe:
+        items = [a for a in items if a["universe"] == universe]
+    if cls:
+        items = [a for a in items if a.get("class") == cls]
+    if q:
+        ql = q.lower()
+        items = [a for a in items if ql in (a["name_cn"] + a["name_en"] + a["summary_cn"]).lower()]
+    return templates.TemplateResponse("archive.html", ctx(
+        request, items=items, all_items=C.ANOMALIES, universe=universe, cls=cls, q=q,
+        title_cn="异常档案库", title_en="ANOMALY ARCHIVE",
+    ))
+
+
+@app.get("/archive/{aid}", response_class=HTMLResponse)
+async def archive_detail(request: Request, aid: str):
+    item = next((a for a in C.ANOMALIES if a["id"].lower() == aid.lower()), None)
+    if not item:
+        return templates.TemplateResponse("404.html", ctx(request), status_code=404)
+    cu = AUTH.current_user(request)
+    is_fav = D.is_favorite(cu["uid"], "anomaly", item["id"]) if cu else False
+    comments = D.list_comments("anomaly", item["id"])
+    return templates.TemplateResponse("detail.html", ctx(
+        request, entry=item, title_cn=item["name_cn"], title_en=item["name_en"],
+        is_fav=is_fav, comments=comments,
+    ))
+
+
+@app.get("/entities", response_class=HTMLResponse)
+async def entities(request: Request):
+    all_e = C.ENTITIES + C.LOCATIONS + C.ARTIFACTS + C.ORGS
+    return templates.TemplateResponse("entities.html", ctx(
+        request, entities=C.ENTITIES, locations=C.LOCATIONS, artifacts=C.ARTIFACTS,
+        orgs=C.ORGS, all_e=all_e, title_cn="实体图鉴", title_en="ENTITY CODEX",
+    ))
+
+
+@app.get("/universe", response_class=HTMLResponse)
+async def universe_page(request: Request):
+    return templates.TemplateResponse("universe.html", ctx(
+        request, title_cn="多宇宙", title_en="THE MULTIVERSE",
+    ))
+
+
+@app.get("/lore", response_class=HTMLResponse)
+async def lore(request: Request):
+    return templates.TemplateResponse("lore.html", ctx(
+        request, chapters=C.LORE_CHAPTERS, events=C.EVENTS,
+        title_cn="世界观圣经", title_en="WORLD BIBLE",
+    ))
+
+
+@app.get("/about", response_class=HTMLResponse)
+async def about_page(request: Request):
+    return templates.TemplateResponse("about.html", ctx(
+        request, total_archives=len(C.ANOMALIES),
+        title_cn="关于玄帷", title_en="ABOUT",
+    ))
+
+
+@app.get("/credits", response_class=HTMLResponse)
+async def credits_page(request: Request):
+    return templates.TemplateResponse("credits.html", ctx(
+        request, title_cn="致谢名单", title_en="CREDITS",
+    ))
+
+
+@app.get("/submit", response_class=HTMLResponse)
+async def submit_page(request: Request, ok: Optional[str] = None):
+    return templates.TemplateResponse("submit.html", ctx(
+        request, ok=ok, title_cn="提交档案", title_en="SUBMIT A FILE",
+    ))
+
+
+def _mirror_submission(payload, source="web"):
+    """双写到 Supabase（若已配置），失败不影响本地提交。"""
+    if SB.ENABLED:
+        p = dict(payload)
+        p["source"] = source
+        SB.insert_submission(p)
+
+
+@app.post("/submit", response_class=HTMLResponse)
+async def submit_post(
+    request: Request,
+    author: str = Form(...),
+    title_cn: str = Form(...),
+    title_en: str = Form(""),
+    category: str = Form("anomaly"),
+    universe: str = Form("xuanshu"),
+    body_cn: str = Form(...),
+    body_en: str = Form(""),
+    tags: str = Form(""),
+    website: str = Form(""),
+):
+    # 蜜罐防垃圾投稿：机器人会填隐藏字段
+    if website.strip():
+        return JSONResponse({"ok": False, "error": "spam detected"}, status_code=400)
+    if len(title_cn.strip()) < 2 or len(body_cn.strip()) < 20:
+        return templates.TemplateResponse("submit.html", ctx(
+            request, ok=None, error="标题过短或正文不足 20 字 / too short",
+            form={"author": author, "title_cn": title_cn, "body_cn": body_cn},
+            title_cn="提交档案", title_en="SUBMIT A FILE",
+        ))
+    sid = D.create_submission({
+        "author": html.escape(author.strip()),
+        "title_cn": html.escape(title_cn.strip()),
+        "title_en": html.escape(title_en.strip()),
+        "category": category, "universe": universe,
+        "body_cn": html.escape(body_cn.strip()),
+        "body_en": html.escape(body_en.strip()),
+        "tags": html.escape(tags.strip()),
+    })
+    _mirror_submission({
+        "author": html.escape(author.strip()), "title_cn": html.escape(title_cn.strip()),
+        "title_en": html.escape(title_en.strip()), "category": category, "universe": universe,
+        "body_cn": html.escape(body_cn.strip()), "body_en": html.escape(body_en.strip()),
+        "tags": html.escape(tags.strip()),
+    }, source="web")
+    D.log_event("submission", f"#{sid} {title_cn} by {author}")
+    return RedirectResponse(url=f"/submit?ok={sid}", status_code=303)
+
+
+@app.get("/forge", response_class=HTMLResponse)
+async def forge_page(request: Request):
+    """AI 档案锻造炉页面"""
+    return templates.TemplateResponse("forge.html", ctx(
+        request, title_cn="AI 档案锻造炉", title_en="AI FILE FORGE",
+    ))
+
+
+@app.get("/oracle", response_class=HTMLResponse)
+async def oracle_page(request: Request):
+    """帷幕编纂官 AI 对话页面"""
+    return templates.TemplateResponse("oracle.html", ctx(
+        request, title_cn="帷幕编纂官", title_en="THE ORACLE",
+    ))
+
+
+# --- AI 服务端代理端点（密钥不出服务端） ---
+def _sse_response(events):
+    """把事件字典流封装为 SSE；同步生成器由 Starlette 放入线程池，不阻塞事件循环。"""
+    def gen():
+        for ev in events:
+            yield "data: " + json.dumps(ev, ensure_ascii=False) + "\n\n"
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no",
+                                      "X-No-Compress": "1"})
+
+
+@app.post("/api/ai/generate/stream")
+async def api_ai_generate_stream(request: Request):
+    """流式生成（SSE）：首字 1-3 秒到达；AI 拥堵时无缝切换离线编纂引擎。"""
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid json"}, status_code=400)
+    topic = str(body.get("topic", ""))[:120].strip()
+    universe = str(body.get("universe", "xuanshu"))[:40]
+    language = str(body.get("language", "cn"))
+    if len(topic) < 1:
+        return JSONResponse({"ok": False, "error": "缺少主题 / topic required"}, status_code=400)
+    D.log_event("ai_generate_stream", f"{universe}:{topic[:30]}")
+    return _sse_response(AI.stream_generate(topic, universe, language))
+
+
+@app.post("/api/ai/oracle/stream")
+async def api_ai_oracle_stream(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid json"}, status_code=400)
+    question = str(body.get("question", ""))[:800]
+    history = body.get("history", [])
+    if len(question.strip()) < 1:
+        return JSONResponse({"ok": False, "error": "缺少问题 / question required"}, status_code=400)
+    return _sse_response(AI.stream_oracle(question, history if isinstance(history, list) else []))
+
+
+@app.post("/api/ai/generate")
+async def api_ai_generate(request: Request):
+    try:
+        body = await request.json()
+        topic = str(body.get("topic", ""))[:120]
+        universe = str(body.get("universe", "xuanshu"))[:40]
+        language = str(body.get("language", "cn"))
+        if len(topic.strip()) < 1:
+            return JSONResponse({"ok": False, "error": "缺少主题 / topic required"}, status_code=400)
+        result, meta = await asyncio.to_thread(AI.generate_file, topic, universe, language)
+        D.log_event("ai_generate", f"{universe}:{topic[:30]}")
+        return JSONResponse({"ok": True, "data": result, "usage": meta.get("usage", {}),
+                             "meta": meta, "powered_by": meta.get("engine", "智谱 GLM (服务端)")})
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": str(e)[:300]}, status_code=500)
+
+
+@app.post("/api/ai/publish")
+async def api_ai_publish(request: Request):
+    """AI 一键发布：将锻造炉生成的档案直接提交到社群审核队列。"""
+    try:
+        body = await request.json()
+        title = str(body.get("name_cn") or body.get("name", "")).split(" / ")[0].strip()[:120]
+        summary = str(body.get("summary", ""))[:4000]
+        desc = str(body.get("desc", ""))[:12000]
+        procedure = str(body.get("procedure", ""))[:6000]
+        incident = str(body.get("incident", ""))[:6000]
+        raw = str(body.get("raw", ""))[:20000]
+        universe = str(body.get("universe", "xuanshu"))[:40]
+        if universe not in {u["id"] for u in C.UNIVERSES}:
+            universe = "xuanshu"
+        cls = str(body.get("class", ""))[:20]
+        src_id = str(body.get("id", ""))[:30]
+        if len(title.strip()) < 2:
+            return JSONResponse({"ok": False, "error": "缺少档案名称"}, status_code=400)
+        parts = []
+        if summary: parts.append("【摘要】" + summary)
+        if desc: parts.append("【描述】" + desc)
+        if procedure: parts.append("【收容程序】" + procedure)
+        if incident: parts.append("【事故记录】" + incident)
+        body_cn = "\n\n".join(parts) if parts else (raw or "（由 AI 锻造炉生成）")
+        if len(body_cn) < 10:
+            return JSONResponse({"ok": False, "error": "档案内容过短"}, status_code=400)
+        cu = AUTH.current_user(request)
+        uid = cu["uid"] if cu else None
+        # 登录用户一键发布时，作者显示其真实昵称；未登录才用"AI 锻造炉"
+        author = str(body.get("author", "")).strip()[:40]
+        if not author and uid:
+            try:
+                _u = D.get_user(uid)
+                author = (_u["display_name"] if _u else "") or "AI 锻造炉"
+            except Exception:
+                author = "AI 锻造炉"
+        author = author or "AI 锻造炉"
+        payload = {
+            "uid": uid, "author": author, "title_cn": title,
+            "title_en": f"{src_id} · AI FORGED" if src_id else "AI FORGED",
+            "category": "anomaly", "universe": universe,
+            "body_cn": body_cn, "body_en": "",
+            "tags": f"AI锻造,{cls},{universe}",
+        }
+        sid = D.create_submission(payload)
+        payload["source"] = "ai_forge" if body.get("source") != "local" else "ai_local"
+        await asyncio.to_thread(_mirror_submission, payload, payload["source"])
+        D.log_event("ai_publish", f"#{sid} {title[:30]} (uid={uid})")
+        if uid:
+            try:
+                D.add_xp(uid, 15)
+            except Exception:
+                pass
+        return JSONResponse({"ok": True, "data": {"id": sid, "status": "pending"},
+                             "message": "已提交到社群审核队列 / Submitted for review"})
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": str(e)[:300]}, status_code=500)
+
+
+@app.post("/api/ai/oracle")
+async def api_ai_oracle(request: Request):
+    try:
+        body = await request.json()
+        question = str(body.get("question", ""))[:800]
+        history = body.get("history", [])
+        if len(question.strip()) < 1:
+            return JSONResponse({"ok": False, "error": "缺少问题 / question required"}, status_code=400)
+        answer, usage = await asyncio.to_thread(AI.oracle_ask, question, history if isinstance(history, list) else [])
+        return JSONResponse({"ok": True, "data": {"answer": answer}, "usage": usage, "powered_by": "智谱 GLM (服务端)"})
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": str(e)[:300]}, status_code=500)
+
+
+@app.post("/api/ai/polish")
+async def api_ai_polish(request: Request):
+    try:
+        body = await request.json()
+        text = str(body.get("text", ""))[:1500]
+        mode = str(body.get("mode", "continue"))
+        if len(text.strip()) < 5:
+            return JSONResponse({"ok": False, "error": "文本过短"}, status_code=400)
+        out, usage = await asyncio.to_thread(AI.polish, text, mode)
+        return JSONResponse({"ok": True, "data": {"text": out}, "usage": usage, "powered_by": "智谱 GLM (服务端)"})
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": str(e)[:300]}, status_code=500)
+
+
+# --- 外部服务接入向导（Supabase / Cloudflare） ---
+def _is_admin(request):
+    cu = AUTH.current_user(request)
+    if not cu:
+        return False
+    u = D.get_user(cu["uid"])
+    return bool(u and u["role"] in ("admin", "owner"))
+
+
+@app.get("/setup", response_class=HTMLResponse)
+async def setup_page(request: Request):
+    if not _is_admin(request):
+        return templates.TemplateResponse("403.html", ctx(request, hint="接入向导仅对站长 / 管理员开放。本站首位注册用户会自动成为站长。"), status_code=403)
+    return templates.TemplateResponse("setup.html", ctx(
+        request, title_cn="接入向导", title_en="INTEGRATIONS", cfg=INTG.public_view(), sb_status=SB.status(),
+    ))
+
+
+@app.get("/api/setup/status")
+async def api_setup_status(request: Request):
+    if not _is_admin(request):
+        return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+    return JSONResponse({"ok": True, "data": {"config": INTG.public_view(), "supabase": SB.status(),
+                                              "sb_health": SB.health()}})
+
+
+@app.post("/api/setup/save")
+async def api_setup_save(request: Request):
+    if not _is_admin(request):
+        return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid json"}, status_code=400)
+    cfg = INTG.load()
+    sb_in = body.get("supabase") or {}
+    cf_in = body.get("cloudflare") or {}
+    for k in ("url", "anon_key", "service_key"):
+        v = str(sb_in.get(k, "") or "").strip()
+        if v and not v.startswith("••"):
+            cfg["supabase"][k] = v
+    if sb_in.get("clear_service"):
+        cfg["supabase"]["service_key"] = ""
+    if sb_in.get("clear_anon"):
+        cfg["supabase"]["anon_key"] = ""
+    for k in ("account_id", "api_token", "project_name", "custom_domain"):
+        v = str(cf_in.get(k, "") or "").strip()
+        if v and not v.startswith("••"):
+            cfg["cloudflare"][k] = v
+    if cf_in.get("clear_token"):
+        cfg["cloudflare"]["api_token"] = ""
+    if cfg["supabase"]["url"] and not cfg["supabase"]["url"].startswith("https://"):
+        return JSONResponse({"ok": False, "error": "Supabase URL 必须以 https:// 开头"}, status_code=400)
+    if cfg["supabase"]["url"]:
+        cfg["supabase"]["url"] = cfg["supabase"]["url"].rstrip("/")
+    INTG.save(cfg)
+    SB.reload()
+    enabled = SB.ENABLED
+    D.log_event("setup_save", f"supabase={'on' if enabled else 'off'} cloudflare={'on' if cfg['cloudflare']['api_token'] else 'off'}")
+    return JSONResponse({"ok": True, "data": INTG.public_view(), "supabase_enabled": enabled,
+                         "message": "已保存并即时生效"})
+
+
+@app.post("/api/setup/test")
+async def api_setup_test(request: Request):
+    if not _is_admin(request):
+        return JSONResponse({"ok": False, "error": "forbidden"}, status_code=403)
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid json"}, status_code=400)
+    target = body.get("target")
+    if target == "supabase":
+        res = await asyncio.to_thread(INTG.test_supabase, body.get("url"), body.get("key"))
+    elif target == "cloudflare":
+        res = await asyncio.to_thread(INTG.test_cloudflare, body.get("account_id"), body.get("token"))
+    else:
+        return JSONResponse({"ok": False, "error": "unknown target"}, status_code=400)
+    return JSONResponse({"ok": True, "data": res})
+
+
+# --- 互动游戏 ---
+@app.get("/game", response_class=HTMLResponse)
+async def game_page(request: Request):
+    return templates.TemplateResponse("game.html", ctx(
+        request, title_cn="收容失效 · 夜班", title_en="CONTAINMENT BREACH: NIGHT SHIFT",
+    ))
+
+
+@app.get("/community", response_class=HTMLResponse)
+async def community(request: Request):
+    subs = D.list_submissions(limit=100)
+    return templates.TemplateResponse("community.html", ctx(
+        request, submissions=subs, title_cn="社群档案", title_en="COMMUNITY FILES",
+    ))
+
+
+@app.post("/community/upvote/{sid}")
+async def upvote(sid: int):
+    D.upvote_submission(sid)
+    return RedirectResponse(url="/community", status_code=303)
+
+
+@app.get("/api", response_class=HTMLResponse)
+async def api_docs_page(request: Request):
+    return templates.TemplateResponse("api.html", ctx(
+        request, title_cn="开放 API", title_en="OPEN API",
+    ))
+
+
+# ---------------------------------------------------------------------
+# 开放 REST API（v1）
+# ---------------------------------------------------------------------
+api_v1 = FastAPI()
+
+
+def ok(data, **kw):
+    return JSONResponse({"ok": True, "data": data, "ts": datetime.now().isoformat(), **kw})
+
+
+@api_v1.get("/")
+async def api_root():
+    return ok({
+        "name": "XUAN VEIL OPEN API", "version": C.SITE["version"],
+        "endpoints": [
+            "GET /api/v1/entries", "GET /api/v1/entries/{id}",
+            "GET /api/v1/universes", "GET /api/v1/submissions",
+            "POST /api/v1/submissions", "GET /api/v1/lore", "GET /api/v1/stats",
+            "GET /api/v1/search", "GET /api/v1/random",
+            "POST /api/ai/generate", "POST /api/ai/oracle", "POST /api/ai/polish",
+        ],
+        "auth": "Header X-API-Key (读取公开数据无需密钥；写入需密钥)。AI 端点无需密钥，由服务端代理 GLM。",
+    })
+
+
+@api_v1.get("/entries")
+async def api_entries(universe: Optional[str] = None, category: Optional[str] = None, limit: int = 50):
+    items = C.all_entries()
+    if universe:
+        items = [x for x in items if x.get("universe") == universe]
+    if category:
+        items = [x for x in items if x.get("category") == category]
+    return ok({"total": len(items), "results": items[:limit]})
+
+
+@api_v1.get("/entries/{entry_id}")
+async def api_entry(entry_id: str):
+    item = next((x for x in C.all_entries() if x["id"].lower() == entry_id.lower()), None)
+    if not item:
+        raise HTTPException(status_code=404, detail="entry not found")
+    return ok(item)
+
+
+@api_v1.get("/universes")
+async def api_universes():
+    return ok(C.UNIVERSES)
+
+
+@api_v1.get("/lore")
+async def api_lore():
+    return ok(C.LORE_CHAPTERS)
+
+
+@api_v1.get("/stats")
+async def api_stats():
+    all_e = C.all_entries()
+    return ok({
+        **D.stats(),
+        "archives": len(C.ANOMALIES), "entities": len(C.ENTITIES),
+        "locations": len(C.LOCATIONS), "artifacts": len(C.ARTIFACTS),
+        "organizations": len(C.ORGS), "events": len(C.EVENTS),
+        "total_entries": len(all_e), "universes": len(C.UNIVERSES),
+    })
+
+
+@api_v1.get("/search")
+async def api_search(q: str = "", limit: int = 30):
+    ql = q.lower()
+    if not ql:
+        return ok({"total": 0, "results": []})
+    hits = []
+    for x in C.all_entries():
+        blob = " ".join(str(v) for v in x.values() if isinstance(v, (str, int))).lower()
+        if ql in blob:
+            hits.append(x)
+    return ok({"query": q, "total": len(hits), "results": hits[:limit]})
+
+
+import random as _random
+@api_v1.get("/random")
+async def api_random(category: Optional[str] = None):
+    pool = C.all_entries()
+    if category:
+        pool = [x for x in pool if x.get("category") == category]
+    if not pool:
+        return ok(None)
+    return ok(_random.choice(pool))
+
+
+@api_v1.get("/submissions")
+async def api_submissions(limit: int = 50, official: int = 0):
+    return ok(D.list_submissions(status="approved", limit=limit, only_official=bool(official)))
+
+
+class SubmissionIn(BaseModel):
+    author: str
+    title_cn: str
+    title_en: str = ""
+    category: str = "anomaly"
+    universe: str = "xuanshu"
+    body_cn: str
+    body_en: str = ""
+    tags: str = ""
+
+
+@api_v1.post("/submissions")
+async def api_submit(payload: SubmissionIn, request: Request):
+    key = request.headers.get("X-API-Key")
+    auth = D.check_api_key(key)
+    if not auth:
+        raise HTTPException(status_code=401, detail="valid X-API-Key required")
+    if auth["scope"] != "write" and "write" not in auth["scope"]:
+        raise HTTPException(status_code=403, detail="key scope 'read' cannot write")
+    if len(payload.title_cn.strip()) < 2 or len(payload.body_cn.strip()) < 20:
+        raise HTTPException(status_code=400, detail="title or body too short")
+    p = payload.model_dump()
+    sid = D.create_submission(p)
+    p["source"] = "api"
+    _mirror_submission(p, source="api")
+    D.log_event("api_submission", f"#{sid} via API key {auth['prefix']}")
+    return ok({"id": sid, "status": "pending"}, message="提交成功，等待编纂部审核")
+
+
+app.mount("/api/v1", api_v1)
+
+# ---------------------------------------------------------------------
+# 社交 / 游戏化 / 发现 / 管理 / 开放数据 路由集
+# ---------------------------------------------------------------------
+from . import social as S
+S.bind_templates(templates)
+app.include_router(S.router)
+
+# 企业级增强路由（搜索/OG/Markdown/主题/i18n/健康检查）
+app.include_router(E.router)
+
+
+# ---------------------------------------------------------------------
+# PWA / 离线支持
+# ---------------------------------------------------------------------
+@app.get("/manifest.webmanifest", response_class=Response)
+async def manifest():
+    p = os.path.join(STATIC, "manifest.webmanifest")
+    with open(p, "rb") as f:
+        data = f.read()
+    return Response(data, media_type="application/manifest+json",
+                    headers={"Cache-Control": "public, max-age=604800"})
+
+
+@app.get("/sw.js", response_class=Response)
+async def service_worker():
+    p = os.path.join(STATIC, "sw.js")
+    with open(p, "rb") as f:
+        data = f.read()
+    return Response(data, media_type="application/javascript",
+                    headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"})
+
+
+@app.get("/offline", response_class=HTMLResponse)
+async def offline_page(request: Request):
+    return """<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>离线 · 玄帷</title><style>
+body{background:#070708;color:#e8e4db;font-family:serif;display:grid;place-items:center;
+height:100vh;margin:0;text-align:center}.s{font-size:80px;color:#b8272d}
+p{color:#888;font-family:monospace;letter-spacing:2px}a{color:#e5343d;text-decoration:none;
+border:1px solid #b8272d;padding:10px 20px;display:inline-block;margin-top:20px}
+</style></head><body><div><div class="s">玄</div><h1>帷幕之外 · OFFLINE</h1>
+<p>你暂时与帷幕失去了连接。<br>已缓存的档案仍可查阅。</p>
+<a href="/" onclick="location.reload()">重新连接 / RECONNECT</a></div></body></html>"""
+
+
+# ---------------------------------------------------------------------
+# SEO 端点
+# ---------------------------------------------------------------------
+@app.get("/robots.txt", response_class=Response)
+async def robots():
+    base = os.environ.get("SITE_BASE_URL", "https://xuanveil.example.com")
+    txt = f"""User-agent: *
+Allow: /
+Disallow: /submit
+Disallow: /community/upvote
+
+Sitemap: {base}/sitemap.xml
+"""
+    return Response(txt, media_type="text/plain")
+
+
+@app.get("/sitemap.xml", response_class=Response)
+async def sitemap(request: Request):
+    base = os.environ.get("SITE_BASE_URL", str(request.base_url).rstrip("/"))
+    urls = ["/", "/archive", "/entities", "/universe", "/lore", "/community", "/api", "/submit",
+            "/graph", "/timeline", "/tags", "/daily", "/explore", "/leaderboard", "/badges",
+            "/forge", "/oracle", "/search", "/login", "/register", "/about", "/credits", "/game"]
+    urls += ["/archive/" + a["id"].lower() for a in C.ANOMALIES]
+    urls += ["/og/" + a["id"] + ".png" for a in C.ANOMALIES[:0]]  # OG 图不进 sitemap，占位保持兼容
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for u in urls:
+        lines.append(f"  <url><loc>{html.escape(base + u)}</loc><changefreq>weekly</changefreq></url>")
+    lines.append("</urlset>")
+    return Response("\n".join(lines), media_type="application/xml")
+
+
+@app.get("/health")
+async def health():
+    return ok({"status": "alive", "db": D.stats()})

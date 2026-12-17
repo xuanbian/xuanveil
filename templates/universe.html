@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}多宇宙 · THE MULTIVERSE{% endblock %}
+{% block content %}
+<section style="padding:0">
+  <div class="banner-img" style="background-image:url('/static/images/hero_eye.webp');min-height:300px">
+    <div class="wrap">
+      <div class="eyebrow">[ REALMS / 多宇宙 ]</div>
+      <h1 class="section-title">三界五层 · <em>帷幕结构</em></h1>
+    </div>
+  </div>
+</section>
+<section style="padding-top:20px">
+  <div class="wrap">
+    <div class="divider"></div>
+
+    {% set imgs = {'xuanshu':'realm_xuanshu.webp','erebus':'realm_erebus.webp','ashtower':'realm_ashtower.webp','mirrorabyss':'realm_mirror.webp','bureau':'realm_bureau.webp'} %}
+    {% for u in universes %}
+    <div id="{{ u.id }}" class="lore-chapter reveal" style="border-left:3px solid {{ u.color }};padding:26px 26px 26px 26px;margin-bottom:26px;background:linear-gradient(90deg,rgba(7,7,8,.9),rgba(7,7,8,.6)),url('/static/images/{{ imgs[u.id] }}') center/cover">
+      <div class="u-sigil" style="position:absolute;right:0;font-size:120px">{{ u.sigil }}</div>
+      <div class="u-code" style="color:{{ u.color }};letter-spacing:.25em;font-family:var(--mono);font-size:12px">{{ u.code }} / LAYER {{ loop.index }}</div>
+      <h2 class="lore-title" style="font-size:32px;margin-top:8px">{{ u.name_cn }}</h2>
+      <div class="lore-title-en">{{ u.name_en }}</div>
+      <p class="lore-body" style="position:relative;z-index:1;max-width:760px">{{ u.desc_cn }}</p>
+      <p class="lore-body" style="position:relative;z-index:1;max-width:760px;color:var(--ink-dim);font-size:13px">{{ u.desc_en }}</p>
+      <a href="/archive?universe={{ u.id }}" class="btn btn-ghost" style="margin-top:12px">查看该层档案 →</a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

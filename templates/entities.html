@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}实体图鉴 · ENTITY CODEX{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ CODEX / 实体图鉴 ]</div>
+    <h1 class="section-title">{{ title_cn }} <em>/ {{ title_en }}</em></h1>
+    <p class="section-sub">穿越帷幕的存在。神祇、造物、地点与组织——它们中的某些，仍在活动。</p>
+    <div class="divider"></div>
+
+    <div class="eyebrow" style="margin-top:20px">◆ 人物与存在 / BEINGS</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px;margin-bottom:60px">
+      {% for e in entities %}
+      <div class="universe-card reveal" style="cursor:default;--uc:var(--blood)">
+        <div class="u-code">{{ e.id }} · {{ e.status }}</div>
+        <div class="u-name" style="font-size:26px">{{ e.name_cn }}</div>
+        <div class="u-name-en">{{ e.name_en }}</div>
+        <div class="u-desc" style="color:var(--blood);margin-bottom:10px">{{ e.role_cn }} / {{ e.align }}</div>
+        <div class="u-desc">{{ e.bio_cn }}</div>
+        <div style="margin-top:16px;padding:12px 14px;background:var(--bg);border-left:2px solid var(--blood);font-size:13px;color:var(--bone)">{{ e.quote_cn }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="eyebrow">◆ 异常地点 / LOCATIONS</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;margin-bottom:60px">
+      {% for l in locations %}
+      <div class="universe-card reveal" style="cursor:default;--uc:var(--gold)">
+        <div class="u-code">{{ l.id }} · 风险 {{ l.risk }}</div>
+        <div class="u-name" style="font-size:22px">{{ l.name_cn }}</div>
+        <div class="u-name-en">{{ l.name_en }}</div>
+        <div class="u-desc">{{ l.desc_cn }}</div>
+        <div style="margin-top:14px;font-family:var(--mono);font-size:11px;color:var(--ink-dim)">权限 / ACCESS: {{ l.access }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="eyebrow">◆ 异常器物 / ARTIFACTS</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;margin-bottom:60px">
+      {% for a in artifacts %}
+      <div class="universe-card reveal" style="cursor:default;--uc:#6b4a8a">
+        <div class="u-code">{{ a.id }} · {{ a.class }}</div>
+        <div class="u-name" style="font-size:22px">{{ a.name_cn }}</div>
+        <div class="u-name-en">{{ a.name_en }}</div>
+        <div class="u-desc">{{ a.desc_cn }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="eyebrow">◆ 组织 / ORGANIZATIONS</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px">
+      {% for o in orgs %}
+      <div class="universe-card reveal" style="cursor:default;--uc:#1f6f6b">
+        <div class="u-code">{{ o.id }} · {{ o.alias }}</div>
+        <div class="u-name" style="font-size:22px">{{ o.name_cn }}</div>
+        <div class="u-name-en">{{ o.name_en }}</div>
+        <div class="u-desc">{{ o.desc_cn }}</div>
+        <div style="margin-top:16px;padding:12px 14px;background:var(--bg);border-left:2px solid #1f6f6b;font-size:13px;color:var(--bone)">{{ o.motto_cn }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

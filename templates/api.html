@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}开放 API · OPEN API{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ DEVELOPERS / 开放接口 ]</div>
+    <h1 class="section-title">{{ title_cn }} <em>/ {{ title_en }}</em></h1>
+    <p class="section-sub">玄帷的所有档案都可通过 REST API 访问。读取公开数据无需密钥，写入需有效 API Key。把异常接入你自己的应用。</p>
+    <div class="divider"></div>
+
+    <div class="reveal" style="max-width:900px">
+      <h2 style="font-family:var(--serif);color:var(--bone);margin-bottom:16px">快速开始 / QUICK START</h2>
+      <pre><code>curl https://your-domain/api/v1/entries</code></pre>
+      <p style="color:var(--ink-dim);font-size:13px;margin:12px 0 30px">所有响应均为 JSON，包含 <code style="color:var(--blood)">ok</code>、<code style="color:var(--blood)">data</code> 与 <code style="color:var(--blood)">ts</code> 字段。</p>
+
+      <h2 style="font-family:var(--serif);color:var(--bone);margin-bottom:16px">端点 / ENDPOINTS</h2>
+
+      <div class="endpoint"><div class="endpoint-head"><span class="method">GET</span><span class="endpoint-path">/api/v1/</span></div><div class="endpoint-body">API 根信息、可用端点列表与认证说明。</div></div>
+      <div class="endpoint"><div class="endpoint-head"><span class="method">GET</span><span class="endpoint-path">/api/v1/entries?universe=&amp;category=&amp;limit=</span></div><div class="endpoint-body">获取全部档案条目，支持按宇宙分区与类型筛选。</div></div>
+      <div class="endpoint"><div class="endpoint-head"><span class="method">GET</span><span class="endpoint-path">/api/v1/entries/{id}</span></div><div class="endpoint-body">获取单个档案详情，例：<code>/api/v1/entries/X-001</code>。</div></div>
+      <div class="endpoint"><div class="endpoint-head"><span class="method">GET</span><span class="endpoint-path">/api/v1/universes</span></div><div class="endpoint-body">获取五层宇宙分区列表。</div></div>
+      <div class="endpoint"><div class="endpoint-head"><span class="method">GET</span><span class="endpoint-path">/api/v1/lore</span></div><div class="endpoint-body">获取世界观圣经全部章节。</div></div>
+      <div class="endpoint"><div class="endpoint-head"><span class="method">GET</span><span class="endpoint-path">/api/v1/stats</span></div><div class="endpoint-body">平台统计信息。</div></div>
+      <div class="endpoint"><div class="endpoint-head"><span class="method">GET</span><span class="endpoint-path">/api/v1/submissions?limit=&amp;official=</span></div><div class="endpoint-body">获取社群已通过档案，official=1 仅官方认证。</div></div>
+      <div class="endpoint"><div class="endpoint-head"><span class="method post">POST</span><span class="endpoint-path">/api/v1/submissions</span></div><div class="endpoint-body">提交新档案（需 Header <code>X-API-Key</code>，scope 为 write）。</div></div>
+      <div class="endpoint"><div class="endpoint-head"><span class="method">GET</span><span class="endpoint-path">/api/v1/search?q=</span></div><div class="endpoint-body">全文搜索全部档案条目。</div></div>
+      <div class="endpoint"><div class="endpoint-head"><span class="method">GET</span><span class="endpoint-path">/api/v1/random?category=</span></div><div class="endpoint-body">随机返回一条档案（可按类型筛选）。</div></div>
+
+      <h2 style="font-family:var(--serif);color:var(--bone);margin:36px 0 16px">✦ AI 能力 / POWERED BY 智谱 GLM</h2>
+      <p style="color:var(--ink-dim);font-size:14px;margin-bottom:14px">以下端点由服务端代理智谱 GLM 大模型，<b style="color:var(--blood)">无需 API Key、密钥不出服务器</b>。</p>
+      <div class="endpoint"><div class="endpoint-head"><span class="method post">POST</span><span class="endpoint-path">/api/ai/generate</span></div><div class="endpoint-body">AI 档案生成器。Body: <code>{"topic":"...","universe":"xuanshu","language":"cn"}</code> → 返回完整档案。</div></div>
+      <div class="endpoint"><div class="endpoint-head"><span class="method post">POST</span><span class="endpoint-path">/api/ai/oracle</span></div><div class="endpoint-body">帷幕编纂官问答。Body: <code>{"question":"...","history":[]}</code> → 返回 AI 回答。</div></div>
+      <div class="endpoint"><div class="endpoint-head"><span class="method post">POST</span><span class="endpoint-path">/api/ai/polish</span></div><div class="endpoint-body">续写 / 润色草稿。Body: <code>{"text":"...","mode":"continue"}</code>。</div></div>
+      <div class="doc-note" style="margin-top:14px">交互界面：<a href="/forge" style="color:var(--blood)">AI 档案锻造炉</a> · <a href="/oracle" style="color:var(--blood)">帷幕编纂官</a></div>
+
+      <h2 style="font-family:var(--serif);color:var(--bone);margin:36px 0 16px">认证 / AUTHENTICATION</h2>
+      <p style="color:var(--ink-dim);font-size:14px;margin-bottom:14px">写入操作需在请求头携带 API Key：</p>
+      <pre><code>X-API-Key: YOUR_KEY_HERE</code></pre>
+      <div class="doc-note" style="margin-top:18px">
+        ⚠ 安全声明：平台不会在公开前端内嵌任何真实密钥。演示用只读密钥存放于服务端 <code>data/DEMO_API_KEY.txt</code>。生产环境的密钥应通过服务端环境变量配置，且永远不要提交到公开代码库。你提供的那把 AI 大模型密钥因已暴露，强烈建议轮换，且不要用于本公开平台的前端。
+      </div>
+
+      <h2 style="font-family:var(--serif);color:var(--bone);margin:36px 0 16px">完整文档 / OPENAPI</h2>
+      <p style="color:var(--ink-dim);font-size:14px">自动生成的交互式 Swagger 文档位于 <a href="/api/v1/docs" style="color:var(--blood)">/api/v1/docs</a>，JSON Schema 位于 <a href="/api/v1/openapi.json" style="color:var(--blood)">/api/v1/openapi.json</a>。</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

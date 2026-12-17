@@ -1,0 +1,70 @@
+/* 玄帷 · 交互脚本 */
+(function(){
+  // 导航滚动淡出
+  var last=0, bar=document.querySelector('.topbar');
+  window.addEventListener('scroll',function(){
+    var y=window.scrollY;
+    if(y>last && y>120){bar.style.transform='translateY(-100%)';}
+    else{bar.style.transform='translateY(0)';}
+    last=y;
+  });
+
+  // 元素进入视口淡入
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){e.target.classList.add('in-view');io.unobserve(e.target);}
+    });
+  },{threshold:.12});
+  document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+
+  // 故障文字随机抖动
+  document.querySelectorAll('.glitch').forEach(function(el){
+    setInterval(function(){
+      if(Math.random()>0.86){el.style.transform='translate('+((Math.random()*4)-2)+'px,'+((Math.random()*3)-1)+'px)';setTimeout(function(){el.style.transform='';},90);}
+    },260);
+  });
+
+  // 复制 API Key 按钮
+  document.querySelectorAll('[data-copy]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var txt=btn.getAttribute('data-copy');
+      if(navigator.clipboard){navigator.clipboard.writeText(txt).then(function(){flash(btn);});}
+      else{
+        var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();
+        try{document.execCommand('copy');flash(btn);}catch(e){}document.body.removeChild(ta);
+      }
+    });
+  });
+  function flash(btn){var o=btn.textContent;btn.textContent='已复制 ✓';setTimeout(function(){btn.textContent=o;},1400);}
+})();
+
+/* 玄帷 · SSE 流式读取助手：逐事件回调，AI 生成体验从「等 25 秒」变成「1 秒出字」 */
+window.XVStream = async function (url, payload, onEvent) {
+  var res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  if (!res.ok) {
+    var msg = 'HTTP ' + res.status;
+    try { var j = await res.json(); msg = j.error || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  if (!res.body) throw new Error('浏览器不支持流式响应');
+  var reader = res.body.getReader(), dec = new TextDecoder('utf-8'), buf = '';
+  while (true) {
+    var r = await reader.read();
+    if (r.done) break;
+    buf += dec.decode(r.value, { stream: true });
+    var idx;
+    while ((idx = buf.indexOf('\n\n')) >= 0) {
+      var chunk = buf.slice(0, idx); buf = buf.slice(idx + 2);
+      chunk.split('\n').forEach(function (line) {
+        if (line.indexOf('data:') === 0) {
+          try { onEvent(JSON.parse(line.slice(5).trim())); } catch (e) {}
+        }
+      });
+    }
+  }
+};
+window.XVEscape = function (s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+  });
+};

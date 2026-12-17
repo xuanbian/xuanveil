@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}收容失效 · 夜班 · NIGHT SHIFT{% endblock %}
+{% block desc %}玄帷互动叙事游戏《收容失效 · 夜班》：六个结局、五个章节、理智值与道具系统。今夜 23:00，你被排到灰塔地下三层值班。{% endblock %}
+{% block head %}
+<style>
+#gameRoot{position:relative;background:#050506;border-top:1px solid var(--line);border-bottom:1px solid var(--line);min-height:calc(100vh - 120px);overflow:hidden}
+#gameCanvas{position:absolute;inset:0;width:100%;height:100%;opacity:.9;pointer-events:none}
+#gameRoot .wrap{position:relative;z-index:2;padding-top:26px;padding-bottom:50px}
+.game-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.game-head h1{font-family:var(--serif);font-size:clamp(26px,4vw,44px);color:var(--bone);font-weight:900;letter-spacing:.04em}
+.game-head h1 em{color:var(--blood-bright);font-style:normal}
+.game-head .gh-sub{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--ink-dim)}
+.game-head .gh-links{display:flex;gap:8px;flex-wrap:wrap}
+.game-head .gh-links a{font-family:var(--mono);font-size:11px;border:1px solid var(--line);padding:6px 10px;color:var(--ink-dim);letter-spacing:.08em}
+.game-head .gh-links a:hover{border-color:var(--blood);color:var(--bone)}
+#gameHud{display:flex;align-items:center;gap:18px;flex-wrap:wrap;background:rgba(10,10,12,.82);border:1px solid var(--line);border-left:3px solid var(--blood);padding:12px 16px;font-family:var(--mono);font-size:12px;backdrop-filter:blur(6px)}
+#gameHud .hud-cell{display:flex;align-items:center;gap:7px;color:var(--ink-dim);letter-spacing:.08em}
+#gameHud b{color:var(--bone);font-weight:400}
+.san-wrap{display:flex;align-items:center;gap:8px}
+.san-track{width:150px;height:7px;background:#1c1a1f;border:1px solid var(--line);overflow:hidden}
+#gSanBar{height:100%;width:100%;background:linear-gradient(90deg,#3fbf7f,#8fd14f);transition:width .4s,background .4s}
+.san-track.low{animation:sanPulse .8s infinite}
+@keyframes sanPulse{50%{box-shadow:0 0 12px rgba(229,52,61,.8);border-color:var(--blood-bright)}}
+.g-items{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:120px}
+.g-item{font-family:var(--mono);font-size:10px;padding:2px 8px;border:1px solid var(--blood);color:var(--blood-bright);background:rgba(184,39,45,.08);letter-spacing:.05em}
+#gameStage{position:relative;margin-top:18px;background:rgba(8,8,10,.86);border:1px solid var(--line);padding:30px 32px 26px;backdrop-filter:blur(5px);min-height:360px}
+#gameStage::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--blood),transparent)}
+#gChap{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--blood);margin-bottom:14px}
+#gText{font-family:var(--serif);font-size:16.5px;line-height:2.05;color:var(--ink);min-height:120px;cursor:pointer;user-select:none}
+#gText p{margin:0}
+#gText .g-gap{height:14px}
+#gText.typing::after{content:"▍";color:var(--blood-bright);animation:blink .8s steps(1) infinite;margin-left:2px}
+@keyframes blink{50%{opacity:0}}
+#gChoices{display:grid;gap:10px;margin-top:26px}
+.g-choice{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(17,16,19,.9);border:1px solid var(--line);color:var(--ink);padding:13px 16px;font-family:var(--serif);font-size:15px;cursor:pointer;transition:.18s;position:relative;opacity:0;transform:translateY(6px);animation:chIn .35s forwards}
+@keyframes chIn{to{opacity:1;transform:none}}
+.g-choice:hover{border-color:var(--blood);background:rgba(184,39,45,.12);color:var(--bone);padding-left:22px}
+.g-choice:hover .gc-num{background:var(--blood);color:#fff;border-color:var(--blood)}
+.gc-num{flex:0 0 auto;width:24px;height:24px;display:grid;place-items:center;border:1px solid var(--line);font-family:var(--mono);font-size:11px;color:var(--ink-dim)}
+.gc-t{flex:1}
+.gc-need{font-family:var(--mono);font-size:10px;color:var(--gold);border:1px solid rgba(176,141,63,.4);padding:2px 6px;white-space:nowrap}
+.g-choice-item{border-left:2px solid var(--gold)}
+#gameStage[style*="display: none"] ~ #gLog{display:none}
+#gameEnding{display:none;position:relative;margin-top:18px;background:rgba(8,8,10,.92);border:1px solid var(--blood);padding:40px 34px;text-align:center;backdrop-filter:blur(6px);animation:endIn .8s}
+@keyframes endIn{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+.ge-code{font-family:var(--mono);font-size:12px;letter-spacing:.3em;color:var(--blood)}
+.ge-title{font-family:var(--serif);font-size:clamp(28px,5vw,50px);color:var(--bone);margin:12px 0 6px;font-weight:900}
+.ge-rank{font-family:var(--mono);font-size:12px;color:var(--gold);letter-spacing:.14em;margin-bottom:24px}
+.ge-text{max-width:680px;margin:0 auto;text-align:left;font-size:16px;line-height:2.05;color:var(--ink)}
+.ge-text p{margin-bottom:14px}
+.ge-stats{font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin:24px 0;letter-spacing:.1em}
+.ge-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#gameOverlay{position:relative;z-index:3;margin:40px auto 10px;max-width:760px;background:rgba(8,8,10,.9);border:1px solid var(--line);padding:46px 34px;text-align:center;backdrop-filter:blur(6px)}
+.go-tag{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--blood)}
+.go-title{font-family:var(--serif);font-size:clamp(40px,8vw,84px);font-weight:900;color:var(--bone);letter-spacing:.08em;margin:14px 0 6px;text-shadow:0 0 30px rgba(184,39,45,.5)}
+.go-title em{font-style:normal;color:var(--blood-bright)}
+.go-sub{font-family:var(--cinzel);font-size:12px;letter-spacing:.42em;color:var(--ink-dim)}
+.go-desc{color:var(--ink-dim);font-size:14.5px;line-height:2;margin:24px auto 28px;max-width:560px}
+.go-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.go-endings{font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-top:24px;letter-spacing:.12em}
+.go-endings b{color:var(--gold)}
+.go-tips{font-family:var(--mono);font-size:10px;color:var(--ink-dim);opacity:.75;margin-top:12px;letter-spacing:.06em}
+@media(max-width:640px){
+  #gameStage{padding:22px 18px}
+  .game-head h1{font-size:30px}
+  #gText{font-size:15px}
+}
+</style>
+{% endblock %}
+{% block content %}
+<div id="gameRoot">
+  <canvas id="gameCanvas" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="game-head">
+      <div>
+        <div class="eyebrow" style="margin-bottom:6px">[ GAME / 互动叙事 · 玄帷夜班档案 ]</div>
+        <h1>收容<em>失效</em> · 夜班 <span style="font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:var(--ink-dim);display:block;margin-top:6px">CONTAINMENT BREACH: NIGHT SHIFT</span></h1>
+      </div>
+      <div class="gh-links">
+        <a href="/archive">档案库</a>
+        <a href="/forge">AI 锻造炉</a>
+        <a href="/submit">写下你的档案</a>
+      </div>
+    </div>
+
+    <div id="gameHud">
+      <div class="hud-cell">◷ <b id="gTime">23:05</b></div>
+      <div class="hud-cell" id="gChap" style="margin:0;color:var(--ink-dim)">序章 · 交接班</div>
+      <div class="hud-cell san-wrap">SAN <div class="san-track"><div id="gSanBar"></div></div> <b id="gSanNum">100</b></div>
+      <div class="g-items" id="gItems"></div>
+    </div>
+
+    <div id="gameOverlay"></div>
+
+    <div id="gameStage" style="display:none">
+      <div id="gText"></div>
+      <div id="gChoices"></div>
+    </div>
+    <div id="gameEnding"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/game.js"></script>
+{% endblock %}

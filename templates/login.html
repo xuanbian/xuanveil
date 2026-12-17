@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}登录 · LOG IN{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap" style="max-width:460px">
+    <div class="eyebrow">[ ACCESS / 接入帷幕 ]</div>
+    <h1 class="section-title">重新<em>接入</em></h1>
+    <div class="divider"></div>
+    {% if err %}<div class="alert err">✕ {{ err }}</div>{% endif %}
+    <form method="post" action="/login" class="form-grid" style="grid-template-columns:1fr">
+      <div class="field"><label>代号或邮箱 / HANDLE</label><input name="handle" required placeholder="你的编纂者代号"></div>
+      <div class="field"><label>密码 / PASSWORD</label><input type="password" name="password" required placeholder="••••••••"></div>
+      <button class="btn btn-filled">接入 / LOG IN →</button>
+    </form>
+    <p style="color:var(--ink-dim);font-size:13px;margin-top:20px">还没有代号？<a href="/register" style="color:var(--blood)">成为编纂者 →</a></p>
+  </div>
+</section>
+{% endblock %}

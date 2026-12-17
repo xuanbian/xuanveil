@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}管理后台 · ADMIN{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ ADMIN / 编纂部后台 ]</div>
+    <h1 class="section-title">审核与<em>治理</em> <span style="font-family:var(--mono);font-size:12px;color:var(--blood);letter-spacing:.1em">· CONTROL ROOM</span></h1>
+    <div class="divider"></div>
+
+    <!-- 实时数据看板 -->
+    <div class="dash-grid" id="dashGrid">
+      <div class="dash-card"><div class="dc-num">{{ stats.submissions }}</div><div class="dc-lbl">投稿 / SUBMISSIONS</div><div class="dc-spark" data-k="submissions"></div></div>
+      <div class="dash-card"><div class="dc-num">{{ stats.users }}</div><div class="dc-lbl">编纂者 / EDITORS</div><div class="dc-spark" data-k="users"></div></div>
+      <div class="dash-card"><div class="dc-num">{{ stats.comments }}</div><div class="dc-lbl">评论 / COMMENTS</div><div class="dc-spark" data-k="comments"></div></div>
+      <div class="dash-card"><div class="dc-num">{{ pending|length }}</div><div class="dc-lbl">待审核 / PENDING</div><div class="dc-spark" data-k="pending"></div></div>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-box"><h4>◆ 内容构成 / DISTRIBUTION</h4><canvas id="donut" width="260" height="220"></canvas><div id="donutLegend" class="chart-legend"></div></div>
+      <div class="chart-box"><h4>◆ 宇宙分布 / REALMS</h4><canvas id="bars" width="360" height="220"></canvas></div>
+      <div class="chart-box"><h4>◆ 近7日活跃 / ACTIVITY</h4><canvas id="line" width="360" height="220"></canvas></div>
+    </div>
+
+    <div class="eyebrow" style="margin-top:40px">◆ 待审核投稿 / PENDING QUEUE</div>
+    <div style="display:grid;gap:14px">
+      {% for s in pending %}
+      <div class="card-panel">
+        <div class="u-code">#{{ s.id }} · {{ s.author }} · {{ s.universe|upper }} · {{ s.created_at[:16] }}</div>
+        <div style="font-family:var(--serif);font-size:22px;color:var(--bone);margin:8px 0">{{ s.title_cn }}</div>
+        <div style="color:var(--ink-dim);font-size:13px;line-height:1.7">{{ s.body_cn[:300] }}</div>
+        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+          <button class="btn" style="padding:8px 14px" onclick="mod({{ s.id }},'approve')">通过</button>
+          <button class="btn btn-filled" style="padding:8px 14px" onclick="mod({{ s.id }},'official')">★ 设为官方</button>
+          <button class="btn btn-ghost" style="padding:8px 14px" onclick="mod({{ s.id }},'reject')">拒绝</button>
+        </div>
+      </div>
+      {% else %}<p style="color:var(--ink-dim)">没有待审核的投稿。帷幕暂时平静。</p>{% endfor %}
+    </div>
+
+    <div style="margin-top:36px" class="eyebrow">◆ 系统日志 / SYSTEM LOGS</div>
+    <pre id="logs" class="log-box">加载中...</pre>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<style>
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:28px}
+.dash-card{background:linear-gradient(150deg,var(--panel),var(--bg2));border:1px solid var(--line);padding:20px;position:relative;overflow:hidden}
+.dash-card::before{content:"";position:absolute;right:-20px;top:-20px;width:80px;height:80px;border:1px solid var(--blood);border-radius:50%;opacity:.12}
+.dc-num{font-family:var(--cinzel);font-size:40px;color:var(--bone);line-height:1}
+.dc-lbl{font-family:var(--mono);font-size:10px;color:var(--ink-dim);letter-spacing:.1em;margin-top:8px}
+.dc-spark{height:3px;background:linear-gradient(90deg,var(--blood),transparent);margin-top:14px}
+.chart-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.chart-box{background:var(--panel);border:1px solid var(--line);padding:18px;text-align:center}
+.chart-box h4{font-family:var(--mono);font-size:11px;color:var(--ink-dim);letter-spacing:.1em;margin-bottom:14px;text-align:left}
+.chart-box canvas{max-width:100%}
+.chart-legend{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;font-family:var(--mono);font-size:10px;color:var(--ink-dim)}
+.chart-legend i{display:inline-block;width:9px;height:9px;margin-right:4px;vertical-align:middle}
+.log-box{background:var(--bg2);border:1px solid var(--line);padding:16px;font-family:var(--mono);font-size:11px;color:var(--ink-dim);line-height:1.8;max-height:300px;overflow:auto}
+</style>
+<script>
+async function mod(id,action){
+  var r=await fetch('/api/admin/moderate/'+id+'/'+action,{method:'POST'});var j=await r.json();
+  if(j.ok){XVToast('操作成功 / Done','success');location.reload();} else XVToast('操作失败 / Failed','error');
+}
+fetch('/api/admin/logs').then(r=>r.json()).then(j=>{
+  if(j.ok) document.getElementById('logs').textContent=j.data.length?j.data.map(x=>x.created_at+' ['+x.kind+'] '+x.detail).join('\n'):'暂无日志记录 / No logs yet.';
+});
+
+const PALETTE=['#b8272d','#e5343d','#8b5cf6','#2e8b7a','#d4a017','#5b8db8','#c2185b'];
+fetch('/api/analytics/overview').then(r=>r.json()).then(j=>{ if(!j.ok)return; drawDonut(j.distribution); drawBars(j.universes); drawLine(j.trend7d); });
+
+function drawDonut(dist){
+  var c=document.getElementById('donut'),x=c.getContext('2d');
+  var vals=Object.values(dist),labels=Object.keys(dist),sum=vals.reduce((a,b)=>a+b,0)||1;
+  var cx=130,cy=110,r=80,ir=48,a=-Math.PI/2;
+  x.clearRect(0,0,260,220);
+  vals.forEach((v,i)=>{
+    var sweep=v/sum*Math.PI*2;
+    x.beginPath();x.arc(cx,cy,r,a,a+sweep);x.arc(cx,cy,ir,a+sweep,a,true);x.closePath();
+    x.fillStyle=PALETTE[i%PALETTE.length];x.fill();a+=sweep;
+  });
+  x.fillStyle='#e8e4db';x.font='bold 26px serif';x.textAlign='center';x.fillText(sum,cx,cy+6);
+  x.fillStyle='#888';x.font='10px monospace';x.fillText('TOTAL',cx,cy+24);
+  document.getElementById('donutLegend').innerHTML=labels.map((l,i)=>'<span><i style="background:'+PALETTE[i%PALETTE.length]+'"></i>'+l+' '+vals[i]+'</span>').join('');
+}
+function drawBars(uni){
+  var c=document.getElementById('bars'),x=c.getContext('2d');
+  var labels=Object.keys(uni),vals=Object.values(uni),max=Math.max(...vals,1);
+  x.clearRect(0,0,360,220);var base=185,bw=Math.min(40,300/labels.length-8),gap=320/labels.length;
+  labels.forEach((l,i)=>{
+    var h=vals[i]/max*130,bx=20+i*gap+ (gap-bw)/2;
+    var g=x.createLinearGradient(0,base-h,0,base);g.addColorStop(0,'#e5343d');g.addColorStop(1,'#5a1015');
+    x.fillStyle=g;x.fillRect(bx,base-h,bw,h);
+    x.fillStyle='#e8e4db';x.font='11px monospace';x.textAlign='center';x.fillText(vals[i],bx+bw/2,base-h-5);
+    x.fillStyle='#888';x.font='9px monospace';x.fillText(l.slice(0,6),bx+bw/2,base+16);
+  });
+  x.strokeStyle='#333';x.beginPath();x.moveTo(10,base);x.lineTo(350,base);x.stroke();
+}
+function drawLine(trend){
+  var c=document.getElementById('line'),x=c.getContext('2d');
+  var max=Math.max(...trend,1),pts=trend.map((v,i)=>({x:30+i*50,y:180-v/max*130}));
+  x.clearRect(0,0,360,220);
+  x.strokeStyle='#2a2a2a';x.lineWidth=1;
+  for(var i=0;i<4;i++){var y=50+i*43;x.beginPath();x.moveTo(20,y);x.lineTo(340,y);x.stroke();}
+  var g=x.createLinearGradient(0,40,0,180);g.addColorStop(0,'rgba(229,52,61,.5)');g.addColorStop(1,'rgba(229,52,61,0)');
+  x.beginPath();x.moveTo(pts[0].x,180);pts.forEach(p=>x.lineTo(p.x,p.y));x.lineTo(pts[6].x,180);x.closePath();x.fillStyle=g;x.fill();
+  x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));x.strokeStyle='#e5343d';x.lineWidth=2;x.stroke();
+  pts.forEach((p,i)=>{x.beginPath();x.arc(p.x,p.y,3,0,7);x.fillStyle='#e5343d';x.fill();x.fillStyle='#888';x.font='9px monospace';x.textAlign='center';x.fillText('D-'+(6-i),p.x,200);});
+}
+</script>
+{% endblock %}

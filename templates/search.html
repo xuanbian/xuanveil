@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}搜索 · SEARCH{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ SEARCH / 全站搜索 ]</div>
+    <h1 class="section-title">在帷幕中<em>寻找</em></h1>
+    <div class="divider"></div>
+    <form method="get" action="/search" class="searchbox" style="max-width:640px;margin-bottom:12px">
+      <input type="text" name="q" value="{{ q }}" placeholder="搜索档案、实体、地点、剧情..." autofocus>
+      <button type="submit">⌕</button>
+    </form>
+    {% if q %}
+    <p style="color:var(--ink-dim);font-family:var(--mono);font-size:12px;margin-bottom:24px">找到 {{ results|length }} 条与「{{ q }}」相关的记录</p>
+    <div class="grid-auto">
+      {% for r in results %}
+      <a href="/archive/{{ r.id }}" class="card-panel">
+        <div class="u-code">{{ r.id }} · {{ r.category|upper }}</div>
+        <div style="font-family:var(--serif);font-size:20px;color:var(--bone);margin:8px 0">{{ r.name_cn or r.title_cn }}</div>
+        <div style="color:var(--ink-dim);font-size:13px;line-height:1.6">{{ (r.summary_cn or r.summary or r.desc_cn or '')[:80] }}</div>
+      </a>
+      {% else %}<p style="color:var(--ink-dim)">没有找到匹配的记录。换个词试试。</p>{% endfor %}
+    </div>
+    {% else %}
+    <p style="color:var(--ink-dim)">输入关键词开始搜索，或前往 <a href="/tags" style="color:var(--blood)">标签云</a> 浏览。</p>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

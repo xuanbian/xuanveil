@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}注册 · JOIN THE VEIL{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap" style="max-width:520px">
+    <div class="eyebrow">[ REGISTER / 成为编纂者 ]</div>
+    <h1 class="section-title">在帷幕上<em>留下名字</em></h1>
+    <p class="section-sub">注册即可提交档案、评论、收藏、赚取经验与徽章。早期注册者自动获得「元老」头衔。</p>
+    <div class="divider"></div>
+    {% if err %}<div class="alert err">✕ {{ err }}</div>{% endif %}
+    <form method="post" action="/register" class="form-grid" style="grid-template-columns:1fr">
+      <div class="field"><label>代号 / HANDLE <em>*</em></label><input name="handle" required minlength="2" placeholder="字母数字下划线"></div>
+      <div class="field"><label>显示名 / DISPLAY NAME <em>*</em></label><input name="display_name" required placeholder="你的名字"></div>
+      <div class="field"><label>邮箱 / EMAIL（可选）</label><input type="email" name="email" placeholder="you@example.com"></div>
+      <div class="field"><label>密码 / PASSWORD <em>*</em></label><input type="password" name="password" required minlength="4" placeholder="至少4位"></div>
+      <button class="btn btn-filled">签署契约 / JOIN →</button>
+    </form>
+    <p style="color:var(--ink-dim);font-size:13px;margin-top:20px">已有代号？<a href="/login" style="color:var(--blood)">接入 →</a></p>
+  </div>
+</section>
+{% endblock %}

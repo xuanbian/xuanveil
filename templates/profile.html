@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ profile.display_name }} · 编纂者档案{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="profile-hero reveal">
+      <div class="avatar-lg">{{ profile.display_name[0] }}</div>
+      <div style="flex:1;min-width:240px">
+        <div class="eyebrow">编纂者档案 / CODER FILE</div>
+        <h1 class="section-title" style="font-size:36px;margin-bottom:4px">{{ profile.display_name }}</h1>
+        <div style="font-family:var(--mono);color:var(--ink-dim);font-size:12px">@{{ profile.handle }} · {{ profile.title }} · Lv.{{ level }}</div>
+        <div style="color:var(--ink);margin-top:12px;font-size:14px">{{ profile.bio or '这位编纂者还没有留下简介。' }}</div>
+        <div class="profile-stat">
+          <div><b>{{ profile.xp }}</b><span>经验 / XP</span></div>
+          <div><b>{{ follow.followers }}</b><span>关注者</span></div>
+          <div><b>{{ follow.following }}</b><span>关注中</span></div>
+          <div><b>{{ submissions|length }}</b><span>档案数</span></div>
+          <div><b>{{ profile.streak }}</b><span>连续签到</span></div>
+        </div>
+        <div class="xp-bar"><i style="width:{{ (profile.xp % 150) / 150 * 100 }}%"></i></div>
+      </div>
+      {% if current_user and current_user.id != profile.id %}
+      <button class="btn {{ '' if is_following else 'btn-filled' }}" onclick="followUser({{ profile.id }})" id="followBtn">{{ '已关注 ✓' if is_following else '+ 关注' }}</button>
+      {% endif %}
+    </div>
+
+    <div class="eyebrow" style="margin-top:44px">◆ 徽章 / BADGES ({{ badges|length }})</div>
+    <div class="grid-auto" style="margin-bottom:44px">
+      {% for b in badges %}
+      <div class="badge-item"><div class="bicon">{{ b.icon }}</div><b>{{ b.name_cn }}</b><small>{{ b.name_en }}</small></div>
+      {% else %}<p style="color:var(--ink-dim)">尚未获得徽章。</p>{% endfor %}
+    </div>
+
+    <div class="eyebrow">◆ 提交的档案 / SUBMISSIONS</div>
+    <div class="grid-auto">
+      {% for s in submissions %}
+      <a href="/community" class="card-panel">
+        <div class="u-code">#{{ s.id }} · {{ s.category|upper }} · {{ '★官方' if s.official else s.status }}</div>
+        <div style="font-family:var(--serif);font-size:19px;color:var(--bone);margin:8px 0">{{ s.title_cn }}</div>
+        <div style="color:var(--ink-dim);font-size:13px">▲ {{ s.upvotes }} · {{ s.views }} 次观测</div>
+      </a>
+      {% else %}<p style="color:var(--ink-dim)">还没有提交档案。<a href="/submit" style="color:var(--blood)">去提交 →</a></p>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+async function followUser(uid){
+  var r=await fetch('/api/follow/'+uid,{method:'POST'}); var j=await r.json();
+  if(j.ok){var b=document.getElementById('followBtn');b.textContent=j.data.following?'已关注 ✓':'+ 关注';}
+}
+</script>
+{% endblock %}

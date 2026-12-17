@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+data/*.db
+data/integrations.json
+data/DEMO_API_KEY.txt
+app/_ai_config.py
+*.log
+.DS_Store
+cloudflare/
+node_modules/

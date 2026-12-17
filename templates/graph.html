@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}知识图谱 · KNOWLEDGE GRAPH{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ GRAPH / 关系图谱 ]</div>
+    <h1 class="section-title">万物<em>互联</em></h1>
+    <p class="section-sub">38 个档案条目通过宇宙分区与标签相互连接。拖动节点探索，滚轮缩放。每个光点都是帷幕上的一处渗漏。</p>
+    <div class="divider"></div>
+    <canvas id="graphCanvas"></canvas>
+    <p style="color:var(--ink-dim);font-size:12px;margin-top:12px;font-family:var(--mono)">节点 {{ nodes|length }} · 连线 {{ links|length }} · 红色=档案 · 青色=标签</p>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const NODES = {{ nodes|tojson }};
+const LINKS = {{ links|tojson }};
+const COLORS = {xuanshu:'#b8272d',erebus:'#1f6f6b',ashtower:'#8a8f98',mirrorabyss:'#6b4a8a',bureau:'#b08d3f',tag:'#2fa8a0'};
+(function(){
+  var cv=document.getElementById('graphCanvas'), ctx=cv.getContext('2d');
+  var W,H,dpr=window.devicePixelRatio||1;
+  function resize(){var r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);}
+  resize(); window.addEventListener('resize',resize);
+  // 初始化位置
+  NODES.forEach(function(n){var a=Math.random()*Math.PI*2,r=Math.random()*Math.min(W,H)/3;n.x=W/2+Math.cos(a)*r;n.y=H/2+Math.sin(a)*r;n.vx=0;n.vy=0;});
+  var idx={};NODES.forEach(function(n,i){idx[n.id]=i;});
+  var links=LINKS.map(function(l){return {a:idx[l.source],b:idx[l.target]};}).filter(function(l){return l.a!==undefined&&l.b!==undefined;});
+  var scale=1,ox=0,oy=0,drag=null;
+  function tick(){
+    // 斥力
+    for(var i=0;i<NODES.length;i++)for(var j=i+1;j<NODES.length;j++){
+      var a=NODES[i],b=NODES[j],dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy||1;
+      if(d2<9000){var f=1800/d2;var d=Math.sqrt(d2);dx/=d;dy/=d;a.vx-=dx*f;a.vy-=dy*f;b.vx+=dx*f;b.vy+=dy*f;}
+    }
+    // 弹簧
+    links.forEach(function(l){var a=NODES[l.a],b=NODES[l.b],dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy)||1,f=(d-90)*0.008;dx/=d;dy/=d;a.vx+=dx*f;a.vy+=dy*f;b.vx-=dx*f;b.vy-=dy*f;});
+    // 向心
+    NODES.forEach(function(n){n.vx+=(W/2-n.x)*0.0015;n.vy+=(H/2-n.y)*0.0015;n.vx*=0.85;n.vy*=0.85;if(n!==drag){n.x+=n.vx;n.y+=n.vy;}});
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);
+    ctx.strokeStyle='rgba(140,135,128,.18)';ctx.lineWidth=1;
+    links.forEach(function(l){var a=NODES[l.a],b=NODES[l.b];ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();});
+    NODES.forEach(function(n){
+      ctx.beginPath();ctx.arc(n.x,n.y,n.size,0,Math.PI*2);
+      ctx.fillStyle=COLORS[n.group]||'#b8272d';ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.25)';ctx.stroke();
+      if(n.group!=='tag'&&scale>0.7){ctx.fillStyle='rgba(232,227,216,.85)';ctx.font='11px serif';ctx.fillText(n.name,n.x+n.size+3,n.y+3);}
+    });
+    ctx.restore();
+  }
+  function loop(){tick();draw();requestAnimationFrame(loop);} loop();
+  // 交互
+  function pos(e){var r=cv.getBoundingClientRect();return {x:(e.clientX-r.left-ox)/scale,y:(e.clientY-r.top-oy)/scale};}
+  cv.addEventListener('mousedown',function(e){var p=pos(e);drag=NODES.find(function(n){return Math.hypot(n.x-p.x,n.y-p.y)<n.size+4;});});
+  cv.addEventListener('mousemove',function(e){if(drag){var p=pos(e);drag.x=p.x;drag.y=p.y;}});
+  window.addEventListener('mouseup',function(){drag=null;});
+  cv.addEventListener('wheel',function(e){e.preventDefault();scale=Math.max(.3,Math.min(3,scale*(e.deltaY>0?.9:1.1)));},{passive:false});
+})();
+</script>
+{% endblock %}
