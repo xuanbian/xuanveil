@@ -7,4 +7,5 @@ app/_ai_config.py
 *.log
 .DS_Store
 cloudflare/
+.wrangler/
 node_modules/
