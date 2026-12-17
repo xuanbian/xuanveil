@@ -94,4 +94,17 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 - 投稿表单内置蜜罐字段，AI 接口独立限流（24 次/分钟/IP），请求体上限 2MB，SSE 响应跳过压缩缓冲。
 - Supabase / Cloudflare 密钥只保存于服务端 `data/integrations.json`（600 权限）或环境变量，接口仅返回打码值。
 
+## 本次接入与修复记录（2026-12-17）
+
+- **Supabase 已接入**：URL / anon / service_role 密钥写入 `data/integrations.json`（600 权限、git 忽略），`/setup` 与接口仅回显打码值。`submissions` 表、索引、RLS、`increment_upvote` RPC 均就绪；网页投稿→云端双写链路已实测（写入 201 / 读取匹配 / 清理完成）。
+- **Cloudflare Pages 已上线**：`https://xuanveil.pages.dev`（27 个静态页，含全部新板块）。凭据以 GitHub Actions Secrets 注入，由 `cloudflare/wrangler-action@v3` 云端部署；静态站仅承载展示，登录/评论/AI/投稿审核等动态请求经 Pages Function 代理回主站。
+- **修复的真实 BUG / 隐患**：
+  - `/archive?page=abc` 触发 422 → 容错解析页码，非法值回退第 1 页。
+  - `requirements.txt` 漏声明 `requests` / `pydantic` → CI 启动失败，已补全并用纯净 venv 验证。
+  - 无 `_ai_config.py`（含密钥、git 忽略）导致 CI 导入失败 → `ai.py` 改为环境变量兜底，密钥另以 Secret 注入。
+  - 新版 starlette 1.x 的 `TemplateResponse` 签名破坏 40 处调用 → 锁定 `starlette<1.0` / `fastapi<0.130`。
+  - Cloudflare 内页 `.html` 漂亮 URL 与 `_redirects` 形成 308 循环 → 改用 `slug/index.html` 目录结构。
+  - 导出脚本在 CI 无本地服务时抓不到页面 → 改为「本地优先、失败回退 `--api`」，并在 CI 前置启动渲染服务。
+- **验证**：本地 32 页全 200；Cloudflare 首页 + 内页 + 静态资源全 200；真实浏览器确认滚动 BUG 无复发（漂移 0）。
+
 *你写的不是故事，是帷幕本身。*
