@@ -15,7 +15,8 @@ SRC_STATIC = os.path.join(BASE, "static")
 
 PAGES = ["/", "/archive", "/entities", "/universe", "/lore", "/graph", "/timeline",
          "/forge", "/oracle", "/community", "/api", "/search", "/tags", "/daily",
-         "/explore", "/leaderboard", "/badges", "/login", "/register", "/about", "/credits", "/game"]
+         "/explore", "/leaderboard", "/badges", "/login", "/register", "/about", "/credits", "/game",
+         "/classification", "/lexicon", "/facilities", "/compare", "/changelog"]
 
 INDEX_PAGES = ["/archive/" + x for x in []]  # 档案详情按需从 API 生成
 
@@ -36,7 +37,15 @@ def main():
     ap.add_argument("--static-only", action="store_true", help="纯静态，不含后端代理")
     args = ap.parse_args()
 
-    origin = args.api or args.local
+    # 抓取源：优先本地（拿最新代码）；本地不可达则回退到 --api 远端（GitHub Actions 场景）。
+    # --api 同时作为 Pages Function 代理的 upstream。
+    import urllib.error as _ue
+    origin = args.local
+    try:
+        urllib.request.urlopen(origin.rstrip("/") + "/", timeout=4).read(64)
+    except Exception:
+        if args.api:
+            origin = args.api
     if os.path.exists(OUT):
         shutil.rmtree(OUT)
     os.makedirs(os.path.join(OUT, "functions", "api"), exist_ok=True)
