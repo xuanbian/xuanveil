@@ -94,29 +94,37 @@
     });
   };
 
-  /* ---------- Service Worker 注册 + 版本更新自动刷新 ---------- */
+  /* ---------- Service Worker 注册 + 温和更新提示 ---------- */
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('/sw.js').then(function (reg) {
-        // 检测新版本：发现等待中的 SW 时让它立即激活
-        if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+        function notifyUpdate() {
+          // 不强制刷新（避免打断用户填表/AI生成），仅显示低调提示条，由用户决定何时更新
+          if (document.getElementById('xvUpdateBar')) return;
+          try { if (sessionStorage.getItem('xvUpdateDismissed') === '1') return; } catch (e) {}
+          var bar = document.createElement('div');
+          bar.id = 'xvUpdateBar';
+          bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#b8272d;color:#fff;font:13px/1.5 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 16px;box-shadow:0 -4px 20px rgba(0,0,0,.4)';
+          bar.innerHTML = '<span>⟳ 玄帷已更新到最新版本</span><button id="xvUpdateNow" style="background:#fff;color:#b8272d;border:0;border-radius:4px;padding:5px 14px;font-weight:700;cursor:pointer">立即刷新</button><button id="xvUpdateClose" style="background:transparent;color:#fff;border:0;cursor:pointer;font-size:18px;line-height:1">×</button>';
+          document.body.appendChild(bar);
+          document.getElementById('xvUpdateNow').addEventListener('click', function () { location.reload(); });
+          document.getElementById('xvUpdateClose').addEventListener('click', function () {
+            bar.remove(); try { sessionStorage.setItem('xvUpdateDismissed', '1'); } catch (e) {}
+          });
+        }
+        // 新 SW 立即激活（不 reload、不打断用户），同时显示低调提示条告知更新
+        if (reg.waiting) { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); notifyUpdate(); }
         reg.addEventListener('updatefound', function () {
           var nw = reg.installing;
           if (!nw) return;
           nw.addEventListener('statechange', function () {
             if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-              nw.postMessage({ type: 'SKIP_WAITING' });
+              nw.postMessage({ type: 'SKIP_WAITING' }); // 激活新 SW，但不强制刷新页面
+              notifyUpdate();
             }
           });
         });
       }).catch(function () {});
-      // 新 SW 接管后自动刷新一次（防循环）
-      var reloaded = false;
-      navigator.serviceWorker.addEventListener('controllerchange', function () {
-        if (reloaded) return;
-        reloaded = true;
-        try { location.reload(); } catch (e) {}
-      });
     });
   }
 
