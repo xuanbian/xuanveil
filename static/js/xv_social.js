@@ -299,20 +299,24 @@
 
   /* ---------- PWA 安装引导增强 ---------- */
   function enhanceInstall() {
-    var btn = document.getElementById('installBtn');
-    if (!btn) return;
-    var orig = window.XVInstall;
-    window.XVInstall = function () {
-      if (window.__xvDeferredPrompt) {
-        window.__xvDeferredPrompt.prompt();
-        window.__xvDeferredPrompt.userChoice.then(function (r) {
-          if (r.outcome === 'accepted') toast('玄帷已安装 / Installed', 'success');
-          window.__xvDeferredPrompt = null;
-        });
-        return;
-      }
-      showInstallGuide();
-    };
+    // 延迟到 load：确保 enterprise.js 定义的 XVInstall 已就位后再增强（脚本顺序无关）
+    function bind() {
+      var btn = document.getElementById('installBtn');
+      if (!btn) return;
+      window.XVInstall = function () {
+        if (window.__xvDeferredPrompt) {
+          window.__xvDeferredPrompt.prompt();
+          window.__xvDeferredPrompt.userChoice.then(function (r) {
+            if (r.outcome === 'accepted') toast('玄帷已安装 / Installed', 'success');
+            window.__xvDeferredPrompt = null;
+          });
+          return;
+        }
+        showInstallGuide();
+      };
+    }
+    if (document.readyState === 'complete') setTimeout(bind, 0);
+    else window.addEventListener('load', bind);
     function showInstallGuide() {
       var box = document.createElement('div');
       box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:20px';

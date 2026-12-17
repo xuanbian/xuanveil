@@ -209,14 +209,15 @@
 <!-- 新手引导挂载点 -->
 <div id="tourRoot"></div>
 
+<!-- 交互/云同步脚本优先加载：确保表单拦截与云端能力尽早就绪，避免用户快速操作时原生提交 -->
+<script src="/static/js/xv_cloud.js"></script>
+<script src="/static/js/xv_social.js"></script>
 <script src="/static/js/xv_ai.js"></script>
 <script src="/static/js/main.js"></script>
 <script src="/static/js/ambient.js"></script>
 <script src="/static/js/enterprise.js"></script>
 <script src="/static/js/effects.js"></script>
 <script src="/static/js/onboarding.js"></script>
-<script src="/static/js/xv_cloud.js"></script>
-<script src="/static/js/xv_social.js"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
