@@ -84,69 +84,75 @@ def main():
             f.write(data)
         print("  数据: data.json")
 
-    # Pages Function 代理
+    # Cloudflare Pages Worker 代理（可靠方案：根目录 _worker.js + _routes.json）
+    # 说明：wrangler 自动编译 functions/*.ts 在本环境会产生损坏的 multipart 文件，
+    # 故改为手写纯 JS Worker，随静态站一起部署。署名玄编。
     if not args.static_only and args.api:
-        # /api/zhipu → 直连智谱（自给自足，不依赖动态后端）；其余 /api/* → 回源 API_ORIGIN。
-        # key 由前端在 body 中透传，服务端不存储。署名玄编。
-        proxy = f"""// 玄帷 · Pages Function 智能代理（自动生成，署名玄编）
-const ZHIPU = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
-const ORIGIN = '{args.api.rstrip('/')}';
-export const onRequest: PagesFunction = async (context) => {{
-  const url = new URL(context.request.url);
-  // AI 直连：解析 {{key, payload}}，转发到智谱，透传流式响应
-  if (url.pathname === '/api/zhipu' && context.request.method === 'POST') {{
-    try {{
-      const body = await context.request.json();
-      const key = (body.key || '').slice(0, 200);
-      const payload = (body.payload && typeof body.payload === 'object') ? body.payload : body;
-      delete payload.key;
-      if (!key) return new Response(JSON.stringify({{error: '缺少 key'}}), {{status: 400, headers: {{'Content-Type': 'application/json'}}}});
-      const r = await fetch(ZHIPU, {{
-        method: 'POST',
-        headers: {{'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key}},
-        body: JSON.stringify(payload)
-      }});
-      const h = {{'Content-Type': r.headers.get('content-type') || 'application/json'}};
-      return new Response(r.body, {{status: r.status, headers: h}});
-    }} catch (e) {{
-      return new Response(JSON.stringify({{error: String(e)}}), {{status: 502, headers: {{'Content-Type': 'application/json'}}}});
-    }}
-  }}
-  // 其余 API 回源动态后端
-  const upstream = ORIGIN + url.pathname + url.search;
-  try {{
-    return await fetch(new Request(upstream, context.request));
-  }} catch (e) {{
-    return new Response(JSON.stringify({{error: '后端暂不可用', detail: String(e)}}), {{status: 502, headers: {{'Content-Type': 'application/json'}}}});
-  }}
-}};
-"""
-        with open(os.path.join(OUT, "functions", "api", "[[path]].ts"), "w") as f:
-            f.write(proxy)
-        # 独立精确路由：/api/zhipu 优先命中，避免被 catch-all / _redirects 干扰
-        zhipu_fn = """// 玄帷 · AI 智谱直连代理（精确路由，署名玄编）
-const ZHIPU = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
-export const onRequestPost: PagesFunction = async (context) => {
-  try {
-    const body = await context.request.json();
-    const key = (body.key || '').slice(0, 200);
-    const payload = (body.payload && typeof body.payload === 'object') ? body.payload : body;
-    delete payload.key;
-    if (!key) return new Response(JSON.stringify({error: '缺少 key'}), {status: 400, headers: {'Content-Type': 'application/json'}});
-    const r = await fetch(ZHIPU, {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key},
-      body: JSON.stringify(payload)
-    });
-    return new Response(r.body, {status: r.status, headers: {'Content-Type': r.headers.get('content-type') || 'application/json'}});
-  } catch (e) {
-    return new Response(JSON.stringify({error: String(e)}), {status: 502, headers: {'Content-Type': 'application/json'}});
+        worker_js = r"""// 玄帷 · Cloudflare Pages Worker 代理（自动生成，署名玄编）
+const ENDPOINTS = {
+  zhipu: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+  'zhipu-coding': 'https://open.bigmodel.cn/api/coding/paas/v4/chat/completions',
+  'glm-code-plan': 'https://open.bigmodel.cn/api/coding/paas/v4/chat/completions',
+  deepseek: 'https://api.deepseek.com/v1/chat/completions',
+  qwen: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+  moonshot: 'https://api.moonshot.cn/v1/chat/completions',
+  openai: 'https://api.openai.com/v1/chat/completions'
+};
+const ORIGIN = '__ORIGIN__';
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type,Authorization'
+};
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    // 预检
+    if (request.method === 'OPTIONS') {
+      return new Response(null, {status: 204, headers: CORS});
+    }
+    // AI 直连智谱：前端把 key 放在 body 透传，服务端转发
+    if (url.pathname === '/api/zhipu' && request.method === 'POST') {
+      try {
+        const body = await request.json();
+        const key = (body.key || '').slice(0, 300);
+        const endpoint = (body.endpoint || 'zhipu');
+        const payload = (body.payload && typeof body.payload === 'object') ? body.payload : body;
+        delete payload.key;
+        if (!key) return new Response(JSON.stringify({error: '缺少 key'}), {status: 400, headers: {...CORS, 'Content-Type': 'application/json'}});
+        const url = ENDPOINTS[endpoint] || ENDPOINTS.zhipu;
+        const r = await fetch(url, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key},
+          body: JSON.stringify(payload)
+        });
+        return new Response(r.body, {status: r.status, headers: {...CORS, 'Content-Type': r.headers.get('content-type') || 'application/json'}});
+      } catch (e) {
+        return new Response(JSON.stringify({error: String(e)}), {status: 502, headers: {...CORS, 'Content-Type': 'application/json'}});
+      }
+    }
+    // 其余 API 回源动态后端（不可用时返回明确错误）
+    if (url.pathname.startsWith('/api/')) {
+      const upstream = ORIGIN + url.pathname + url.search;
+      try {
+        return await fetch(new Request(upstream, request));
+      } catch (e) {
+        return new Response(JSON.stringify({error: '后端暂不可用', detail: String(e)}), {status: 502, headers: {...CORS, 'Content-Type': 'application/json'}});
+      }
+    }
+    return fetch(request);
   }
 };
-"""
-        with open(os.path.join(OUT, "functions", "api", "zhipu.ts"), "w") as f:
-            f.write(zhipu_fn)
-        print("  代理: functions/api/zhipu.ts (精确路由) + [[path]].ts")
+""".replace('__ORIGIN__', args.api.rstrip('/'))
+        with open(os.path.join(OUT, "_worker.js"), "w") as f:
+            f.write(worker_js)
+        with open(os.path.join(OUT, "_routes.json"), "w") as f:
+            f.write('{"version":1,"include":["/api/*"],"exclude":[]}\n')
+        # 清理旧的 functions 目录（避免 wrangler 混淆）
+        old_fn = os.path.join(OUT, "functions")
+        if os.path.isdir(old_fn):
+            shutil.rmtree(old_fn)
+        print("  代理: _worker.js + _routes.json (含 /api/zhipu 直连智谱)")
 
     # 目录结构已让 /slug 直接命中 slug/index.html，无需逐页重定向（避免 .html 漂亮URL循环）。
     # 仅保留一个 404 兜底：未匹配路径显示首页。

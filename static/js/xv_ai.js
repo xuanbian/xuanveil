@@ -13,34 +13,49 @@
 
   // 模型注册表（与后端 app/ai.py 保持一致）
   var MODELS = [
-    {id:'glm-4-flash-250414', name:'GLM-4-Flash 极速版', tier:'free', thinking:false, efforts:[], desc:'免费 · 最快，实时对话首选'},
-    {id:'glm-4-flash', name:'GLM-4-Flash', tier:'free', thinking:false, efforts:[], desc:'免费 · 稳定通用'},
-    {id:'glm-4.5-flash', name:'GLM-4.5-Flash', tier:'maybe', thinking:true, efforts:['low','high','max'], desc:'混合推理 · 视账户额度'},
-    {id:'glm-4.5-air', name:'GLM-4.5-Air', tier:'paid', thinking:true, efforts:['low','high','max'], desc:'旗舰轻量 · 需额度'},
-    {id:'glm-4.5', name:'GLM-4.5', tier:'paid', thinking:true, efforts:['low','high','max'], desc:'旗舰 355B · 需额度'},
-    {id:'glm-4.6', name:'GLM-4.6', tier:'paid', thinking:true, efforts:['low','high','max'], desc:'最强旗舰 200K · 需额度'},
-    {id:'glm-4-plus', name:'GLM-4-Plus', tier:'paid', thinking:false, efforts:[], desc:'高阶通用 · 需额度'}
+    // 智谱 GLM（免费 + 旗舰）
+    {id:'glm-4-flash-250414', name:'GLM-4-Flash 极速版', provider:'zhipu', tier:'free', thinking:false, efforts:[], desc:'智谱免费 · 最快'},
+    {id:'glm-4-flash', name:'GLM-4-Flash', provider:'zhipu', tier:'free', thinking:false, efforts:[], desc:'智谱免费 · 稳定'},
+    {id:'glm-4.5-flash', name:'GLM-4.5-Flash', provider:'zhipu', tier:'maybe', thinking:true, efforts:['low','high','max'], desc:'智谱 · 混合推理'},
+    {id:'glm-4.5-air', name:'GLM-4.5-Air', provider:'zhipu', tier:'paid', thinking:true, efforts:['low','high','max'], desc:'智谱 · 旗舰轻量'},
+    {id:'glm-4.5', name:'GLM-4.5', provider:'zhipu', tier:'paid', thinking:true, efforts:['low','high','max'], desc:'智谱 · 旗舰 355B'},
+    {id:'glm-4.6', name:'GLM-4.6', provider:'zhipu', tier:'paid', thinking:true, efforts:['low','high','max'], desc:'智谱 · 最强 200K'},
+    // DeepSeek
+    {id:'deepseek-chat', name:'DeepSeek-V3 Chat', provider:'deepseek', tier:'paid', thinking:false, efforts:[], desc:'DeepSeek · 通用对话'},
+    {id:'deepseek-reasoner', name:'DeepSeek-R1 推理', provider:'deepseek', tier:'paid', thinking:true, efforts:[], desc:'DeepSeek · 深度推理'},
+    // 阿里通义千问
+    {id:'qwen-plus', name:'通义千问 Plus', provider:'qwen', tier:'paid', thinking:false, efforts:[], desc:'阿里 · 通用旗舰'},
+    {id:'qwen-max', name:'通义千问 Max', provider:'qwen', tier:'paid', thinking:false, efforts:[], desc:'阿里 · 最强旗舰'},
+    {id:'qwen3-235b-a22b', name:'Qwen3 235B', provider:'qwen', tier:'paid', thinking:true, efforts:['low','high','max'], desc:'阿里 · 混合推理'},
+    // 月之暗面 Kimi
+    {id:'moonshot-v1-8k', name:'Kimi 8K', provider:'moonshot', tier:'paid', thinking:false, efforts:[], desc:'Moonshot · 长文本'},
+    {id:'kimi-k2-thinking', name:'Kimi K2 思考', provider:'moonshot', tier:'paid', thinking:true, efforts:[], desc:'Moonshot · 推理'},
+    // OpenAI 兼容
+    {id:'gpt-4o', name:'GPT-4o', provider:'openai', tier:'paid', thinking:false, efforts:[], desc:'OpenAI · 多模态'},
+    {id:'gpt-4o-mini', name:'GPT-4o-mini', provider:'openai', tier:'paid', thinking:false, efforts:[], desc:'OpenAI · 轻量'},
   ];
   var SYSTEM = '你是「玄帷 THE XUAN VEIL」异常档案库的编纂AI，风格冷峻克制、中西合璧、绝不血腥猎奇。世界观三界五层：玄枢界(东方志怪)、厄瑞波斯层(深海不可名状)、灰塔(现代收容)、镜渊(镜像身份)、基建局(官僚恐怖)。信条：记录，是唯一的收容。档案要专业、有细节、有悬念。';
 
   function b64decode(s){ try{ return decodeURIComponent(escape(atob(s))); }catch(e){ return atob(s); } }
-  function getKey(){ return (localStorage.getItem(KEY_KEY) || b64decode(BUILTIN_KEY_B64) || '').trim(); }
-  function setKey(k){ if(k) localStorage.setItem(KEY_KEY, k.trim()); else localStorage.removeItem(KEY_KEY); }
-  function hasCustomKey(){ return !!localStorage.getItem(KEY_KEY); }
+  function keyStoreKey(provider){ return provider && provider !== 'zhipu' ? (KEY_KEY+'_'+provider) : KEY_KEY; }
+  function getKey(provider){ var custom=localStorage.getItem(keyStoreKey(provider)); return (custom || (provider && provider!=='zhipu' ? '' : b64decode(BUILTIN_KEY_B64)) || '').trim(); }
+  function setKey(k,provider){ var sk=keyStoreKey(provider); if(k) localStorage.setItem(sk, k.trim()); else localStorage.removeItem(sk); }
+  function hasCustomKey(provider){ return !!localStorage.getItem(keyStoreKey(provider)); }
   function getCfg(){
     var d={model:'glm-4-flash-250414', thinking:false, effort:'max'};
     try{ var j=JSON.parse(localStorage.getItem(CFG_KEY)||'{}'); for(var k in d) if(j[k]!=null) d[k]=j[k]; }catch(e){}
     return d;
   }
   function setCfg(c){ localStorage.setItem(CFG_KEY, JSON.stringify(c)); }
-  function modelInfo(id){ return MODELS.filter(function(m){return m.id===id;})[0] || {id:id,name:id,tier:'unknown',thinking:false,efforts:[]}; }
+  function modelInfo(id){ return MODELS.filter(function(m){return m.id===id;})[0] || {id:id,name:id,provider:'zhipu',tier:'unknown',thinking:false,efforts:[]}; }
 
   // 通用：经同源代理转发智谱（规避 CORS）。优先 /api/zhipu，失败回退直连。
   async function rawStream(messages, opts, onEvent){
-    var key=getKey();
-    if(!key) throw new Error('未配置智谱 API Key');
     var model=(opts.model||getCfg().model);
     var info=modelInfo(model);
+    var provider=opts.endpoint||info.provider||'zhipu';
+    var key=getKey(provider);
+    if(!key) throw new Error('未配置 '+provider+' 的 API Key');
     var thinking=opts.thinking!=null?opts.thinking:getCfg().thinking;
     var effort=opts.effort!=null?opts.effort:getCfg().effort;
     var body={model:model, messages:messages, stream:true,
@@ -52,7 +67,7 @@
     }
     // 同源代理：把 key 放 body，浏览器请求本站 /api/zhipu，无跨域预检
     var res=await fetch('/api/zhipu',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({key:key, payload:body})});
+      body:JSON.stringify({key:key, endpoint:provider, payload:body})});
     if(!res.ok){
       var txt=''; try{ txt=await res.text(); }catch(e){}
       var msg='HTTP '+res.status;
@@ -252,13 +267,14 @@
     modelInfo:modelInfo, stream:stream, rawStream:rawStream,
     apiUrl:API_URL,
     async test(model,thinking,effort){
-      var key=getKey(); if(!key) return {ok:false,error:'未配置 key'};
+      var m=model||getCfg().model, info=modelInfo(m);
+      var provider=info.provider||'zhipu';
+      var key=getKey(provider); if(!key) return {ok:false,error:'未配置 '+provider+' 的 key'};
       try{
-        var m=model||getCfg().model, info=modelInfo(m);
         var body={model:m,messages:[{role:'user',content:'回复OK'}],max_tokens:10};
         if(info.thinking&&thinking){body.thinking={type:'enabled'};if(effort)body.reasoning_effort=effort;}
         var res=await fetch('/api/zhipu',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({key:key,payload:body})});
+          body:JSON.stringify({key:key,endpoint:provider,payload:body})});
         var j=await res.json();
         if(res.ok && j.choices) return {ok:true,reply:(j.choices[0].message.content||'').slice(0,30),model:m};
         return {ok:false,error:(j.error||j.detail||('HTTP '+res.status)),model:m};

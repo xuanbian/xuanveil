@@ -65,7 +65,7 @@
 - **部署**：Render / Fly.io / Vercel+Supabase 免费层（见 `docs/04`）
 
 ## AI 能力（智谱 GLM）
-- **AI 控制台** `/ai-settings` — 自选 7 款模型（Flash 免费 / 4.5 / 4.6 旗舰）、深度思考开关、推理强度三档；内置免费 key 开箱即用，可填自己的 key（BYOK，仅存本地浏览器）
+- **AI 控制台** `/ai-settings` — 自选 **15 款主流大模型**：智谱 GLM（Flash 免费 / 4.5 / 4.6）、DeepSeek（V3 / R1）、通义千问（Plus / Max / Qwen3）、Kimi（8K / K2）、OpenAI（GPT-4o / mini）；深度思考开关、推理强度三档；内置免费智谱 key 开箱即用，各厂商 key 独立 BYOK（仅存本地浏览器）
 - **同源代理架构**：浏览器请求本站 `/api/zhipu`，由 FastAPI / Cloudflare Pages Function 转发智谱，规避智谱 CORS 预检限制，本地与线上一致可用
 - `GET /api/ai/models` — 模型注册表（能力 / 免费标注）；`POST /api/ai/test` — 模型连通自检
 - `POST /api/ai/chat/stream` — v3 通用流式对话（model / thinking / effort / history，含 reasoning 流）

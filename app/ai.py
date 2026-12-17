@@ -40,27 +40,28 @@ MODELS = [cfg.ZHIPU_MODEL] + [m for m in ("glm-4-flash-250414", "glm-4-flash") i
 # 免费模型：当前密钥可用；旗舰模型：需对应账户额度，选中后由 API 决定是否可用。
 # ---------------------------------------------------------------------
 MODEL_REGISTRY = [
-    {"id": "glm-4-flash-250414", "name": "GLM-4-Flash 极速版", "tier": "free",
-     "thinking": False, "efforts": [], "desc": "免费 · 最快，适合实时对话与锻造"},
-    {"id": "glm-4-flash", "name": "GLM-4-Flash", "tier": "free",
-     "thinking": False, "efforts": [], "desc": "免费 · 稳定通用"},
-    {"id": "glm-4.5-flash", "name": "GLM-4.5-Flash", "tier": "maybe",
-     "thinking": True, "efforts": ["low", "high", "max"], "desc": "混合推理 · 视账户额度而定"},
-    {"id": "glm-4.5-air", "name": "GLM-4.5-Air", "tier": "paid",
-     "thinking": True, "efforts": ["low", "high", "max"], "desc": "旗舰轻量 · 需额度"},
-    {"id": "glm-4.5", "name": "GLM-4.5", "tier": "paid",
-     "thinking": True, "efforts": ["low", "high", "max"], "desc": "旗舰 355B · 需额度"},
-    {"id": "glm-4.6", "name": "GLM-4.6", "tier": "paid",
-     "thinking": True, "efforts": ["low", "high", "max"], "desc": "最强旗舰 200K 上下文 · 需额度"},
-    {"id": "glm-4-plus", "name": "GLM-4-Plus", "tier": "paid",
-     "thinking": False, "efforts": [], "desc": "高阶通用 · 需额度"},
+    {"id": "glm-4-flash-250414", "name": "GLM-4-Flash 极速版", "provider": "zhipu", "tier": "free", "thinking": False, "efforts": [], "desc": "智谱免费 · 最快"},
+    {"id": "glm-4-flash", "name": "GLM-4-Flash", "provider": "zhipu", "tier": "free", "thinking": False, "efforts": [], "desc": "智谱免费 · 稳定"},
+    {"id": "glm-4.5-flash", "name": "GLM-4.5-Flash", "provider": "zhipu", "tier": "maybe", "thinking": True, "efforts": ["low", "high", "max"], "desc": "智谱 · 混合推理"},
+    {"id": "glm-4.5-air", "name": "GLM-4.5-Air", "provider": "zhipu", "tier": "paid", "thinking": True, "efforts": ["low", "high", "max"], "desc": "智谱 · 旗舰轻量"},
+    {"id": "glm-4.5", "name": "GLM-4.5", "provider": "zhipu", "tier": "paid", "thinking": True, "efforts": ["low", "high", "max"], "desc": "智谱 · 旗舰 355B"},
+    {"id": "glm-4.6", "name": "GLM-4.6", "provider": "zhipu", "tier": "paid", "thinking": True, "efforts": ["low", "high", "max"], "desc": "智谱 · 最强 200K"},
+    {"id": "deepseek-chat", "name": "DeepSeek-V3 Chat", "provider": "deepseek", "tier": "paid", "thinking": False, "efforts": [], "desc": "DeepSeek · 通用"},
+    {"id": "deepseek-reasoner", "name": "DeepSeek-R1 推理", "provider": "deepseek", "tier": "paid", "thinking": True, "efforts": [], "desc": "DeepSeek · 推理"},
+    {"id": "qwen-plus", "name": "通义千问 Plus", "provider": "qwen", "tier": "paid", "thinking": False, "efforts": [], "desc": "阿里 · 通用旗舰"},
+    {"id": "qwen-max", "name": "通义千问 Max", "provider": "qwen", "tier": "paid", "thinking": False, "efforts": [], "desc": "阿里 · 最强"},
+    {"id": "qwen3-235b-a22b", "name": "Qwen3 235B", "provider": "qwen", "tier": "paid", "thinking": True, "efforts": ["low", "high", "max"], "desc": "阿里 · 混合推理"},
+    {"id": "moonshot-v1-8k", "name": "Kimi 8K", "provider": "moonshot", "tier": "paid", "thinking": False, "efforts": [], "desc": "Moonshot · 长文本"},
+    {"id": "kimi-k2-thinking", "name": "Kimi K2 思考", "provider": "moonshot", "tier": "paid", "thinking": True, "efforts": [], "desc": "Moonshot · 推理"},
+    {"id": "gpt-4o", "name": "GPT-4o", "provider": "openai", "tier": "paid", "thinking": False, "efforts": [], "desc": "OpenAI · 多模态"},
+    {"id": "gpt-4o-mini", "name": "GPT-4o-mini", "provider": "openai", "tier": "paid", "thinking": False, "efforts": [], "desc": "OpenAI · 轻量"},
 ]
 _MODEL_MAP = {m["id"]: m for m in MODEL_REGISTRY}
 FREE_MODELS = [m["id"] for m in MODEL_REGISTRY if m["tier"] == "free"]
 
 
 def model_info(model_id):
-    return _MODEL_MAP.get(model_id, {"id": model_id, "name": model_id, "tier": "unknown",
+    return _MODEL_MAP.get(model_id, {"id": model_id, "name": model_id, "provider": "zhipu", "tier": "unknown",
                                       "thinking": False, "efforts": [], "desc": "自定义模型"})
 
 

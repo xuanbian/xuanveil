@@ -6,7 +6,19 @@
 
 RELEASES = [
     {
-        "version": "1.4.0", "codename": "天枢卷 / AXIS", "date": "2026", "current": True,
+        "version": "1.4.1", "codename": "天枢卷·终 / AXIS FINAL", "date": "2026", "current": True,
+        "title_cn": "405 彻底根治 · 开放全模型",
+        "highlights": [
+            "根治线上 HTTP 405：改用 Cloudflare Pages _worker.js + _routes.json 部署 AI 代理，绕开 wrangler 自动编译 functions 的损坏文件问题",
+            "线上 /api/zhipu 直连智谱实测 200 真实回复，所有 AI 页面线上恢复可用",
+            "开放 15 款主流大模型：智谱 GLM / DeepSeek / 通义千问 / Kimi / OpenAI，填入对应厂商 key 即可调用",
+            "每个厂商密钥独立存本地浏览器（localStorage），内置免费智谱 key 开箱即用",
+            "同源代理支持 endpoint 白名单路由，服务端不存储任何密钥",
+            "CI 部署改用固定 wrangler@4.30.0 官方源，确保 _worker.js 稳定上传",
+        ],
+    },
+    {
+        "version": "1.4.0", "codename": "天枢卷 / AXIS", "date": "2026", "current": False,
         "title_cn": "AI 直连架构 · 自选模型与深度思考",
         "highlights": [
             "新增 AI 控制台 /ai-settings：自选 7 款智谱 GLM 模型、深度思考开关、推理强度三档",

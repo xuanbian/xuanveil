@@ -330,14 +330,25 @@ async def api_zhipu_proxy(request: Request):
         body = await request.json()
     except Exception:
         return JSONResponse({"ok": False, "error": "invalid json"}, status_code=400)
-    key = str(body.get("key", ""))[:200]
+    key = str(body.get("key", ""))[:300]
     if not key:
         return JSONResponse({"ok": False, "error": "缺少 key"}, status_code=400)
-    # 支持 {key, payload:{...}} 包装；也兼容把字段平铺的形式
+    # 支持 {key, payload:{...}, endpoint?} 包装；endpoint 为可选自定义 OpenAI 兼容端点
     wrapped = body.get("payload")
-    payload = dict(wrapped) if isinstance(wrapped, dict) else {k: v for k, v in body.items() if k != "key"}
+    payload = dict(wrapped) if isinstance(wrapped, dict) else {k: v for k, v in body.items() if k not in ("key", "endpoint")}
     is_stream = bool(payload.get("stream"))
-    url = AI.cfg.ZHIPU_API_URL
+    # 主流厂商 OpenAI 兼容端点白名单（防止被用作任意 SSRF 跳板）
+    ENDPOINTS = {
+        "zhipu": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+        "zhipu-coding": "https://open.bigmodel.cn/api/coding/paas/v4/chat/completions",
+        "deepseek": "https://api.deepseek.com/v1/chat/completions",
+        "qwen": "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+        "moonshot": "https://api.moonshot.cn/v1/chat/completions",
+        "openai": "https://api.openai.com/v1/chat/completions",
+        "glm-code-plan": "https://open.bigmodel.cn/api/coding/paas/v4/chat/completions",
+    }
+    ep_key = str(body.get("endpoint", "zhipu"))[:40] or "zhipu"
+    url = ENDPOINTS.get(ep_key, AI.cfg.ZHIPU_API_URL)
     hdrs = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
 
     if is_stream:

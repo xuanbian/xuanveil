@@ -66,11 +66,14 @@ jobs:
 
       - name: 部署到 Cloudflare Pages（已配置密钥时）
         if: ${{ env.HAS_CF == 'true' && github.event.inputs.mode != 'export_only' }}
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy cloudflare --project-name=${{ secrets.CF_PAGES_PROJECT || 'xuanveil' }} --commit-dirty=true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ secrets.CF_PAGES_PROJECT || 'xuanveil' }}
+        run: |
+          # 用固定 wrangler 版本部署；根目录 _worker.js + _routes.json 会被自动编译上传，
+          # 提供 /api/zhipu 直连智谱代理（规避浏览器 CORS 预检限制）。署名玄编。
+          npm_config_registry=https://registry.npmjs.org npx --yes wrangler@4.30.0 pages deploy cloudflare --project-name="$CF_PROJECT" --commit-dirty=true
 
       - name: 未配置密钥的提示
         if: ${{ env.HAS_CF != 'true' }}

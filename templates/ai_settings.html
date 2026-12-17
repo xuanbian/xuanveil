@@ -66,10 +66,10 @@
       <h3>② 专属密钥（BYOK）</h3>
       <div class="hint">BRING YOUR OWN KEY · 可选</div>
       <div class="field">
-        <label>智谱 API Key / ZHIPU API KEY</label>
-        <input type="password" id="keyInput" placeholder="留空则使用内置演示密钥；填入则优先使用你的密钥" autocomplete="off">
+        <label>API Key（自动匹配上方所选厂商）</label>
+        <input type="password" id="keyInput" placeholder="留空则用内置智谱演示密钥；选其他厂商 models 时填入对应 key" autocomplete="off">
       </div>
-      <p class="mono-note">密钥只保存在你当前浏览器（localStorage），不上传服务器、不进入仓库。内置为免费额度演示密钥，仅可调用 Flash 系列；填入你自己的密钥即可解锁旗舰模型与深度思考。</p>
+      <p class="mono-note">每个厂商的密钥独立保存在你当前浏览器（localStorage），不上传服务器、不进入仓库。<b>内置免费智谱 key</b> 开箱即用（仅 Flash 系列）；选择 DeepSeek / 通义千问 / Kimi / OpenAI 等模型时，填入该厂商的 key 即可解锁全部 16 款模型与深度思考。</p>
       <div class="btn-row">
         <button class="btn btn-filled" onclick="saveCfg()">保存配置</button>
         <button class="btn" onclick="testConn()">测试连通</button>
@@ -105,16 +105,22 @@ function render(){
   sel.value=cfg.model;
   document.getElementById('thinkChk').checked=!!cfg.thinking;
   document.querySelectorAll('#effortChips .chip').forEach(function(c){c.classList.toggle('sel',c.dataset.e===cfg.effort);});
-  document.getElementById('keyInput').value=D.hasCustomKey()?D.getKey():'';
   updateNote();
 }
+function curProvider(){var info=D.modelInfo(document.getElementById('modelSel').value);return info.provider||'zhipu';}
 function updateNote(){
   var info=D.modelInfo(document.getElementById('modelSel').value);
   var think=document.getElementById('thinkChk').checked;
-  var txt=info.desc+' · '+(info.thinking?(think?'思考已开启':'支持思考(未开启)'):'不支持思考');
+  var pname={zhipu:'智谱',deepseek:'DeepSeek',qwen:'通义千问',moonshot:'Kimi',openai:'OpenAI'}[curProvider()]||curProvider();
+  var txt=info.desc+' · 厂商:'+pname+' · '+(info.thinking?(think?'思考已开启':'支持思考(未开启)'):'不支持思考');
   var n=document.getElementById('modelNote');n.textContent=txt;
   document.getElementById('thinkChk').disabled=!info.thinking;
   document.querySelectorAll('#effortChips .chip').forEach(function(c){c.disabled=!info.thinking;c.style.opacity=info.thinking?'1':'.4';});
+  // 按厂商刷新 key 输入框
+  var k=document.getElementById('keyInput');
+  k.value=D.hasCustomKey(curProvider())?D.getKey(curProvider()):'';
+  k.placeholder=(curProvider()==='zhipu'?'留空用内置智谱演示密钥':'填入 '+pname+' 的 API Key');
+  k.style.borderColor=D.hasCustomKey(curProvider())?'#4caf7d':'';
 }
 document.getElementById('modelSel').addEventListener('change',updateNote);
 document.getElementById('thinkChk').addEventListener('change',updateNote);
@@ -123,10 +129,10 @@ function saveCfg(){
   var effort=(document.querySelector('#effortChips .chip.sel')||{}).dataset;
   D.setCfg({model:document.getElementById('modelSel').value,thinking:document.getElementById('thinkChk').checked,effort:effort?effort.e:'max'});
   var k=document.getElementById('keyInput').value.trim();
-  if(k)D.setKey(k);
+  if(k)D.setKey(k,curProvider());
   var s=document.getElementById('testStatus');s.className='status ok';s.textContent='✓ 配置已保存到本地浏览器';
 }
-function clearKey(){D.setKey('');document.getElementById('keyInput').value='';var s=document.getElementById('testStatus');s.className='status';s.textContent='已清除自定义密钥，恢复内置演示密钥';}
+function clearKey(){D.setKey('',curProvider());document.getElementById('keyInput').value='';var s=document.getElementById('testStatus');s.className='status';s.textContent='已清除自定义密钥，恢复内置演示密钥';}
 async function testConn(){
   var s=document.getElementById('testStatus');s.className='status';s.textContent='测试中…';
   var effort=(document.querySelector('#effortChips .chip.sel')||{}).dataset;
