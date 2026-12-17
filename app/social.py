@@ -180,14 +180,21 @@ async def api_comments(ttype: str, tid: str):
 
 @router.post("/api/comment/upvote/{cid}")
 async def api_comment_upvote(cid: int, request: Request):
-    D.upvote_comment(cid); return jok({"ok": True})
+    # 去重：登录按 uid、游客按 IP
+    u = need_user(request)
+    voter = f"uid:{u['id']}" if u else f"ip:{request.client.host if request.client else 'unknown'}"
+    voted, count = D.toggle_vote(voter, "comment", cid)
+    return jok({"voted": voted, "count": count})
 
 
 @router.post("/api/comment/delete/{cid}")
 async def api_comment_delete(cid: int, request: Request):
     u = need_user(request)
     if not u: return JSONResponse({"ok": False, "error": "未登录"}, status_code=401)
-    D.delete_comment(cid, u["id"]); return jok({"deleted": True})
+    is_admin = u.get("role") in ("admin", "owner")
+    deleted = D.delete_comment(cid, u["id"], is_admin=is_admin)
+    if not deleted: return JSONResponse({"ok": False, "error": "无权删除或评论不存在"}, status_code=403)
+    return jok({"deleted": True})
 
 
 # =====================================================================
