@@ -6,7 +6,18 @@
 
 RELEASES = [
     {
-        "version": "1.3.0", "codename": "万象卷 / MULTIVERSE", "date": "2026", "current": True,
+        "version": "1.3.1", "codename": "判定局卷 / TRIBUNAL", "date": "2026", "current": True,
+        "title_cn": "游戏剧情深化 · 数据库通道加固",
+        "highlights": [
+            "新增《收容判定局》限时小游戏：真实档案出题，8 秒判定分级，连击计分 + 本地最高分",
+            "剧情共创工坊加入官方剧情内容库（4 条线 9 个 CANON 节点 + 社区投票倾向）",
+            "5432 直连复测：沙箱仅放行 443，判定为环境网络限制；REST 通道读写闭环实测通过",
+            "修复 increment_upvote RPC 旧版 void 返回导致上层无法判断的隐患",
+            "浏览器深度交互回归：玩通游戏、切剧情、AI 辩论、投票、对战全流程零错误",
+        ],
+    },
+    {
+        "version": "1.3.0", "codename": "万象卷 / MULTIVERSE", "date": "2026", "current": False,
         "title_cn": "AI 万象引擎 · 游戏剧情全面进化",
         "highlights": [
             "新增 AI 对辩庭：收容派 vs 开放派就异常伦理辩论，陪审投票裁决",

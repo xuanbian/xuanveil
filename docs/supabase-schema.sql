@@ -36,8 +36,9 @@ CREATE INDEX IF NOT EXISTS idx_submissions_body_trgm ON submissions USING GIN (b
 
 -- 原子投票函数（供 RPC 调用，避免竞态）
 CREATE OR REPLACE FUNCTION increment_upvote(row_id BIGINT)
-RETURNS void LANGUAGE sql AS $$
-  UPDATE submissions SET upvotes = upvotes + 1 WHERE id = row_id;
+RETURNS INTEGER LANGUAGE sql AS $$
+  UPDATE submissions SET upvotes = upvotes + 1 WHERE id = row_id
+  RETURNING upvotes;
 $$;
 
 -- ============================================================

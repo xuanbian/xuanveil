@@ -8,16 +8,30 @@
 .story-hero h1{font-family:var(--serif);font-size:clamp(30px,5vw,54px);font-weight:900;color:var(--bone)}
 .story-hero h1 em{font-style:normal;color:var(--gold)}
 .story-hero .sub{font-family:var(--mono);font-size:11px;letter-spacing:.24em;color:var(--ink-dim);margin-top:8px}
-.line-nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:18px 0 24px}
-.line-chip{font-family:var(--mono);font-size:11px;padding:7px 14px;border:1px solid var(--line);color:var(--ink-dim);background:var(--panel);cursor:pointer}
+.line-nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:18px 0 8px}
+.line-chip{font-family:var(--mono);font-size:11px;padding:8px 14px;border:1px solid var(--line);color:var(--ink-dim);background:var(--panel);cursor:pointer;transition:.18s}
 .line-chip.active,.line-chip:hover{border-color:var(--gold);color:var(--bone);background:rgba(176,141,63,.1)}
+.line-chip small{display:block;font-size:9px;opacity:.6;margin-top:2px}
+.line-desc{text-align:center;font-family:var(--serif);font-size:14px;color:var(--ink-dim);margin:10px 0 26px}
+.section-label{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--blood);margin:26px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.node{border:1px solid var(--line);background:var(--panel);padding:20px 22px;margin-bottom:14px;position:relative}
+.node::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--gold)}
+.node .nh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.node .nh h3{font-family:var(--serif);font-size:18px;color:var(--bone)}
+.node .nh .tag{font-family:var(--mono);font-size:9px;letter-spacing:.12em;color:var(--gold);border:1px solid rgba(176,141,63,.4);padding:2px 8px}
+.node .nbody{color:var(--ink);line-height:2;font-size:14.5px;white-space:pre-wrap;margin-bottom:16px}
+.opts{display:grid;gap:8px}
+.opt{border:1px solid var(--line);background:var(--bg2);padding:10px 14px;cursor:pointer;transition:.18s;font-family:var(--serif);font-size:13.5px;color:var(--ink)}
+.opt:hover{border-color:var(--gold);color:var(--bone)}
+.opt .obar{height:4px;background:#1c1a1f;margin-top:8px;position:relative}
+.opt .obar i{display:block;height:100%;background:linear-gradient(90deg,#8b6f2d,#e0b84f)}
+.opt .ovote{font-family:var(--mono);font-size:10px;color:var(--gold);float:right}
 .branch{border:1px solid var(--line);background:var(--panel);padding:18px 20px;margin-bottom:12px;position:relative}
-.branch::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--gold)}
+.branch::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--blood)}
 .branch .bh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.branch .bh h3{font-family:var(--serif);font-size:18px;color:var(--bone)}
+.branch .bh h3{font-family:var(--serif);font-size:17px;color:var(--bone)}
 .branch .bh .meta{font-family:var(--mono);font-size:10px;color:var(--ink-dim);letter-spacing:.08em}
-.branch .body{color:var(--ink);line-height:1.95;font-size:14.5px;margin:12px 0;white-space:pre-wrap}
-.branch .bf{display:flex;align-items:center;gap:12px}
+.branch .body{color:var(--ink);line-height:1.95;font-size:14px;margin:12px 0;white-space:pre-wrap}
 .upvote{font-family:var(--mono);font-size:11px;padding:5px 12px;border:1px solid var(--line);background:transparent;color:var(--ink-dim);cursor:pointer;transition:.18s}
 .upvote:hover{border-color:var(--gold);color:var(--gold)}
 .form-box{border:1px solid var(--line);background:var(--panel);padding:22px;margin-top:26px}
@@ -26,8 +40,9 @@
 .form-box input,.form-box textarea{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--bone);padding:10px 12px;font-family:var(--serif);font-size:14px;margin-bottom:12px}
 .form-box textarea{min-height:130px;resize:vertical;line-height:1.8}
 .hp{position:absolute;left:-9999px}
-.empty{text-align:center;color:var(--ink-dim);font-family:var(--serif);padding:40px;border:1px dashed var(--line)}
+.empty{text-align:center;color:var(--ink-dim);font-family:var(--serif);padding:30px;border:1px dashed var(--line)}
 .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--gold);color:var(--bone);padding:10px 20px;font-family:var(--mono);font-size:12px;z-index:99;display:none}
+@media(max-width:640px){.line-nav{gap:6px}}
 </style>
 {% endblock %}
 {% block content %}
@@ -40,12 +55,34 @@
   </div>
 
   <div class="line-nav">
-    <button class="line-chip active" onclick="switchLine('main',this)">主线 · 帷幕之下</button>
-    <button class="line-chip" onclick="switchLine('nightshift',this)">夜班 · 灰塔夜值</button>
-    <button class="line-chip" onclick="switchLine('mirror',this)">镜渊 · 另一个你</button>
-    <button class="line-chip" onclick="switchLine('erebus',this)">深海 · 涨潮之声</button>
+    {% for ln in all_lines %}
+    <button class="line-chip {% if ln.id==line %}active{% endif %}" onclick="switchLine('{{ ln.id }}',this)">{{ ln.cn }}<small>{{ ln.node_count }} 幕 · {{ ln.en }}</small></button>
+    {% endfor %}
+  </div>
+  <div class="line-desc">{{ official.meta.desc }}</div>
+
+  <div class="section-label">◈ 官方剧情线 / CANON · 社区投票决定走向</div>
+  <div id="officialNodes">
+    {% for node in official.nodes %}
+    <div class="node">
+      <div class="nh"><h3>{{ node.title }}</h3><span class="tag">CANON NODE</span></div>
+      <div class="nbody">{{ node.body }}</div>
+      <div class="opts">
+        {% set mx = node.choices|map(attribute='votes')|max %}
+        {% for c in node.choices %}
+        <div class="opt" onclick="toast('已记录你的倾向（演示：投票数据已预置）')">
+          <span class="ovote">{{ c.votes }} 票</span>{{ c.text }}
+          <div class="obar"><i style="width:{{ (c.votes*100//mx) if mx else 0 }}%"></i></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div class="empty">这条剧情线暂无官方节点。</div>
+    {% endfor %}
   </div>
 
+  <div class="section-label">✎ 社区分支 / COMMUNITY BRANCHES</div>
   <div id="branchList">
     {% for b in branches %}
     <div class="branch">
@@ -54,7 +91,7 @@
       <div class="bf"><button class="upvote" onclick="upvote({{ b.id }},this)">▲ {{ b.upvotes }}</button></div>
     </div>
     {% else %}
-    <div class="empty">这条剧情线还没有分支。成为第一个执笔者。</div>
+    <div class="empty">这条剧情线还没有社区分支。成为第一个执笔者。</div>
     {% endfor %}
   </div>
 
@@ -76,14 +113,8 @@
 {% block scripts %}
 <script>
 function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(function(){t.style.display='none';},2200);}
-function esc(s){return window.XVEscape(s);}
 function switchLine(line,el){
-  document.querySelectorAll('.line-chip').forEach(function(c){c.classList.remove('active');});el.classList.add('active');
-  document.getElementById('fLine').value=line;
-  fetch('/story?line='+encodeURIComponent(line)).then(function(r){return r.text();}).then(function(html){
-    var doc=new DOMParser().parseFromString(html,'text/html');
-    document.getElementById('branchList').innerHTML=doc.getElementById('branchList').innerHTML;
-  });
+  location.href='/story?line='+encodeURIComponent(line);
 }
 async function upvote(id,btn){
   try{var r=await fetch('/api/story/upvote/'+id,{method:'POST'});var j=await r.json();if(j.ok)btn.textContent='▲ '+j.upvotes;}catch(e){toast('投票失败，请重试');}

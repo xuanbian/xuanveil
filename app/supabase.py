@@ -111,8 +111,21 @@ def list_submissions(limit=50, official=False, status_eq=None):
 def upvote(submission_id):
     if not ENABLED:
         return None
-    # 用 RPC 原子自增（需在 Supabase 创建 increment_upvote 函数）
-    return _req("POST", "rpc/increment_upvote", data={"row_id": submission_id})
+    # 用 RPC 原子自增。云端函数若仍是旧版 RETURNS void 会返回 None，
+    # 此时降级为读取当前值，保证上层总能拿到可用的票数。
+    out = _req("POST", "rpc/increment_upvote", data={"row_id": submission_id})
+    if isinstance(out, list) and out and isinstance(out[0], dict):
+        return out[0].get("upvotes", out[0])
+    if isinstance(out, (int, str)):
+        return out
+    # 旧版 void 函数：回读当前票数（至少让调用方拿到非零、可判断的结果）
+    try:
+        rows = _req("GET", TABLE, params={"select": "upvotes", "id": f"eq.{submission_id}"})
+        if rows:
+            return rows[0].get("upvotes")
+    except Exception:
+        pass
+    return None
 
 
 def health():

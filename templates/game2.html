@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}收容判定局 · CONTAINMENT TRIBUNAL{% endblock %}
+{% block desc %}玄帷收容判定局：读取异常档案摘要，在倒计时内判定其收容分级，挑战连击与最高分。{% endblock %}
+{% block head %}
+<style>
+#tRoot{position:relative;min-height:calc(100vh - 120px);background:radial-gradient(circle at 50% 30%,rgba(184,39,45,.06),transparent 60%)}
+.t-wrap{max-width:760px;margin:0 auto;padding-top:40px;padding-bottom:60px}
+.t-hero{text-align:center;margin-bottom:24px}
+.t-hero h1{font-family:var(--serif);font-size:clamp(28px,5vw,48px);font-weight:900;color:var(--bone)}
+.t-hero h1 em{font-style:normal;color:var(--blood-bright)}
+.t-hero .sub{font-family:var(--mono);font-size:11px;letter-spacing:.22em;color:var(--ink-dim);margin-top:6px}
+.t-hud{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--line);background:var(--panel);padding:12px 18px;font-family:var(--mono);font-size:12px;margin-bottom:16px;border-left:3px solid var(--gold)}
+.t-hud b{color:var(--bone);font-weight:400;font-size:15px}
+.t-hud .cell{color:var(--ink-dim)}
+.t-timebar{height:5px;background:#1c1a1f;border:1px solid var(--line);margin-bottom:16px}
+.t-timebar i{display:block;height:100%;background:linear-gradient(90deg,#3fbf7f,#e0b84f);transition:width .1s linear}
+.t-card{border:1px solid var(--line);background:rgba(8,8,10,.9);padding:30px 32px;min-height:230px;position:relative}
+.t-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--blood),transparent)}
+.t-qid{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--blood)}
+.t-qname{font-family:var(--serif);font-size:28px;color:var(--bone);font-weight:900;margin:10px 0 14px}
+.t-qsum{font-family:var(--serif);font-size:15px;line-height:1.95;color:var(--ink)}
+.t-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}
+.t-opt{padding:16px 10px;border:1px solid var(--line);background:var(--bg2);color:var(--bone);font-family:var(--serif);font-size:16px;font-weight:900;letter-spacing:.06em;cursor:pointer;transition:.15s;text-align:center}
+.t-opt small{display:block;font-family:var(--mono);font-size:9px;color:var(--ink-dim);font-weight:400;letter-spacing:.1em;margin-top:4px}
+.t-opt:hover{transform:translateY(-2px)}
+.t-opt.safe:hover{border-color:#4caf7d;background:rgba(76,175,125,.12)}
+.t-opt.euclid:hover{border-color:#d9a441;background:rgba(217,164,65,.12)}
+.t-opt.keter:hover{border-color:#b8272d;background:rgba(184,39,45,.14)}
+.t-opt.correct{border-color:#4caf7d;background:rgba(76,175,125,.2);color:#bfe8d2}
+.t-opt.wrong{border-color:#b8272d;background:rgba(184,39,45,.2);color:#f0b5b7}
+.t-feedback{font-family:var(--mono);font-size:12px;margin-top:16px;min-height:20px;letter-spacing:.05em}
+.t-feedback.good{color:#4caf7d}.t-feedback.bad{color:#e5343d}
+.t-overlay{text-align:center;padding:46px 30px;border:1px solid var(--line);background:var(--panel)}
+.t-overlay h2{font-family:var(--serif);font-size:34px;color:var(--bone);margin-bottom:8px}
+.t-overlay .score{font-family:var(--serif);font-size:56px;color:var(--blood-bright);font-weight:900;margin:10px 0}
+.t-overlay .score small{font-size:16px;color:var(--ink-dim)}
+.t-links{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+@media(max-width:640px){.t-opts{grid-template-columns:1fr}.t-card{padding:22px 18px}}
+</style>
+{% endblock %}
+{% block content %}
+<div id="tRoot"><div class="wrap t-wrap">
+  <div class="t-hero">
+    <div class="eyebrow">[ ARCHIVE TRAINING · 编纂部考核模拟 ]</div>
+    <h1>收容<em>判定局</em></h1>
+    <div class="sub">CONTAINMENT TRIBUNAL · 读档案，定分级，别让直觉害了你</div>
+  </div>
+
+  <div class="t-hud" id="hud">
+    <div class="cell">得分 <b id="score">0</b></div>
+    <div class="cell">连击 <b id="combo">0</b> ×</div>
+    <div class="cell">正确 <b id="correct">0</b>/<b id="total">0</b></div>
+    <div class="cell">最高分 <b id="best">0</b></div>
+    <a href="/game" style="color:var(--gold);align-self:center">▸ 夜班剧情 →</a>
+  </div>
+  <div class="t-timebar"><i id="timebar" style="width:100%"></i></div>
+
+  <div class="t-card" id="card" style="display:none">
+    <div class="t-qid" id="qid">—</div>
+    <div class="t-qname" id="qname">—</div>
+    <div class="t-qsum" id="qsum">—</div>
+    <div class="t-opts">
+      <button class="t-opt safe" data-cls="Safe" onclick="answer('Safe',this)">SAFE<small>安全 · 可控</small></button>
+      <button class="t-opt euclid" data-cls="Euclid" onclick="answer('Euclid',this)">EUCLID<small>未知 · 变量</small></button>
+      <button class="t-opt keter" data-cls="Keter" onclick="answer('Keter',this)">KETER<small>危险 · 难收容</small></button>
+    </div>
+    <div class="t-feedback" id="feedback"></div>
+  </div>
+
+  <div class="t-overlay" id="overlay">
+    <div class="eyebrow">[ READY / 考核即将开始 ]</div>
+    <h2>你准备好了吗？</h2>
+    <p style="color:var(--ink-dim);line-height:1.9;max-width:520px;margin:0 auto">系统会随机抽取真实档案的摘要，你有 <b style="color:var(--gold)">8 秒</b>判断其收容分级。连续答对有连击加成，答错或超时连击清零。共 10 题。</p>
+    <div class="t-links"><button class="btn btn-filled" onclick="start()">▶ 开始考核</button></div>
+  </div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+var QUIZ={{ quiz|tojson }}, idx=0, score=0, combo=0, correct=0, locked=false, timer=null, TIME=8000, tLeft=TIME, tick=null;
+var BEST_KEY='xv_tribunal_best';
+function $(id){return document.getElementById(id);}
+$('best').textContent=localStorage.getItem(BEST_KEY)||0;
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function start(){
+  if(QUIZ.length<10){$('overlay').innerHTML='<h2>题库不足</h2>';return;}
+  idx=0;score=0;combo=0;correct=0;$('overlay').style.display='none';$('card').style.display='block';
+  updateHud();next();
+}
+function next(){
+  if(idx>=10){return end();}
+  locked=false;var q=QUIZ[idx];
+  $('qid').textContent='档案 '+q.id+' · 请判定收容分级';
+  $('qname').textContent=q.name;
+  $('qsum').textContent=q.summary||'（该档案无公开摘要，仅凭编号判断。）';
+  $('feedback').textContent='';$('feedback').className='t-feedback';
+  document.querySelectorAll('.t-opt').forEach(function(b){b.classList.remove('correct','wrong');});
+  tLeft=TIME;$('timebar').style.width='100%';$('timebar').style.background='linear-gradient(90deg,#3fbf7f,#e0b84f)';
+  clearInterval(tick);
+  tick=setInterval(function(){
+    tLeft-=100;$('timebar').style.width=Math.max(0,tLeft/TIME*100)+'%';
+    if(tLeft<3000)$('timebar').style.background='#e5343d';
+    if(tLeft<=0){clearInterval(tick);if(!locked)answer(null,null);}
+  },100);
+}
+function answer(choice,btn){
+  if(locked)return;locked=true;clearInterval(tick);
+  var q=QUIZ[idx], right=(choice===q.class);
+  document.querySelectorAll('.t-opt').forEach(function(b){
+    if(b.getAttribute('data-cls')===q.class)b.classList.add('correct');
+  });
+  if(btn&&!right)btn.classList.add('wrong');
+  if(right){combo++;correct++;var gain=10+combo*2;score+=gain;
+    $('feedback').className='t-feedback good';$('feedback').textContent='✓ 判定正确 +'+gain+'（连击 '+combo+'）';
+  }else{combo=0;
+    $('feedback').className='t-feedback bad';$('feedback').textContent=(choice?'✗ 判定错误':'⏱ 超时')+' · 正确分级：'+q.class;
+  }
+  idx++;updateHud();setTimeout(next,1100);
+}
+function updateHud(){
+  $('score').textContent=score;$('combo').textContent=combo;$('correct').textContent=correct;$('total').textContent=10;
+}
+function end(){
+  $('card').style.display='none';$('overlay').style.display='block';
+  var best=Math.max(score,parseInt(localStorage.getItem(BEST_KEY)||0));localStorage.setItem(BEST_KEY,best);$('best').textContent=best;
+  var title=score>=200?'首席编纂官':(score>=140?'资深判定员':(score>=80?'见习观测员':'仍需训练'));
+  $('overlay').innerHTML='<div class="eyebrow">[ 考核结束 / RESULT ]</div><h2>'+title+'</h2>'+
+    '<div class="score">'+score+'<small> 分</small></div>'+
+    '<p style="color:var(--ink-dim);line-height:1.9">正确 '+correct+' / 10 · 最高连击已计入得分 · 历史最高 '+best+'</p>'+
+    '<div class="t-links"><button class="btn btn-filled" onclick="location.reload()">↺ 再考一次</button>'+
+    '<a class="btn" href="/duel">⚖ 去对辩庭</a><a class="btn" href="/game">▸ 夜班剧情</a></div>';
+}
+</script>
+{% endblock %}

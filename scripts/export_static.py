@@ -17,7 +17,7 @@ PAGES = ["/", "/archive", "/entities", "/universe", "/lore", "/graph", "/timelin
          "/forge", "/oracle", "/community", "/api", "/search", "/tags", "/daily",
          "/explore", "/leaderboard", "/badges", "/login", "/register", "/about", "/credits", "/game",
          "/classification", "/lexicon", "/facilities", "/compare", "/changelog",
-         "/duel", "/saga", "/story", "/arena", "/lab"]
+         "/duel", "/saga", "/story", "/arena", "/lab", "/game2"]
 
 INDEX_PAGES = ["/archive/" + x for x in []]  # 档案详情按需从 API 生成
 

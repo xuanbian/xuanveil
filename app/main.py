@@ -560,10 +560,13 @@ async def saga_page(request: Request):
 
 @app.get("/story", response_class=HTMLResponse)
 async def story_page(request: Request, line: Optional[str] = None):
+    from . import storylines as SL
     line = line or "main"
+    line = line if line in SL.LINES else "main"
     branches = D.list_story_branches(line, status="approved", limit=100)
+    official = SL.get_line(line)
     return templates.TemplateResponse("story.html", ctx(
-        request, line=line, branches=branches,
+        request, line=line, branches=branches, official=official, all_lines=SL.all_lines(),
         title_cn="剧情共创工坊", title_en="STORY CO-OP WORKSHOP",
     ))
 
@@ -690,6 +693,22 @@ async def api_story_upvote(bid: int, request: Request):
 @app.get("/api/arena/board")
 async def api_arena_board():
     return JSONResponse({"ok": True, "board": D.battle_leaderboard(20)})
+
+
+@app.get("/game2", response_class=HTMLResponse)
+async def game2_page(request: Request):
+    """收容判定局：用真实档案数据生成判定题库（编号+分级+摘要，不泄露答案分级给前端题面除正确项）。"""
+    pool = []
+    for a in C.ANOMALIES:
+        cls = a.get("class", "")
+        if cls in ("Safe", "Euclid", "Keter"):
+            pool.append({"id": a.get("id", ""), "name": a.get("name_cn") or a.get("name", ""),
+                         "summary": (a.get("summary_cn") or a.get("summary") or "")[:70], "class": cls})
+    import random as _rnd
+    _rnd.shuffle(pool)
+    return templates.TemplateResponse("game2.html", ctx(
+        request, quiz=pool[:60], title_cn="收容判定局", title_en="CONTAINMENT TRIBUNAL",
+    ))
 
 
 @app.get("/community", response_class=HTMLResponse)
@@ -910,7 +929,7 @@ async def sitemap(request: Request):
             "/graph", "/timeline", "/tags", "/daily", "/explore", "/leaderboard", "/badges",
             "/forge", "/oracle", "/search", "/login", "/register", "/about", "/credits", "/game",
             "/classification", "/lexicon", "/facilities", "/compare", "/changelog",
-            "/duel", "/saga", "/story", "/arena", "/lab"]
+            "/duel", "/saga", "/story", "/arena", "/lab", "/game2"]
     urls += ["/archive/" + a["id"].lower() for a in C.ANOMALIES]
     urls += ["/og/" + a["id"] + ".png" for a in C.ANOMALIES[:0]]  # OG 图不进 sitemap，占位保持兼容
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
