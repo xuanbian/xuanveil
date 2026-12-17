@@ -75,7 +75,10 @@
     <a href="/saga" class="{% if request.url.path=='/saga' %}active{% endif %}">◈ 叙事</a>
     <a href="/arena" class="{% if request.url.path=='/arena' %}active{% endif %}" style="color:var(--gold)">⚔ 对战</a>
     <a href="/game" class="{% if request.url.path=='/game' %}active{% endif %}" style="color:var(--gold)">▸ 夜班</a>
+    <a href="/nights" class="{% if request.url.path=='/nights' %}active{% endif %}" style="color:var(--blood-bright)">◈ 夜班宇宙</a>
+    <a href="/arcade" class="{% if request.url.path=='/arcade' %}active{% endif %}">🎮 游戏厅</a>
     <a href="/game2" class="{% if request.url.path=='/game2' %}active{% endif %}" style="color:var(--gold)">◈ 判定局</a>
+    <a href="/square" class="{% if request.url.path=='/square' %}active{% endif %}" style="color:var(--gold)">✦ 广场</a>
     <a href="/community" class="{% if request.url.path=='/community' %}active{% endif %}">社群</a>
     <a href="/submit" class="nav-cta">+ 提交</a>
   </nav>
@@ -88,6 +91,7 @@
       <a href="/search">⌕ 全站搜索</a>
       <a href="/tags"># 标签云</a>
       <a href="/classification">◈ 分级体系</a>
+      <a href="/identify">🤖 AI 鉴定台</a>
       <a href="/lexicon">⌘ 术语辞典</a>
       <a href="/facilities">▣ 收容设施</a>
       <a href="/daily">◷ 每日档案</a>
@@ -172,6 +176,10 @@
         <a href="/ai-settings">⚙ AI 控制台（自选模型）</a>
         <a href="/leaderboard">编纂者排行</a>
         <a href="/game">▸ 收容失效 · 夜班</a>
+        <a href="/nights">◈ 夜班宇宙（8 剧本）</a>
+        <a href="/arcade">🎮 玄帷游戏厅（12 款）</a>
+        <a href="/square">✦ 开放广场</a>
+        <a href="/identify">🤖 AI 鉴定台</a>
         <a href="/duel">⚖ AI 对辩庭</a>
         <a href="/saga">◈ 万象叙事</a>
         <a href="/story">✎ 剧情共创工坊</a>
@@ -220,6 +228,8 @@
 <script src="/static/js/enterprise.js"></script>
 <script src="/static/js/effects.js"></script>
 <script src="/static/js/onboarding.js"></script>
+<!-- 程序化视觉引擎：异步加载，不阻塞关键交互脚本；为任意 [data-xv-scene]/[data-xv-portrait] 元素生成动态插画 -->
+<script async src="/static/js/xv_visual.js" onload="window.XVVisual&&window.XVVisual.auto()"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

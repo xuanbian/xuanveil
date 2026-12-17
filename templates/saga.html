@@ -116,12 +116,14 @@ async function advance(choice){
   var scene=document.getElementById('scene'), choices=document.getElementById('choices');
   scene.innerHTML='<span style="color:var(--ink-dim)">帷幕正在翻页…</span>'; choices.innerHTML='';
   document.getElementById('actLabel').textContent='第'+['一','二','三','四','五','六','七','八','九'][Math.min(state.step,8)]+'幕 · '+(state.step===0?'帷幕初启':'深处');
-  var first=true;
+  var first=true, sceneText=''; // 独立累积原文，避免把带光标的 textContent 读回导致 ▍ 反复叠加
   try{
     await XVStream('/api/ai/saga/stream',{world:state.world,hero:state.hero,step:state.step,choice:choice},function(ev){
       if(ev.t==='delta'){
         if(first){scene.innerHTML='';first=false;}
-        scene.innerHTML=esc(scene.textContent+ev.v)+'<span class="cursor">▍</span>';
+        sceneText+=ev.v;
+        scene.innerHTML=esc(sceneText)+'<span class="cursor">▍</span>';
+        scene.scrollTop=scene.scrollHeight;
       }else if(ev.t==='choices'){
         var d=ev.delta||{};
         state.sanity=Math.max(0,Math.min(100,state.sanity+(d.sanity||0)));

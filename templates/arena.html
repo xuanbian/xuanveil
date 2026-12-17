@@ -110,21 +110,23 @@ async function fight(){
   var btn=document.getElementById('fightBtn');btn.disabled=true;btn.textContent='⚔ 交锋中…';
   var stage=document.getElementById('stage');stage.style.display='block';
   var report=document.getElementById('report');report.textContent='收容舱正在校准…';
+  var reportText=''; // 独立累积原文，避免把带光标的 textContent 读回导致 ▍ 反复叠加
   ['fa','fb'].forEach(function(id){document.getElementById(id).classList.remove('win');});
   try{
     await XVStream('/api/ai/arena/stream',{a:document.getElementById('aIn').value.trim(),b:document.getElementById('bIn').value.trim()},function(ev){
       if(ev.t==='meta'){
-        fill('a',ev.a);fill('b',ev.b);report.textContent='';
+        fill('a',ev.a);fill('b',ev.b);reportText='';report.textContent='';
       }else if(ev.t==='delta'){
-        if(report.textContent==='收容舱正在校准…')report.textContent='';
-        report.innerHTML=esc(report.textContent+ev.v)+'<span class="cursor">▍</span>';
+        reportText+=ev.v;
+        report.innerHTML=esc(reportText)+'<span class="cursor">▍</span>';
+        report.scrollTop=report.scrollHeight;
       }else if(ev.t==='done'){
         var winId=ev.winner==='a'?'fa':'fb';
         document.getElementById(winId).classList.add('win');
-        report.innerHTML=report.textContent.replace('<span class="cursor">▍</span>','');
+        report.textContent=reportText||'（战报员沉默了）';
         fetch('/api/arena/record',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({a:ev.a,b:ev.b,winner:ev.winner})});
         loadBoard();
-      }else if(ev.t==='fallback' && report.textContent==='收容舱正在校准…'){report.textContent=ev.reason+'…';}
+      }else if(ev.t==='fallback' && !reportText){report.textContent=ev.reason+'…';}
     });
   }catch(e){report.textContent='对战中断：'+e.message;}
   btn.disabled=false;btn.textContent='⚔ 再战一场';busy=false;

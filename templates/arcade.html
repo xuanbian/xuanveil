@@ -55,14 +55,44 @@
 .board-row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--ink);padding:6px 0;border-bottom:1px dashed var(--line)}
 .board-row .rk{color:var(--blood-bright);margin-right:10px}
 .board-row b{color:var(--bone);font-weight:400}
-@media(max-width:640px){.flip-grid{grid-template-columns:repeat(3,1fr)}.hole-field{gap:6px}}
+/* 扩展游戏 */
+.quiz-q{font-family:var(--serif);font-size:18px;color:var(--bone);line-height:1.7;margin:10px 0 18px}
+.quiz-opts{display:grid;gap:9px}
+.quiz-opt{padding:12px 15px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-family:var(--serif);font-size:14px;cursor:pointer;text-align:left;transition:.15s}
+.quiz-opt:hover{border-color:var(--gold);color:var(--bone)}
+.quiz-opt.ok{border-color:#4caf7d;background:rgba(76,175,125,.2);color:#bfe8d2}
+.quiz-opt.no{border-color:var(--blood);background:rgba(184,39,45,.2)}
+.chain-word{font-family:var(--serif);font-size:clamp(24px,6vw,40px);color:var(--blood-bright);text-align:center;font-weight:900;margin:20px 0;letter-spacing:.1em}
+.chain-in{width:100%;padding:12px;font-family:var(--serif);font-size:17px;background:var(--bg2);border:1px solid var(--line);color:var(--bone);margin:12px 0}
+.odd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:14px}
+.odd-cell{padding:14px 8px;border:1px solid var(--line);background:var(--bg2);font-family:var(--serif);font-size:12px;color:var(--ink);text-align:center;cursor:pointer;transition:.15s;min-height:56px;display:flex;align-items:center;justify-content:center;word-break:break-all}
+.odd-cell:hover{border-color:var(--gold)}
+.odd-cell.hit{border-color:#4caf7d;background:rgba(76,175,125,.2)}
+.odd-cell.miss{border-color:var(--blood);background:rgba(184,39,45,.2)}
+.type-target{font-family:var(--serif);font-size:clamp(18px,4vw,28px);color:var(--ink);text-align:center;padding:22px 10px;line-height:1.8}
+.type-target .done{color:#4caf7d}.type-target .cur{color:var(--blood-bright);border-bottom:2px solid var(--blood-bright)}
+.type-in{width:100%;padding:12px;font-family:var(--serif);font-size:18px;background:var(--bg2);border:1px solid var(--line);color:var(--bone);margin-top:12px;text-align:center}
+.guess-clue{font-family:var(--serif);font-size:17px;color:var(--bone);line-height:2;text-align:center;padding:20px 14px;max-width:620px;margin:0 auto}
+.guess-opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:620px;margin:16px auto 0}
+.sort-item{padding:14px 16px;border:1px solid var(--line);background:var(--bg2);font-family:var(--serif);font-size:15px;color:var(--bone);margin-bottom:10px;cursor:grab;user-select:none}
+.sort-btns{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.sort-btns button{flex:1;padding:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-family:var(--mono);font-size:12px;cursor:pointer}
+.sort-btns button:hover{border-color:var(--blood);color:var(--bone)}
+.maze-grid{display:grid;gap:2px;margin:16px auto;width:max-content;max-width:100%}
+.maze-cell{width:20px;height:20px;background:var(--bg2);border:1px solid #141418}
+.maze-cell.wall{background:#0a0a0c;border-color:#000}
+.maze-cell.player{background:var(--blood-bright);box-shadow:0 0 8px var(--blood-bright)}
+.maze-cell.goal{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.maze-ctl{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.maze-ctl button{padding:10px 16px;border:1px solid var(--line);background:var(--bg2);color:var(--bone);font-size:18px;cursor:pointer}
+@media(max-width:640px){.flip-grid{grid-template-columns:repeat(3,1fr)}.hole-field{gap:6px}.odd-grid{grid-template-columns:repeat(2,1fr)}.guess-opts{grid-template-columns:1fr}}
 </style>
 {% endblock %}
 {% block content %}
 <div id="arcRoot"><div class="ar-wrap">
   <div class="ar-hero">
     <h1>玄帷<em>游戏厅</em></h1>
-    <div class="sub">THE ARCADE · 五款原创游戏 · 成绩跨设备同步</div>
+    <div class="sub">THE ARCADE · 十二款原创游戏 · 成绩跨设备同步</div>
   </div>
 
   <div class="ar-grid" id="gameMenu">
@@ -71,6 +101,13 @@
     <div class="ar-card" data-g="contain"><div class="ic">🎯</div><h3>收容行动</h3><small>CONTAINMENT</small></div>
     <div class="ar-card" data-g="cipher"><div class="ic">🔐</div><h3>代号解密</h3><small>CIPHER</small></div>
     <div class="ar-card" data-g="seq"><div class="ic">🧠</div><h3>记忆长廊</h3><small>SEQUENCE</small></div>
+    <div class="ar-card" data-g="quiz"><div class="ic">📋</div><h3>收容考试</h3><small>TRIVIA</small></div>
+    <div class="ar-card" data-g="chain"><div class="ic">🔗</div><h3>档案接龙</h3><small>CHAIN</small></div>
+    <div class="ar-card" data-g="odd"><div class="ic">🔍</div><h3>异常找茬</h3><small>ODD ONE OUT</small></div>
+    <div class="ar-card" data-g="type"><div class="ic">⌨️</div><h3>编纂速打</h3><small>TYPE RUSH</small></div>
+    <div class="ar-card" data-g="guess"><div class="ic">🎲</div><h3>档案盲猜</h3><small>GUESS</small></div>
+    <div class="ar-card" data-g="sort"><div class="ic">🗂️</div><h3>分级归档</h3><small>CLASSIFY</small></div>
+    <div class="ar-card" data-g="maze"><div class="ic">🌀</div><h3>收容迷宫</h3><small>MAZE</small></div>
   </div>
 
   <div class="ar-stage">
@@ -97,8 +134,13 @@
   var UNI = {{ universes|tojson }};
   var GAMES = {
     flip:{name:'翻牌配对',key:'flip'}, realm:{name:'界域速配',key:'realm'},
-    contain:{name:'收容行动',key:'contain'}, cipher:{name:'代号解密',key:'cipher'}, seq:{name:'记忆长廊',key:'seq'}
+    contain:{name:'收容行动',key:'contain'}, cipher:{name:'代号解密',key:'cipher'}, seq:{name:'记忆长廊',key:'seq'},
+    quiz:{name:'收容考试',key:'quiz'}, chain:{name:'档案接龙',key:'chain'}, odd:{name:'异常找茬',key:'odd'},
+    type:{name:'编纂速打',key:'type'}, guess:{name:'档案盲猜',key:'guess'}, sort:{name:'分级归档',key:'sort'}, maze:{name:'收容迷宫',key:'maze'}
   };
+  var ICONS={flip:'🃏',realm:'🌐',contain:'🎯',cipher:'🔐',seq:'🧠',quiz:'📋',chain:'🔗',odd:'🔍',type:'⌨️',guess:'🎲',sort:'🗂️',maze:'🌀'};
+  var DESCS={flip:'翻开卡片找出配对',realm:'限时判断档案所属界域',contain:'点击收容逃逸的异常',cipher:'破译加密的档案编号',seq:'记住序列并原样输入',
+    quiz:'10 道收容知识选择题',chain:'首尾字接龙，考验词汇',odd:'找出混入的异常档案',type:'限时盲打档案名',guess:'读线索猜档案',sort:'按危险等级快速归档',maze:'方向键走出收容迷宫'};
   var cur='flip', score=0, timer=null, bestKey='xuanveil:arcbest:';
   function esc(s){return window.XVEscape?window.XVEscape(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function toast(m,t){if(window.XVToast)window.XVToast(m,t||'info');}
@@ -246,12 +288,185 @@
     };
   }
 
-  var STARTERS={flip:gameFlip,realm:gameRealm,contain:gameContain,cipher:gameCipher,seq:gameSeq};
+  /* ---------- 6. 收容考试 ---------- */
+  function gameQuiz(){
+    var qs=[],r=0,scoreQ=0,total=10;
+    var classes=['Safe','Euclid','Keter'];
+    for(var i=0;i<total;i++){
+      var correct=POOL[Math.floor(Math.random()*POOL.length)];
+      var wrong=sample(POOL.filter(function(p){return p.class!==correct.class;}),3);
+      var opts=shuffle(wrong.concat([correct]));
+      qs.push({item:correct,opts:opts,ans:correct.class});
+    }
+    setScore(0);$('hExtra').textContent='第 1 / '+total+' 题';
+    $('arBody').innerHTML='<div id="quizBox"></div>';
+    function next(){
+      if(r>=total){submitScore(scoreQ*10);toast('考试结束！答对 '+scoreQ+' / '+total,'info');setTimeout(gameQuiz,1500);return;}
+      var q=qs[r];$('hExtra').textContent='第 '+(r+1)+' / '+total+' 题';
+      $('quizBox').innerHTML='<div class="ar-msg">「'+esc(q.item.name)+'」的分级是？</div><div class="quiz-q">'+esc(q.item.summary)+'</div><div class="quiz-opts" id="quizOpts"></div>';
+      var box=$('quizOpts');
+      q.opts.forEach(function(o){
+        var b=document.createElement('div');b.className='quiz-opt';b.textContent=o.class;
+        b.onclick=function(){
+          if(o.class===q.ans){b.classList.add('ok');scoreQ++;}
+          else{b.classList.add('no');}
+          setScore(scoreQ*10);r++;
+          Array.prototype.forEach.call(box.children,function(c){c.style.pointerEvents='none';});
+          setTimeout(next,600);
+        };
+        box.appendChild(b);
+      });
+    }
+    next();
+  }
+
+  /* ---------- 7. 档案接龙 ---------- */
+  function gameChain(){
+    var used={},last='',rounds=0,streak=0;
+    setScore(0);$('hExtra').textContent='第 1 轮';
+    $('arBody').innerHTML='<div class="ar-msg" style="text-align:center">用上一个档案名的最后一个字，接出新的档案名（输入档案库中的名字，或任意以该字开头的词）。</div>'+
+      '<div class="chain-word" id="chainWord">准备…</div><input class="chain-in" id="chainIn" autocomplete="off" placeholder="输入以指定字开头的名字"><button class="ar-btn" id="chainOk">接龙</button><div id="chainMsg" class="ar-msg" style="margin-top:10px"></div>';
+    function nextWord(prompt){
+      $('chainWord').textContent=prompt?('接「'+prompt+'」:'):'由你开头';
+      $('hExtra').textContent='第 '+(rounds+1)+' 轮';
+    }
+    nextWord('');
+    $('chainOk').onclick=function(){
+      var v=$('chainIn').value.trim();
+      var ok=true,msg='';
+      if(!v){ok=false;msg='请输入文字';}
+      else if(last && v.charAt(0)!==last){ok=false;msg='必须以「'+last+'」开头';}
+      else if(used[v]){ok=false;msg='这个已经用过啦';}
+      if(ok){
+        used[v]=1;rounds++;streak++;setScore(streak*15);
+        last=v.slice(-1);$('chainIn').value='';msg='✓ 接上了！';nextWord(last);
+      }else{streak=0;}
+      $('chainMsg').textContent=msg;
+      if(score>=0 && rounds>=12){submitScore(score);toast('接龙完成 '+total+' 轮！得分 '+score,'success');setTimeout(gameChain,1400);}
+    };
+    $('chainIn').onkeydown=function(e){if(e.key==='Enter')$('chainOk').click();};
+    $('chainIn').focus();
+  }
+
+  /* ---------- 8. 异常找茬 ---------- */
+  function gameOdd(){
+    var r=0,total=8,streak=0;
+    setScore(0);$('hExtra').textContent='第 1 / '+total+' 轮';
+    $('arBody').innerHTML='<div class="ar-msg" style="text-align:center">八宫格里有一个「异常」，它的编号格式和其他不同。找出它！</div><div class="odd-grid" id="oddGrid"></div>';
+    function next(){
+      if(r>=total){submitScore(score);toast('找茬完成！得分 '+score,'success');setTimeout(gameOdd,1400);return;}
+      $('hExtra').textContent='第 '+(r+1)+' / '+total+' 轮';
+      var cells=[],oddAt=Math.floor(Math.random()*8);
+      for(var i=0;i<8;i++){
+        var it=POOL[Math.floor(Math.random()*POOL.length)];
+        var isOdd=(i===odd);
+        // 异常：编号含随机字母串，其它为正常 X-数字
+        cells.push(isOdd?{t:it.name+' ['+String.fromCharCode(65+Math.floor(Math.random()*26))+String.fromCharCode(65+Math.floor(Math.random()*26))+']',odd:true}:{t:it.name,odd:false});
+      }
+      var grid=$('oddGrid');grid.innerHTML='';
+      cells.forEach(function(c){
+        var d=document.createElement('div');d.className='odd-cell';d.textContent=c.t;
+        d.onclick=function(){if(c.odd){d.classList.add('hit');streak++;setScore(streak*20);}else{d.classList.add('miss');streak=0;}
+          Array.prototype.forEach.call(grid.children,function(x){x.style.pointerEvents='none';});r++;setTimeout(next,650);};
+        grid.appendChild(d);
+      });
+    }
+    next();
+  }
+
+  /* ---------- 9. 编纂速打 ---------- */
+  function gameType(){
+    setScore(0);var targets=sample(POOL,8),idx=0,time=45,typed=0;
+    $('hExtra').textContent='剩余 '+time+'s';
+    $('arBody').innerHTML='<div class="ar-msg" style="text-align:center">限时盲打档案名，打完一个自动进入下一个。</div><div class="type-target" id="typeTarget"></div><input class="type-in" id="typeIn" autocomplete="off" placeholder="在此输入…">';
+    var input=$('typeIn');
+    function showTarget(){
+      if(idx>=targets.length){idx=0;targets=sample(POOL,8);}
+      var name=targets[idx].name;
+      input.value='';input.dataset.ans=name;input.focus();renderTarget(name,'');
+    }
+    function renderTarget(ans,val){
+      var html='';for(var i=0;i<ans.length;i++){var cls=i<val.length?(val[i]===ans[i]?'done':'no'):(i===val.length?'cur':'');html+='<span class="'+cls+'">'+esc(ans[i])+'</span>';}
+      $('typeTarget').innerHTML=html;
+    }
+    clearTimer();timer=setInterval(function(){time--;$('hExtra').textContent='剩余 '+time+'s';if(time<=0){clearTimer();submitScore(score);toast('速打结束！完成 '+typed+' 份，得分 '+score,'info');setTimeout(gameType,1400);}},1000);
+    input.oninput=function(){
+      var ans=this.dataset.ans;renderTarget(ans,this.value);
+      if(this.value===ans){typed++;setScore(score+30);idx++;showTarget();}
+    };
+    showTarget();
+  }
+
+  /* ---------- 10. 档案盲猜 ---------- */
+  function gameGuess(){
+    var r=0,streak=0,total=8;setScore(0);$('hExtra').textContent='第 1 / '+total+' 题';
+    $('arBody').innerHTML='<div class="guess-clue" id="guessClue"></div><div class="guess-opts" id="guessOpts"></div>';
+    function next(){
+      if(r>=total){submitScore(score);toast('盲猜完成！得分 '+score,'success');setTimeout(gameGuess,1400);return;}
+      $('hExtra').textContent='第 '+(r+1)+' / '+total+' 题';
+      var correct=POOL[Math.floor(Math.random()*POOL.length)];
+      var wrong=sample(POOL.filter(function(p){return p.id!==correct.id;}),3);
+      var opts=shuffle(wrong.concat([correct]));
+      var clue=(correct.summary||'').slice(0,40)||('一则来自「'+correct.universe+'」界的异常记录');
+      $('guessClue').textContent='线索：'+clue+'……';
+      var box=$('guessOpts');box.innerHTML='';
+      opts.forEach(function(o){
+        var b=document.createElement('div');b.className='quiz-opt';b.textContent=o.name;
+        b.onclick=function(){if(o.id===correct.id){b.classList.add('ok');streak++;setScore(streak*20);}else{b.classList.add('no');}
+          Array.prototype.forEach.call(box.children,function(c){c.style.pointerEvents='none';});r++;setTimeout(next,600);};
+        box.appendChild(b);
+      });
+    }
+    next();
+  }
+
+  /* ---------- 11. 分级归档 ---------- */
+  function gameSort(){
+    var items=sample(POOL.filter(function(p){return ['Safe','Euclid','Keter'].indexOf(p.class)>=0;}),8),idx=0,correct=0;
+    setScore(0);$('hExtra').textContent='第 1 / '+items.length+' 份';
+    $('arBody').innerHTML='<div class="ar-msg" style="text-align:center">判断档案等级，点击对应分级按钮归档。</div><div id="sortItem"></div>'+
+      '<div class="sort-btns"><button data-c="Safe">Safe</button><button data-c="Euclid">Euclid</button><button data-c="Keter">Keter</button></div>';
+    function show(){
+      if(idx>=items.length){submitScore(score);toast('归档完成！正确 '+correct+' 份，得分 '+score,'success');setTimeout(gameSort,1400);return;}
+      $('hExtra').textContent='第 '+(idx+1)+' / '+items.length+' 份';
+      $('sortItem').innerHTML='<div class="sort-item">'+esc(items[idx].name)+' — '+esc((items[idx].summary||'').slice(0,40))+'</div>';
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.sort-btns button'),function(b){
+      b.onclick=function(){var it=items[idx];var ok=this.getAttribute('data-c')===it.class;if(ok){correct++;setScore(score+15);}else setScore(Math.max(0,score-5));idx++;show();};
+    });
+    show();
+  }
+
+  /* ---------- 12. 收容迷宫 ---------- */
+  function gameMaze(){
+    var W=13,H=9,grid=[],px=1,py=1,moves=0;
+    for(var y=0;y<H;y++){grid[y]=[];for(var x=0;x<W;x++)grid[y][x]=1;}
+    // 递归回溯生成迷宫
+    function carve(cx,cy){grid[cy][cx]=0;var dirs=[[2,0],[-2,0],[0,2],[0,-2]];dirs=shuffle(dirs);
+      dirs.forEach(function(d){var nx=cx+d[0],ny=cy+d[1];if(nx>0&&ny>0&&nx<W-1&&ny<H-1&&grid[ny][nx]===1){grid[cy+d[1]/2][cx+d[0]/2]=0;carve(nx,ny);}});}
+    carve(1,1);grid[H-2][W-2]=0;
+    setScore(0);$('hExtra').textContent='步数 0';
+    $('arBody').innerHTML='<div class="ar-msg" style="text-align:center">用方向键或按钮，把收容对象从左上带到右下角出口。</div><div class="maze-grid" id="mazeGrid"></div>'+
+      '<div class="maze-ctl"><button data-d="up">↑</button><button data-d="left">←</button><button data-d="down">↓</button><button data-d="right">→</button></div>';
+    function draw(){
+      var g=$('mazeGrid');g.style.gridTemplateColumns='repeat('+W+',20px)';g.innerHTML='';
+      for(var y=0;y<H;y++)for(var x=0;x<W;x++){var d=document.createElement('div');d.className='maze-cell'+(grid[y][x]?' wall':'');
+        if(x===px&&y===py)d.className='maze-cell player';if(x===W-2&&y===H-2&&!(x===px&&y===py))d.className='maze-cell goal';g.appendChild(d);}
+    }
+    function move(dx,dy){var nx=px+dx,ny=py+dy;if(nx<0||ny<0||nx>=W||ny>=H||grid[ny][nx]===1)return;px=nx;py=ny;moves++;
+      $('hExtra').textContent='步数 '+moves;setScore(Math.max(0,1000-moves*8));draw();
+      if(px===W-2&&py===H-2){submitScore(score);toast('成功收容！用了 '+moves+' 步，得分 '+score,'success');setTimeout(gameMaze,1500);}}
+    Array.prototype.forEach.call(document.querySelectorAll('.maze-ctl button'),function(b){b.onclick=function(){var d=this.getAttribute('data-d');move(d==='left'?-1:d==='right'?1:0,d==='up'?-1:d==='down'?1:0);};});
+    document.onkeydown=function(e){if(cur!=='maze')return;var k=e.key;if(k==='ArrowUp')move(0,-1);else if(k==='ArrowDown')move(0,1);else if(k==='ArrowLeft')move(-1,0);else if(k==='ArrowRight')move(1,0);};
+    draw();
+  }
+
+  var STARTERS={flip:gameFlip,realm:gameRealm,contain:gameContain,cipher:gameCipher,seq:gameSeq,quiz:gameQuiz,chain:gameChain,odd:gameOdd,type:gameType,guess:gameGuess,sort:gameSort,maze:gameMaze};
   function select(g){
     cur=g;clearTimer();setScore(0);
     document.querySelectorAll('#gameMenu .ar-card').forEach(function(c){c.classList.toggle('sel',c.dataset.g===g);});
     $('hGame').textContent=GAMES[g].name;$('hBest').textContent=best();
-    startBtn('<span style="font-size:40px">'+({flip:'🃏',realm:'🌐',contain:'🎯',cipher:'🔐',seq:'🧠'})[g]+'</span><br>'+GAMES[g].name+' · '+({flip:'翻开卡片找出配对',realm:'限时判断档案所属界域',contain:'点击收容逃逸的异常',cipher:'破译加密的档案编号',seq:'记住序列并原样输入'})[g],STARTERS[g]);
+    startBtn('<span style="font-size:40px">'+(ICONS[g]||'🎮')+'</span><br>'+GAMES[g].name+' · '+(DESCS[g]||''),STARTERS[g]);
     loadBoard();
   }
   document.querySelectorAll('#gameMenu .ar-card').forEach(function(c){c.onclick=function(){select(c.dataset.g);};});

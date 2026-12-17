@@ -22,6 +22,13 @@
 @keyframes blink{50%{opacity:0}}
 .forge-status{display:none;margin-top:14px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--blood-bright)}
 .forge-status b{color:var(--bone)}
+.history-panel{margin-top:34px;background:var(--panel);border:1px solid var(--line);padding:20px 22px}
+.history-panel h3{font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:var(--blood);margin-bottom:14px}
+#historyList{display:flex;gap:10px;flex-wrap:wrap}
+.hist-item{display:flex;flex-direction:column;gap:4px;text-align:left;background:rgba(17,16,19,.9);border:1px solid var(--line);color:var(--ink);padding:10px 14px;cursor:pointer;max-width:220px;transition:.18s;font-family:inherit}
+.hist-item:hover{border-color:var(--blood);background:rgba(184,39,45,.1)}
+.hist-item b{font-family:var(--serif);font-size:14px;color:var(--bone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist-item span{font-family:var(--mono);font-size:10px;color:var(--ink-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 </style>
 {% endblock %}
@@ -75,6 +82,11 @@
       </div>
       <div id="publishMsg" style="margin-top:12px;font-family:var(--mono);font-size:12px;color:var(--blood-bright);display:none"></div>
     </div>
+
+    <div class="history-panel">
+      <h3>◷ 我的锻造记录 / HISTORY <span style="color:var(--ink-dim)">（保存在本机，刷新不丢失）</span></h3>
+      <div id="historyList"></div>
+    </div>
   </div>
 </section>
 {% endblock %}
@@ -83,6 +95,42 @@
 var currentData=null;
 window.currentData=null;
 function esc(s){return window.XVEscape(s);}
+// 与后端 _parse_file 一致：解析【标记】块，done 无 data 时兜底
+function parseForgeText(raw){
+  var d={raw:raw||'',source:'glm'};
+  var marks={'编号':'id','名称':'name','分级':'class','摘要':'summary','描述':'desc','收容程序':'procedure','事故记录':'incident'};
+  var parts=(raw||'').split(/【([^】]+)】/);
+  for(var i=1;i<parts.length-1;i+=2){var k=parts[i].trim(),v=parts[i+1].trim();if(marks[k]&&v)d[marks[k]]=v;}
+  if(!d.name&&raw){for(var key in marks){var m=new RegExp(key+'[】\\]:：\\s]+([^\\n]+)').exec(raw);if(m&&!d[marks[key]])d[marks[key]]=m[1].trim();}}
+  if(d.name&&d.name.indexOf(' / ')>=0){var ns=d.name.split(' / ');d.name_cn=ns[0].trim();d.name_en=ns[1].trim();}
+  if(!d.id){var seq=String(Math.floor(Math.random()*900)+100);d.id='AV-'+seq;}
+  return d;
+}
+// 生成历史： localStorage 持久化，刷新/重开不消失
+function historyKey(){return 'xv_forge_history';}
+function saveHistory(d,topic){
+  try{
+    var h=JSON.parse(localStorage.getItem(historyKey())||'[]');
+    h.unshift({ts:Date.now(),topic:topic||'',data:d});
+    if(h.length>30)h=h.slice(0,30);
+    localStorage.setItem(historyKey(),JSON.stringify(h));
+    renderHistory();
+  }catch(e){}
+}
+function renderHistory(){
+  var box=document.getElementById('historyList'); if(!box)return;
+  var h=[]; try{h=JSON.parse(localStorage.getItem(historyKey())||'[]');}catch(e){}
+  if(!h.length){box.innerHTML='<span style="color:var(--ink-dim);font-family:var(--mono);font-size:11px">暂无记录 · 锻造一份档案后会自动保存在此</span>';return;}
+  box.innerHTML=h.slice(0,12).map(function(it,i){
+    var nm=(it.data&&(it.data.name||it.data.name_cn))||('档案 '+(it.data&&it.data.id||'—'));
+    var dt=new Date(it.ts);var ts=(dt.getMonth()+1)+'/'+dt.getDate()+' '+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
+    return '<button class="hist-item" data-i="'+i+'" title="'+esc(nm)+'"><b>'+esc(nm)+'</b><span>'+esc(ts)+' · '+esc((it.topic||'').slice(0,16))+'</span></button>';
+  }).join('');
+  box.querySelectorAll('.hist-item').forEach(function(b){b.onclick=function(){
+    var hh=JSON.parse(localStorage.getItem(historyKey())||'[]');var it=hh[+this.getAttribute('data-i')];
+    if(it&&it.data){currentData=it.data;window.currentData=it.data;renderResult(it.data,{});}
+  };});
+}
 function setStatus(html){var el=document.getElementById('forgeStatus');el.style.display='block';el.innerHTML=html;}
 async function generate(){
   var topic=document.getElementById('topic').value.trim();
@@ -106,9 +154,14 @@ async function generate(){
         XVToast(ev.reason||'已切换离线编纂引擎','info');
         setStatus('◆ <b>离线编纂引擎</b> · '+esc(ev.reason||''));
       }else if(ev.t==='done'){
-        currentData=ev.data; window.currentData=currentData;
-        currentData.universe=payload.universe;
+        // 兜底：浏览器直连智谱成功时 done 不带 data，需用已流式累积的 raw 解析
+        var d=ev.data;
+        if(!d || typeof d!=='object' || !d.name){ d=parseForgeText(raw); }
+        d.universe=payload.universe;
+        if(!d.source) d.source=(ev.engine&&ev.engine.indexOf('离线')>=0)?'local':'glm';
+        currentData=d; window.currentData=currentData;
         renderResult(currentData, ev.meta||{});
+        saveHistory(currentData, payload.topic);
       }
     });
     clearInterval(timer);
@@ -157,5 +210,6 @@ function copyResult(){
   if(!currentData){XVToast('请先锻造档案','info');return;}
   navigator.clipboard.writeText(currentData.raw||document.getElementById('result').innerText).then(function(){XVToast('已复制到剪贴板','success');});
 }
+renderHistory();
 </script>
 {% endblock %}

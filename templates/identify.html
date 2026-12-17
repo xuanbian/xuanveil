@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+{% block title %}AI 鉴定台 · AI CLASSIFIER{% endblock %}
+{% block desc %}玄帷 AI 鉴定台：内置 AI 智能识别任意档案的危险等级，多维量化评估，支持自定义收容分级体系，不懂代码也能创建自己的鉴定标准。{% endblock %}
+{% block head %}
+<style>
+#idRoot{min-height:calc(100vh - 120px);background:radial-gradient(circle at 50% 0%,rgba(184,39,45,.07),transparent 60%)}
+.id-wrap{max-width:1000px;margin:0 auto;padding:34px 18px 70px}
+.id-hero{text-align:center;margin-bottom:26px}
+.id-hero h1{font-family:var(--serif);font-size:clamp(30px,6vw,54px);color:var(--bone);font-weight:900;margin:0}
+.id-hero h1 em{font-style:normal;color:var(--blood-bright)}
+.id-hero .sub{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--ink-dim);margin-top:8px;line-height:1.8}
+.id-tabs{display:flex;gap:8px;justify-content:center;margin-bottom:22px;flex-wrap:wrap}
+.id-tab{padding:10px 20px;border:1px solid var(--line);background:var(--panel);color:var(--ink-dim);font-family:var(--mono);font-size:12px;cursor:pointer;letter-spacing:.08em;transition:.15s}
+.id-tab:hover{border-color:var(--gold);color:var(--bone)}
+.id-tab.on{border-color:var(--blood-bright);color:var(--bone);background:rgba(184,39,45,.14)}
+.id-panel{display:none}.id-panel.on{display:block}
+.id-card{background:var(--panel);border:1px solid var(--line);padding:24px;margin-bottom:18px}
+.id-card h3{font-family:var(--serif);font-size:18px;color:var(--bone);margin:0 0 6px}
+.id-card .hint{font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-bottom:18px;line-height:1.7}
+.id-area{width:100%;min-height:120px;padding:14px;background:var(--bg2);border:1px solid var(--line);color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.8;resize:vertical}
+.id-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.id-row input,.id-row select{width:100%;padding:11px;background:var(--bg2);border:1px solid var(--line);color:var(--bone);font-family:var(--mono);font-size:13px}
+.id-btn{padding:12px 26px;border:1px solid var(--blood);background:rgba(184,39,45,.18);color:var(--bone);font-family:var(--serif);font-weight:900;font-size:14px;cursor:pointer;transition:.15s;margin-top:14px}
+.id-btn:hover{background:var(--blood);color:#fff}
+.id-btn:disabled{opacity:.4;cursor:not-allowed}
+.id-result{display:none;margin-top:20px;border:1px solid var(--line);border-left:3px solid var(--blood-bright);padding:24px;background:rgba(8,8,10,.9)}
+.id-verdict{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:20px}
+.id-badge{font-family:var(--mono);font-size:26px;font-weight:900;padding:8px 20px;border:2px solid;letter-spacing:.1em}
+.id-verdict-txt{font-family:var(--serif);font-size:16px;color:var(--ink);line-height:1.8;flex:1;min-width:220px}
+.id-dims{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:18px 0}
+.id-dim{border:1px solid var(--line);padding:12px}
+.id-dim-t{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-bottom:8px}
+.id-dim-t b{color:var(--bone)}
+.id-dim-track{height:6px;background:#1c1a1f;overflow:hidden}
+.id-dim-track i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--blood-bright));transition:width .6s}
+.id-reason{font-family:var(--serif);font-size:14.5px;line-height:1.95;color:var(--ink);border-top:1px dashed var(--line);padding-top:16px;white-space:pre-wrap}
+.id-stream{display:none;margin-top:14px;font-family:var(--mono);font-size:12px;color:var(--ink-dim);line-height:1.8;white-space:pre-wrap;max-height:180px;overflow:auto;border:1px solid var(--line);padding:12px}
+.cust-list{display:grid;gap:10px;margin-bottom:16px}
+.cust-item{display:flex;align-items:center;gap:12px;border:1px solid var(--line);padding:12px 14px;background:var(--bg2)}
+.cust-swatch{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:0 0 auto}
+.cust-fields{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cust-fields input{padding:8px 10px;background:transparent;border:1px solid var(--line);color:var(--bone);font-family:var(--mono);font-size:12px}
+.cust-del{padding:6px 12px;border:1px solid var(--blood);background:transparent;color:var(--blood-bright);cursor:pointer;font-family:var(--mono);font-size:11px}
+.id-quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.id-quick button{padding:7px 12px;border:1px solid var(--line);background:transparent;color:var(--ink-dim);font-family:var(--serif);font-size:12px;cursor:pointer}
+.id-quick button:hover{border-color:var(--gold);color:var(--bone)}
+@media(max-width:640px){.id-row,.cust-fields{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+<div id="idRoot"><div class="id-wrap">
+  <div class="id-hero">
+    <h1>AI <em>鉴定台</em></h1>
+    <div class="sub">AI CLASSIFIER · 内置 AI 识别分级 · 多维量化 · 全自定义<br>不懂代码也能创建自己的鉴定体系——描述它，剩下的交给 AI</div>
+  </div>
+
+  <div class="id-tabs">
+    <div class="id-tab on" data-p="classify">◈ AI 识别鉴定</div>
+    <div class="id-tab" data-p="customize">⚙ 自定义等级体系</div>
+    <div class="id-tab" data-p="guide">📖 鉴定指南</div>
+  </div>
+
+  <!-- AI 识别 -->
+  <div class="id-panel on" id="pClassify">
+    <div class="id-card">
+      <h3>◈ 描述一个异常，AI 来鉴定</h3>
+      <div class="hint">粘贴一段档案、故事、或者你脑子里的念头。内置 AI 会判定它的收容等级、给出五个维度的量化评分，并说明理由。无需任何代码。</div>
+      <textarea class="id-area" id="idInput" placeholder="例：一件会在午夜自己播放童年录音的旧收音机，听过的人第二天会忘记自己名字……"></textarea>
+      <div class="id-row">
+        <select id="idSystem"><option value="builtin">使用内置标准分级（Safe/Euclid/Keter/Apollyon/Neutralized）</option><option value="custom">使用我的自定义等级体系</option></select>
+        <select id="idLang"><option value="cn">中文鉴定</option><option value="en">English</option></select>
+      </div>
+      <div class="id-quick" id="idQuick"></div>
+      <button class="id-btn" id="idBtn">⚡ 开始 AI 鉴定</button>
+    </div>
+    <div class="id-stream" id="idStream"></div>
+    <div class="id-result" id="idResult">
+      <div class="id-verdict"><div class="id-badge" id="idBadge">—</div><div class="id-verdict-txt" id="idVerdict"></div></div>
+      <div class="id-dims" id="idDims"></div>
+      <div class="id-reason" id="idReason"></div>
+    </div>
+  </div>
+
+  <!-- 自定义等级 -->
+  <div class="id-panel" id="pCustomize">
+    <div class="id-card">
+      <h3>⚙ 打造你的专属分级体系</h3>
+      <div class="hint">添加任意数量的等级，起名字、定颜色、写判据。保存后，AI 识别时会按你的体系来判定。这是你的规则，你说了算。</div>
+      <div class="cust-list" id="custList"></div>
+      <button class="id-btn" id="custAdd" style="background:transparent">+ 添加一个等级</button>
+      <button class="id-btn" id="custSave">✓ 保存体系</button>
+    </div>
+  </div>
+
+  <!-- 指南 -->
+  <div class="id-panel" id="pGuide">
+    <div class="id-card">
+      <h3>📖 五维鉴定法</h3>
+      <div class="hint">玄帷 AI 从五个维度量化异常，再综合判定等级。这套方法对任何世界观都适用。</div>
+      <div style="line-height:2.1;font-size:14.5px;color:var(--ink)">
+        <p><b style="color:var(--blood-bright)">① 可预测性 Predictability</b> — 行为是否稳定、可重复？越低越危险。</p>
+        <p><b style="color:var(--blood-bright)">② 收容难度 Containability</b> — 是否容易被隔离限制？越高越难收容。</p>
+        <p><b style="color:var(--blood-bright)">③ 失效后果 Consequence</b> — 一旦失控，影响范围有多大？</p>
+        <p><b style="color:var(--blood-bright)">④ 认知危害 Cognitohazard</b> — 是否会扭曲接触者的认知或精神？</p>
+        <p><b style="color:var(--blood-bright)">⑤ 机动性 Mobility</b> — 是否能自主移动、扩散、逃逸？</p>
+        <p style="margin-top:16px;color:var(--ink-dim)">综合评分换算为等级：低危 Safe，中等 Euclid，高危 Keter，不可收容 Apollyon，特性消除 Neutralized。你也可以完全自定义。</p>
+      </div>
+    </div>
+  </div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  'use strict';
+  function $(id){return document.getElementById(id);}
+  function esc(s){return window.XVEscape?window.XVEscape(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
+  function toast(m,t){if(window.XVToast)window.XVToast(m,t||'info');}
+  var BUILTIN={{ classes|tojson }};
+  var CUSTOM_KEY='xv_identify_custom_v1';
+  var DIMS=[['可预测性','Predictability'],['收容难度','Containability'],['失效后果','Consequence'],['认知危害','Cognitohazard'],['机动性','Mobility']];
+
+  function getCustom(){try{return JSON.parse(localStorage.getItem(CUSTOM_KEY)||'null');}catch(e){return null;}}
+  function activeSystem(){return $('idSystem').value==='custom'?(getCustom()||BUILTIN):BUILTIN;}
+
+  // 标签页
+  document.querySelectorAll('.id-tab').forEach(function(t){t.onclick=function(){
+    document.querySelectorAll('.id-tab').forEach(function(x){x.classList.remove('on');});
+    document.querySelectorAll('.id-panel').forEach(function(x){x.classList.remove('on');});
+    t.classList.add('on');$('p'+t.getAttribute('data-p').charAt(0).toUpperCase()+t.getAttribute('data-p').slice(1)).classList.add('on');
+  };});
+
+  // 快捷示例
+  var QUICK=['会吃梦的收音机','第零号病人','倒着走的钟','一封来自明天的信'];
+  $('idQuick').innerHTML=QUICK.map(function(q){return '<button>'+esc(q)+'</button>';}).join('');
+  $('idQuick').querySelectorAll('button').forEach(function(b){b.onclick=function(){$('idInput').value=b.textContent;};});
+
+  // === AI 鉴定 ===
+  $('idBtn').onclick=async function(){
+    var text=$('idInput').value.trim();
+    if(!text){toast('请先描述要鉴定的对象','info');return;}
+    var sys=activeSystem(),lang=$('idLang').value;
+    var btn=this;btn.disabled=true;btn.textContent='◈ AI 鉴定中…';
+    var stream=$('idStream');stream.style.display='block';stream.textContent='正在连接 AI 鉴定引擎…';
+    var raw='';
+    var sysDesc=sys.map(function(c){return (c.code||c.name)+'('+(c.cn||c.name_cn||'')+'): '+(c.sum_cn||c.summary||c.desc||'');}).join('\n');
+    var msgs=[
+      {role:'system',content:'你是玄帷档案库的收容等级鉴定官。根据对象描述，从五个维度(可预测性/收容难度/失效后果/认知危害/机动性)各打0-100分，再判定它属于哪个收容等级。\n可选等级体系：\n'+sysDesc+'\n严格只输出如下JSON（不要多余文字、不要markdown代码块）：\n{"class":"等级代码","scores":[可预测性,收容难度,失效后果,认知危害,机动性],"verdict":"一句话判定理由","reason":"详细鉴定理由，150字以内"}'},
+      {role:'user',content:'对象描述：'+text+'\n鉴定语言：'+(lang==='cn'?'中文':'English')}
+    ];
+    try{
+      await XVAI.rawStream(msgs,{max_tokens:600},function(ev){
+        if(ev.t==='delta'){raw+=ev.v;stream.textContent=raw.slice(-600);}
+      });
+      var parsed=parseResult(raw,sys);
+      renderResult(parsed,sys);
+      stream.style.display='none';
+      // 云端记录鉴定
+      if(window.XVGame)window.XVGame.score('identify',parsed.total,'鉴定:'+(parsed.class||'未知')).catch(function(){});
+    }catch(e){
+      stream.textContent='鉴定失败：'+e.message;toast('鉴定失败：'+e.message,'error');
+    }finally{btn.disabled=false;btn.textContent='⚡ 重新鉴定';}
+  };
+
+  function parseResult(raw,sys){
+    var d={class:'',scores:[50,50,50,50,50],verdict:'',reason:'',total:50};
+    var m=raw.match(/\{[\s\S]*\}/);
+    var json=null;
+    if(m){try{json=JSON.parse(m[0]);}catch(e){}}
+    if(json){
+      d.class=json.class||json.level||json.grade||'';
+      d.scores=Array.isArray(json.scores)?json.scores.slice(0,5).map(function(x){return Math.max(0,Math.min(100,parseInt(x)||0));}):d.scores;
+      d.verdict=json.verdict||json.summary||'';
+      d.reason=json.reason||'';
+    }else{
+      // 兜底：从文本提取
+      var cm=raw.match(/"class"\s*:\s*"([^"]+)"/);if(cm)d.class=cm[1];
+      var sm=raw.match(/"scores"\s*:\s*\[([^\]]+)\]/);if(sm)d.scores=sm[1].split(',').map(function(x){return Math.max(0,Math.min(100,parseInt(x)||0));});
+      d.reason=raw.replace(/```/g,'').slice(0,400);
+    }
+    while(d.scores.length<5)d.scores.push(50);
+    // 危险总分：可预测性反向，其余正向
+    d.total=Math.round(((100-d.scores[0])+d.scores[1]+d.scores[2]+d.scores[3]+d.scores[4])/5);
+    // 匹配等级颜色
+    var matched=sys.filter(function(c){var code=(c.code||c.name||'').toLowerCase();return d.class.toLowerCase().indexOf(code)>=0||code.indexOf(d.class.toLowerCase())>=0;})[0];
+    d.color=matched?(matched.color||'#b8272d'):'#b8272d';
+    d.cn=matched?(matched.cn||matched.name_cn||''):'';
+    return d;
+  }
+  function renderResult(d,sys){
+    $('idResult').style.display='block';
+    var badge=$('idBadge');badge.textContent=d.class||'未判定';badge.style.color=d.color;badge.style.borderColor=d.color;
+    $('idVerdict').textContent=(d.cn?('【'+d.cn+'】'):'')+(d.verdict||('综合危险指数 '+d.total+' / 100'));
+    $('idDims').innerHTML=DIMS.map(function(dim,i){
+      var v=d.scores[i];var col=v>=70?'var(--blood-bright)':v>=40?'var(--gold)':'#4caf7d';
+      return '<div class="id-dim"><div class="id-dim-t"><span>'+dim[0]+'</span><b>'+v+'</b></div><div class="id-dim-track"><i style="width:'+v+'%;background:'+col+'"></i></div></div>';
+    }).join('');
+    $('idReason').textContent=d.reason||'（AI 未给出详细理由）';
+    $('idResult').scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+
+  // === 自定义等级 ===
+  function renderCustom(){
+    var sys=getCustom()||BUILTIN.map(function(c){return {code:c.code,name:c.cn||c.name_cn,color:c.color,desc:c.sum_cn||''};});
+    $('custList').innerHTML=sys.map(function(c,i){
+      return '<div class="cust-item"><input type="color" class="cust-color" value="'+(c.color||'#b8272d')+'" style="width:34px;padding:0;border:none;background:transparent">'+
+        '<div class="cust-fields"><input class="cust-code" placeholder="代码" value="'+esc(c.code||c.name||'')+'"><input class="cust-name" placeholder="中文名" value="'+esc(c.name||c.cn||'')+'"><input class="cust-desc" placeholder="判据描述" value="'+esc(c.desc||'')+'" style="grid-column:1/-1"></div>'+
+        '<button class="cust-del">删除</button></div>';
+    }).join('');
+    $('custList').querySelectorAll('.cust-del').forEach(function(b){b.onclick=function(){this.closest('.cust-item').remove();};});
+  }
+  $('custAdd').onclick=function(){
+    var d=document.createElement('div');d.className='cust-item';
+    d.innerHTML='<input type="color" class="cust-color" value="#8a8f98" style="width:34px;padding:0;border:none;background:transparent">'+
+      '<div class="cust-fields"><input class="cust-code" placeholder="代码"><input class="cust-name" placeholder="中文名"><input class="cust-desc" placeholder="判据描述" style="grid-column:1/-1"></div><button class="cust-del">删除</button>';
+    $('custList').appendChild(d);d.querySelector('.cust-del').onclick=function(){d.remove();};
+  };
+  $('custSave').onclick=function(){
+    var sys=[];
+    $('custList').querySelectorAll('.cust-item').forEach(function(it){
+      var code=it.querySelector('.cust-code').value.trim();
+      if(!code)return;
+      sys.push({code:code,name:it.querySelector('.cust-name').value.trim()||code,color:it.querySelector('.cust-color').value,desc:it.querySelector('.cust-desc').value.trim(),summary:it.querySelector('.cust-desc').value.trim()});
+    });
+    if(!sys.length){toast('至少保留一个等级','error');return;}
+    try{localStorage.setItem(CUSTOM_KEY,JSON.stringify(sys));toast('等级体系已保存（'+sys.length+' 个等级）','success');}catch(e){toast('保存失败','error');}
+  };
+  renderCustom();
+})();
+</script>
+{% endblock %}

@@ -858,6 +858,31 @@ async def arcade_page(request: Request):
     ))
 
 
+@app.get("/square", response_class=HTMLResponse)
+async def square_page(request: Request):
+    """开放广场：类社交网络的 UGC 动态流，云端跨设备同步，无需代码即可参与。"""
+    return templates.TemplateResponse("square.html", ctx(
+        request, title_cn="开放广场", title_en="THE OPEN SQUARE",
+    ))
+
+
+@app.get("/nights", response_class=HTMLResponse)
+async def nights_page(request: Request):
+    """夜班宇宙：8 个原创守夜互动叙事剧本，分支剧情、理智系统、多结局。"""
+    return templates.TemplateResponse("nights.html", ctx(
+        request, title_cn="夜班宇宙", title_en="NIGHT SHIFT UNIVERSE",
+    ))
+
+
+@app.get("/identify", response_class=HTMLResponse)
+async def identify_page(request: Request):
+    """AI 鉴定台：内置 AI 识别分级 + 自定义等级体系 + 多维评估。"""
+    from . import content_systems as SYS
+    return templates.TemplateResponse("identify.html", ctx(
+        request, classes=SYS.CLASSES, title_cn="AI 鉴定台", title_en="AI IDENTIFIER",
+    ))
+
+
 @app.get("/community", response_class=HTMLResponse)
 async def community(request: Request):
     subs = D.list_submissions(limit=100)
