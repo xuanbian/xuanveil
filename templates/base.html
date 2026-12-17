@@ -68,6 +68,7 @@
     <a href="/timeline" class="{% if request.url.path=='/timeline' %}active{% endif %}">编年</a>
     <a href="/forge" class="{% if request.url.path=='/forge' %}active{% endif %}" style="color:var(--blood-bright)">✦ 锻造炉</a>
     <a href="/oracle" class="{% if request.url.path=='/oracle' %}active{% endif %}">◈ 编纂官</a>
+    <a href="/ai-settings" class="{% if request.url.path=='/ai-settings' %}active{% endif %}" style="color:var(--gold)">⚙ AI</a>
     <a href="/duel" class="{% if request.url.path=='/duel' %}active{% endif %}">⚖ 对辩庭</a>
     <a href="/saga" class="{% if request.url.path=='/saga' %}active{% endif %}">◈ 叙事</a>
     <a href="/arena" class="{% if request.url.path=='/arena' %}active{% endif %}" style="color:var(--gold)">⚔ 对战</a>
@@ -164,6 +165,7 @@
         <a href="/community">社群档案</a>
         <a href="/forge">✦ AI 档案锻造炉</a>
         <a href="/oracle">◈ 帷幕编纂官</a>
+        <a href="/ai-settings">⚙ AI 控制台（自选模型）</a>
         <a href="/leaderboard">编纂者排行</a>
         <a href="/game">▸ 收容失效 · 夜班</a>
         <a href="/duel">⚖ AI 对辩庭</a>
@@ -205,6 +207,7 @@
 <!-- 新手引导挂载点 -->
 <div id="tourRoot"></div>
 
+<script src="/static/js/xv_ai.js"></script>
 <script src="/static/js/main.js"></script>
 <script src="/static/js/ambient.js"></script>
 <script src="/static/js/enterprise.js"></script>

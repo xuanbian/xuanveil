@@ -18,7 +18,7 @@ PAGES = ["/", "/archive", "/entities", "/universe", "/lore", "/graph", "/timelin
          "/explore", "/leaderboard", "/badges", "/login", "/register", "/about", "/credits", "/game",
          "/classification", "/lexicon", "/facilities", "/compare", "/changelog",
          "/duel", "/saga", "/story", "/arena", "/lab", "/game2",
-         "/submit", "/favorites", "/notifications", "/offline"]
+         "/submit", "/favorites", "/notifications", "/offline", "/ai-settings"]
 
 INDEX_PAGES = ["/archive/" + x for x in []]  # 档案详情按需从 API 生成
 
@@ -86,17 +86,44 @@ def main():
 
     # Pages Function 代理
     if not args.static_only and args.api:
-        proxy = f"""// 玄帷 · Pages Function 反向代理（自动生成，署名玄编）
+        # /api/zhipu → 直连智谱（自给自足，不依赖动态后端）；其余 /api/* → 回源 API_ORIGIN。
+        # key 由前端在 body 中透传，服务端不存储。署名玄编。
+        proxy = f"""// 玄帷 · Pages Function 智能代理（自动生成，署名玄编）
+const ZHIPU = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
+const ORIGIN = '{args.api.rstrip('/')}';
 export const onRequest: PagesFunction = async (context) => {{
   const url = new URL(context.request.url);
-  const upstream = '{args.api.rstrip('/')}' + url.pathname + url.search;
-  const req = new Request(upstream, context.request);
-  return fetch(req);
+  // AI 直连：解析 {{key, payload}}，转发到智谱，透传流式响应
+  if (url.pathname === '/api/zhipu' && context.request.method === 'POST') {{
+    try {{
+      const body = await context.request.json();
+      const key = (body.key || '').slice(0, 200);
+      const payload = (body.payload && typeof body.payload === 'object') ? body.payload : body;
+      delete payload.key;
+      if (!key) return new Response(JSON.stringify({{error: '缺少 key'}}), {{status: 400, headers: {{'Content-Type': 'application/json'}}}});
+      const r = await fetch(ZHIPU, {{
+        method: 'POST',
+        headers: {{'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key}},
+        body: JSON.stringify(payload)
+      }});
+      const h = {{'Content-Type': r.headers.get('content-type') || 'application/json'}};
+      return new Response(r.body, {{status: r.status, headers: h}});
+    }} catch (e) {{
+      return new Response(JSON.stringify({{error: String(e)}}), {{status: 502, headers: {{'Content-Type': 'application/json'}}}});
+    }}
+  }}
+  // 其余 API 回源动态后端
+  const upstream = ORIGIN + url.pathname + url.search;
+  try {{
+    return await fetch(new Request(upstream, context.request));
+  }} catch (e) {{
+    return new Response(JSON.stringify({{error: '后端暂不可用', detail: String(e)}}), {{status: 502, headers: {{'Content-Type': 'application/json'}}}});
+  }}
 }};
 """
         with open(os.path.join(OUT, "functions", "api", "[[path]].ts"), "w") as f:
             f.write(proxy)
-        print("  代理: functions/api/[[path]].ts")
+        print("  代理: functions/api/[[path]].ts (含 /api/zhipu 直连智谱)")
 
     # 目录结构已让 /slug 直接命中 slug/index.html，无需逐页重定向（避免 .html 漂亮URL循环）。
     # 仅保留一个 404 兜底：未匹配路径显示首页。

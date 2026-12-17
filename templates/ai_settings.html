@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}AI 控制台 · AI CONTROL DECK{% endblock %}
+{% block desc %}玄帷 AI 控制台：自选智谱 GLM 模型、开启深度思考与推理强度、配置你自己的 API 密钥。{% endblock %}
+{% block head %}
+<style>
+.deck{max-width:920px;margin:0 auto;padding-top:36px;padding-bottom:60px}
+.deck-hero{text-align:center;margin-bottom:26px}
+.deck-hero h1{font-family:var(--serif);font-size:clamp(28px,5vw,46px);font-weight:900;color:var(--bone)}
+.deck-hero h1 em{font-style:normal;color:var(--blood-bright)}
+.deck-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.panel{border:1px solid var(--line);background:var(--panel);padding:22px}
+.panel h3{font-family:var(--serif);font-size:18px;color:var(--bone);margin-bottom:4px}
+.panel .hint{font-family:var(--mono);font-size:10px;color:var(--ink-dim);letter-spacing:.08em;margin-bottom:16px}
+.field{margin-bottom:16px}
+.field label{display:block;font-family:var(--mono);font-size:11px;color:var(--ink-dim);letter-spacing:.1em;margin-bottom:6px}
+.field select,.field input{width:100%;padding:11px 12px;background:var(--bg2);border:1px solid var(--line);color:var(--bone);font-family:var(--serif);font-size:14px}
+.field input:focus,.field select:focus{outline:none;border-color:var(--blood-bright)}
+.tier{display:inline-block;font-family:var(--mono);font-size:9px;padding:1px 6px;margin-left:6px;letter-spacing:.08em}
+.tier.free{color:#4caf7d;border:1px solid #4caf7d}.tier.maybe{color:#d9a441;border:1px solid #d9a441}.tier.paid{color:#e5343d;border:1px solid #e5343d}
+.toggle{display:flex;align-items:center;gap:10px;cursor:pointer}
+.toggle input{width:auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:8px 14px;border:1px solid var(--line);background:var(--bg2);color:var(--ink-dim);font-family:var(--mono);font-size:12px;cursor:pointer;transition:.15s}
+.chip:hover{border-color:var(--gold);color:var(--bone)}
+.chip.sel{border-color:var(--blood-bright);color:var(--bone);background:rgba(184,39,45,.16)}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.mono-note{font-family:var(--mono);font-size:11px;line-height:1.9;color:var(--ink-dim)}
+.status{padding:10px 12px;border-left:3px solid var(--gold);background:var(--bg2);font-family:var(--mono);font-size:12px;margin-top:12px;min-height:20px}
+.status.ok{border-color:#4caf7d;color:#bfe8d2}.status.err{border-color:#e5343d;color:#f0b5b7}
+.span2{grid-column:1/-1}
+@media(max-width:720px){.deck-grid{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="wrap deck">
+  <div class="deck-hero">
+    <div class="eyebrow">[ AI CONTROL DECK · 编纂部中枢 ]</div>
+    <h1>AI <em>控制台</em></h1>
+    <div class="sub" style="font-family:var(--mono);font-size:11px;color:var(--ink-dim);letter-spacing:.2em;margin-top:8px">自选模型 · 深度思考 · 推理强度 · 专属密钥</div>
+  </div>
+
+  <div class="deck-grid">
+    <div class="panel">
+      <h3>① 模型与思考</h3>
+      <div class="hint">MODEL & REASONING</div>
+      <div class="field">
+        <label>选择模型 / MODEL</label>
+        <select id="modelSel"></select>
+      </div>
+      <div class="field">
+        <label>深度思考 / THINKING</label>
+        <label class="toggle"><input type="checkbox" id="thinkChk"> 开启思维链（仅推理模型生效）</label>
+      </div>
+      <div class="field">
+        <label>推理强度 / REASONING EFFORT</label>
+        <div class="chips" id="effortChips">
+          <button class="chip" data-e="low">low 轻度</button>
+          <button class="chip" data-e="high">high 增强</button>
+          <button class="chip sel" data-e="max">max 深度</button>
+        </div>
+      </div>
+      <div class="status" id="modelNote">—</div>
+    </div>
+
+    <div class="panel">
+      <h3>② 专属密钥（BYOK）</h3>
+      <div class="hint">BRING YOUR OWN KEY · 可选</div>
+      <div class="field">
+        <label>智谱 API Key / ZHIPU API KEY</label>
+        <input type="password" id="keyInput" placeholder="留空则使用内置演示密钥；填入则优先使用你的密钥" autocomplete="off">
+      </div>
+      <p class="mono-note">密钥只保存在你当前浏览器（localStorage），不上传服务器、不进入仓库。内置为免费额度演示密钥，仅可调用 Flash 系列；填入你自己的密钥即可解锁旗舰模型与深度思考。</p>
+      <div class="btn-row">
+        <button class="btn btn-filled" onclick="saveCfg()">保存配置</button>
+        <button class="btn" onclick="testConn()">测试连通</button>
+        <button class="btn" onclick="clearKey()">清除自定义密钥</button>
+      </div>
+      <div class="status" id="testStatus">等待测试…</div>
+    </div>
+
+    <div class="panel span2">
+      <h3>③ 实时预览</h3>
+      <div class="hint">LIVE PREVIEW · 使用上方配置直连智谱</div>
+      <div class="field">
+        <label>输入问题</label>
+        <input type="text" id="pvQ" value="用一句话描述「收容失效」的氛围。" >
+      </div>
+      <div class="btn-row"><button class="btn btn-filled" onclick="preview()">▶ 发送</button></div>
+      <div class="status" id="pvReason" style="display:none"></div>
+      <div class="status" id="pvOut">输出将显示在这里…</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+var D=window.XVAI;
+function render(){
+  var cfg=D.getCfg();
+  var sel=document.getElementById('modelSel');
+  sel.innerHTML=D.MODELS.map(function(m){
+    var t=m.tier==='free'?'免费':(m.tier==='paid'?'需额度':'视额度');
+    return '<option value="'+m.id+'">'+m.name+' ['+t+']</option>';
+  }).join('');
+  sel.value=cfg.model;
+  document.getElementById('thinkChk').checked=!!cfg.thinking;
+  document.querySelectorAll('#effortChips .chip').forEach(function(c){c.classList.toggle('sel',c.dataset.e===cfg.effort);});
+  document.getElementById('keyInput').value=D.hasCustomKey()?D.getKey():'';
+  updateNote();
+}
+function updateNote(){
+  var info=D.modelInfo(document.getElementById('modelSel').value);
+  var think=document.getElementById('thinkChk').checked;
+  var txt=info.desc+' · '+(info.thinking?(think?'思考已开启':'支持思考(未开启)'):'不支持思考');
+  var n=document.getElementById('modelNote');n.textContent=txt;
+  document.getElementById('thinkChk').disabled=!info.thinking;
+  document.querySelectorAll('#effortChips .chip').forEach(function(c){c.disabled=!info.thinking;c.style.opacity=info.thinking?'1':'.4';});
+}
+document.getElementById('modelSel').addEventListener('change',updateNote);
+document.getElementById('thinkChk').addEventListener('change',updateNote);
+document.querySelectorAll('#effortChips .chip').forEach(function(c){c.addEventListener('click',function(){document.querySelectorAll('#effortChips .chip').forEach(function(x){x.classList.remove('sel');});c.classList.add('sel');});});
+function saveCfg(){
+  var effort=(document.querySelector('#effortChips .chip.sel')||{}).dataset;
+  D.setCfg({model:document.getElementById('modelSel').value,thinking:document.getElementById('thinkChk').checked,effort:effort?effort.e:'max'});
+  var k=document.getElementById('keyInput').value.trim();
+  if(k)D.setKey(k);
+  var s=document.getElementById('testStatus');s.className='status ok';s.textContent='✓ 配置已保存到本地浏览器';
+}
+function clearKey(){D.setKey('');document.getElementById('keyInput').value='';var s=document.getElementById('testStatus');s.className='status';s.textContent='已清除自定义密钥，恢复内置演示密钥';}
+async function testConn(){
+  var s=document.getElementById('testStatus');s.className='status';s.textContent='测试中…';
+  var effort=(document.querySelector('#effortChips .chip.sel')||{}).dataset;
+  var r=await D.test(document.getElementById('modelSel').value,document.getElementById('thinkChk').checked,effort?effort.e:'max');
+  if(r.ok){s.className='status ok';s.textContent='✓ 连通成功 ['+r.model+'] 回复：'+r.reply;}
+  else{s.className='status err';s.textContent='✗ '+r.error+'（提示：旗舰模型需账户额度，免费额度请用 Flash 系列）';}
+}
+async function preview(){
+  var out=document.getElementById('pvOut'),reason=document.getElementById('pvReason');
+  out.textContent='';reason.textContent='';reason.style.display='none';
+  var cfg=D.getCfg(),q=document.getElementById('pvQ').value.trim()||'你好';
+  var got=false,rs='';
+  try{
+    await D.rawStream([{role:'user',content:q}],{max_tokens:400},function(ev){
+      if(ev.t==='reasoning'){rs+=ev.v;reason.style.display='block';reason.textContent='[ 思考 ] '+rs.slice(-300);}
+      else if(ev.t==='delta'){got=true;out.textContent+=ev.v;}
+    });
+    if(!got)out.textContent='（无输出）';
+  }catch(e){out.textContent='✗ '+e.message;}
+}
+render();
+</script>
+{% endblock %}

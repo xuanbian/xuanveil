@@ -38,8 +38,13 @@
   function flash(btn){var o=btn.textContent;btn.textContent='已复制 ✓';setTimeout(function(){btn.textContent=o;},1400);}
 })();
 
-/* 玄帷 · SSE 流式读取助手：逐事件回调，AI 生成体验从「等 25 秒」变成「1 秒出字」 */
+/* 玄帷 · SSE 流式读取助手：AI 直连优先（线上静态站可用），失败回退后端 */
 window.XVStream = async function (url, payload, onEvent) {
+  // 浏览器直连智谱：线上/本地统一，支持自选模型+思考模式（失败时回退后端）
+  if (window.XVAI && url.indexOf('/api/ai/') === 0) {
+    try { return await window.XVAI.stream(url, payload, onEvent); }
+    catch (e) { /* 直连异常，继续走后端兜底 */ }
+  }
   var res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
   if (!res.ok) {
     var msg = 'HTTP ' + res.status;

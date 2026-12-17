@@ -33,6 +33,53 @@ except ImportError:
 
 # 首选快速模型，失败自动回退
 MODELS = [cfg.ZHIPU_MODEL] + [m for m in ("glm-4-flash-250414", "glm-4-flash") if m != cfg.ZHIPU_MODEL]
+
+# ---------------------------------------------------------------------
+# 模型注册表（v3 · 自选模型 + 思考程度）
+# 每个模型标注：中文名、是否免费、是否支持深度思考、推理强度档位、说明。
+# 免费模型：当前密钥可用；旗舰模型：需对应账户额度，选中后由 API 决定是否可用。
+# ---------------------------------------------------------------------
+MODEL_REGISTRY = [
+    {"id": "glm-4-flash-250414", "name": "GLM-4-Flash 极速版", "tier": "free",
+     "thinking": False, "efforts": [], "desc": "免费 · 最快，适合实时对话与锻造"},
+    {"id": "glm-4-flash", "name": "GLM-4-Flash", "tier": "free",
+     "thinking": False, "efforts": [], "desc": "免费 · 稳定通用"},
+    {"id": "glm-4.5-flash", "name": "GLM-4.5-Flash", "tier": "maybe",
+     "thinking": True, "efforts": ["low", "high", "max"], "desc": "混合推理 · 视账户额度而定"},
+    {"id": "glm-4.5-air", "name": "GLM-4.5-Air", "tier": "paid",
+     "thinking": True, "efforts": ["low", "high", "max"], "desc": "旗舰轻量 · 需额度"},
+    {"id": "glm-4.5", "name": "GLM-4.5", "tier": "paid",
+     "thinking": True, "efforts": ["low", "high", "max"], "desc": "旗舰 355B · 需额度"},
+    {"id": "glm-4.6", "name": "GLM-4.6", "tier": "paid",
+     "thinking": True, "efforts": ["low", "high", "max"], "desc": "最强旗舰 200K 上下文 · 需额度"},
+    {"id": "glm-4-plus", "name": "GLM-4-Plus", "tier": "paid",
+     "thinking": False, "efforts": [], "desc": "高阶通用 · 需额度"},
+]
+_MODEL_MAP = {m["id"]: m for m in MODEL_REGISTRY}
+FREE_MODELS = [m["id"] for m in MODEL_REGISTRY if m["tier"] == "free"]
+
+
+def model_info(model_id):
+    return _MODEL_MAP.get(model_id, {"id": model_id, "name": model_id, "tier": "unknown",
+                                      "thinking": False, "efforts": [], "desc": "自定义模型"})
+
+
+def available_models():
+    """返回给前端的模型注册表（含能力元数据）。"""
+    return {"models": MODEL_REGISTRY, "default": cfg.ZHIPU_MODEL, "free": FREE_MODELS}
+
+
+def _build_extra(model, thinking, effort):
+    """按模型能力构造 thinking / reasoning 请求参数。"""
+    info = model_info(model)
+    extra = {}
+    if info.get("thinking") and thinking:
+        extra["thinking"] = {"type": "enabled"}
+        if effort and effort in ("low", "high", "max", "xhigh", "medium", "minimal"):
+            extra["reasoning_effort"] = effort
+    return extra
+
+
 CONNECT_TIMEOUT = 4
 READ_TIMEOUT = 14
 FIRST_TOKEN_TIMEOUT = 9
@@ -58,44 +105,56 @@ def _headers():
             "Accept": "application/json"}
 
 
-def _call(messages, max_tokens=900, temperature=0.8, timeout=READ_TIMEOUT):
-    """带模型降级的非流式调用。"""
+def _call(messages, max_tokens=900, temperature=0.8, timeout=READ_TIMEOUT,
+          model=None, thinking=False, effort=None, reasoning=False):
+    """非流式调用。指定 model 时仅用该模型；否则按 MODELS 降级链逐个尝试。"""
     last = None
-    for model in MODELS:
+    chain = [model] if model else MODELS
+    for m in chain:
         try:
+            payload = {"model": m, "messages": messages, "max_tokens": max_tokens,
+                       "temperature": temperature, "top_p": 0.9}
+            payload.update(_build_extra(m, thinking, effort))
             resp = requests.post(
-                cfg.ZHIPU_API_URL, headers=_headers(),
-                json={"model": model, "messages": messages, "max_tokens": max_tokens,
-                      "temperature": temperature, "top_p": 0.9},
+                cfg.ZHIPU_API_URL, headers=_headers(), json=payload,
                 timeout=(CONNECT_TIMEOUT, timeout),
             )
             if resp.status_code in (429, 400, 404, 500, 503):
-                last = RuntimeError(f"{model} HTTP {resp.status_code}")
+                last = RuntimeError(f"{m} HTTP {resp.status_code}")
                 continue
             resp.raise_for_status()
             data = resp.json()
-            return data["choices"][0]["message"]["content"], data.get("usage", {})
+            msg = data["choices"][0]["message"]
+            if reasoning:
+                return {"content": msg.get("content", ""),
+                        "reasoning": msg.get("reasoning_content", "")}, data.get("usage", {})
+            return msg.get("content", ""), data.get("usage", {})
         except Exception as e:  # noqa
             last = e
             continue
     raise RuntimeError(f"GLM unavailable: {last}")
 
 
-def stream_chat(messages, max_tokens=900, temperature=0.8):
-    """流式调用，逐段 yield 文本。首字超时或任何异常都会抛出，由上层兜底。"""
+def stream_chat(messages, max_tokens=900, temperature=0.8,
+                model=None, thinking=False, effort=None, with_reasoning=False):
+    """流式调用。yield 文本段；with_reasoning=True 时 yield (kind, text) 二元组。
+    首字超时或任何异常都会抛出，由上层兜底。"""
     last = None
-    for model in MODELS:
+    chain = [model] if model else MODELS
+    for m in chain:
         started = time.time()
         try:
+            payload = {"model": m, "messages": messages, "max_tokens": max_tokens,
+                       "temperature": temperature, "top_p": 0.9, "stream": True}
+            payload.update(_build_extra(m, thinking, effort))
             resp = requests.post(
                 cfg.ZHIPU_API_URL,
                 headers={**_headers(), "Accept": "text/event-stream"},
-                json={"model": model, "messages": messages, "max_tokens": max_tokens,
-                      "temperature": temperature, "top_p": 0.9, "stream": True},
+                json=payload,
                 stream=True, timeout=(CONNECT_TIMEOUT, FIRST_TOKEN_TIMEOUT),
             )
             if resp.status_code != 200:
-                last = RuntimeError(f"{model} HTTP {resp.status_code}")
+                last = RuntimeError(f"{m} HTTP {resp.status_code}")
                 resp.close()
                 continue
             got_any = False
@@ -115,14 +174,24 @@ def stream_chat(messages, max_tokens=900, temperature=0.8):
                 choices = obj.get("choices") or []
                 if not choices:
                     continue
-                delta = (choices[0].get("delta") or {}).get("content") or ""
-                if delta:
-                    got_any = True
-                    yield delta
+                d = choices[0].get("delta") or {}
+                content = d.get("content") or ""
+                reasoning_txt = d.get("reasoning_content") or ""
+                if with_reasoning:
+                    if reasoning_txt:
+                        got_any = True
+                        yield ("reasoning", reasoning_txt)
+                    if content:
+                        got_any = True
+                        yield ("content", content)
+                else:
+                    if content:
+                        got_any = True
+                        yield content
             resp.close()
             if got_any:
                 return
-            last = RuntimeError(f"{model} empty stream")
+            last = RuntimeError(f"{m} empty stream")
         except Exception as e:  # noqa
             last = e
             if time.time() - started < FIRST_TOKEN_TIMEOUT:
@@ -396,3 +465,65 @@ def polish(text, mode="continue"):
         tail = ("\n\n（离线编纂引擎）它没有结束。最后一位读者翻到这一页时，注意到页脚的编号比正文里的少了一位——"
                 "像是有人提前替它删去了一段不该被记住的结尾。")
         return (base + tail) if mode == "continue" else base + "\n\n（离线润色）以上文字已按最谨慎的方式保留原意，未作任何增添。", {"fallback": True}
+
+
+# ---------------------------------------------------------------------
+# v3 通用高层 API：带完整模型/思考配置的流式对话（含 reasoning + 离线兜底）
+# 供后端 /api/ai/chat/stream 使用；浏览器直连场景则由前端 xv_ai.js 复用同一语义。
+# ---------------------------------------------------------------------
+def stream_chat_v3(user_text, system=SYSTEM, model=None, thinking=False,
+                   effort=None, max_tokens=900, temperature=0.9, history=None):
+    """SSE 事件流：meta → reasoning* → delta* → done。失败自动离线兜底。
+    事件类型：
+      meta      {model, thinking, effort, engine}
+      reasoning {v}   思考过程片段（仅推理模型+开启思考时）
+      delta     {v}   正文片段
+      fallback  {reason}
+      done      {engine, source}
+    """
+    t0 = time.time()
+    chosen = model or cfg.ZHIPU_MODEL
+    info = model_info(chosen)
+    yield {"t": "meta", "model": chosen, "model_name": info.get("name", chosen),
+           "thinking": bool(info.get("thinking") and thinking), "effort": effort, "engine": "智谱 GLM"}
+    msgs = [{"role": "system", "content": system}]
+    if history:
+        for h in history[-6:]:
+            role = "user" if h.get("role") == "user" else "assistant"
+            msgs.append({"role": role, "content": str(h.get("content", ""))[:600]})
+    msgs.append({"role": "user", "content": str(user_text)[:2000]})
+    buf = []
+    got = False
+    try:
+        for kind, txt in stream_chat(msgs, max_tokens=max_tokens, temperature=temperature,
+                                     model=chosen, thinking=thinking, effort=effort,
+                                     with_reasoning=True):
+            got = True
+            if kind == "reasoning":
+                yield {"t": "reasoning", "v": txt}
+            else:
+                buf.append(txt)
+                yield {"t": "delta", "v": txt}
+        if not buf:
+            raise RuntimeError("empty content")
+    except Exception as e:  # noqa
+        answer = local_oracle(user_text)
+        yield {"t": "fallback", "reason": "AI 通道不可用，已切换离线编纂官", "detail": str(e)[:120]}
+        for i in range(0, len(answer), 6):
+            yield {"t": "delta", "v": answer[i:i + 6]}
+            time.sleep(0.02)
+    yield {"t": "done", "engine": "智谱 GLM" if got else "离线编纂引擎",
+           "source": "glm" if got else "local", "latency": round(time.time() - t0, 2)}
+
+
+def test_model(model=None, thinking=False, effort=None):
+    """连通性自检：返回指定模型是否可用及延迟。"""
+    t0 = time.time()
+    try:
+        out, usage = _call([{"role": "user", "content": "回复 OK 两个字母"}],
+                           max_tokens=10, model=model, thinking=thinking, effort=effort, timeout=10)
+        return {"ok": True, "model": model, "latency": round(time.time() - t0, 2),
+                "reply": str(out)[:40], "usage": usage}
+    except Exception as e:
+        return {"ok": False, "model": model, "latency": round(time.time() - t0, 2),
+                "error": str(e)[:160]}

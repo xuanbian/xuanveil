@@ -17,6 +17,7 @@
 | | 多宇宙三界五层（每层专属背景图） | `/universe` |
 | | 世界观圣经（五章 + 编年事件） | `/lore` |
 | **AI** | ✦ 档案锻造炉（GLM 流式生成 + 离线编纂引擎兜底 + 一键发布社群） | `/forge` |
+| | ⚙ AI 控制台（自选模型 / 深度思考 / 推理强度 / BYOK 自带密钥） | `/ai-settings` |
 | | ◈ 帷幕编纂官（GLM 对话问答世界观） | `/oracle` |
 | | ⚖ AI 对辩庭（收容派 vs 开放派双 AI 辩论 + 陪审投票裁决） | `/duel` |
 | | ◈ 万象叙事（AI 分支互动剧情 + 理智/线索/威胁三态 + 多结局） | `/saga` |
@@ -64,6 +65,10 @@
 - **部署**：Render / Fly.io / Vercel+Supabase 免费层（见 `docs/04`）
 
 ## AI 能力（智谱 GLM）
+- **AI 控制台** `/ai-settings` — 自选 7 款模型（Flash 免费 / 4.5 / 4.6 旗舰）、深度思考开关、推理强度三档；内置免费 key 开箱即用，可填自己的 key（BYOK，仅存本地浏览器）
+- **同源代理架构**：浏览器请求本站 `/api/zhipu`，由 FastAPI / Cloudflare Pages Function 转发智谱，规避智谱 CORS 预检限制，本地与线上一致可用
+- `GET /api/ai/models` — 模型注册表（能力 / 免费标注）；`POST /api/ai/test` — 模型连通自检
+- `POST /api/ai/chat/stream` — v3 通用流式对话（model / thinking / effort / history，含 reasoning 流）
 - `POST /api/ai/generate/stream` — **SSE 流式**生成完整异常档案（首字 0.3–2s，AI 拥堵自动切离线编纂引擎）
 - `POST /api/ai/oracle/stream` — 编纂官流式对话
 - `POST /api/ai/duel/stream` — **对辩庭**：双 AI 人格就辩题正反辩论（v1.3）
@@ -137,5 +142,15 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 - **数据库直连 5432 复测结论**：沙箱出站防火墙仅放行 443，5432/6543/65060 全部 `Network is unreachable`——属环境网络限制，非凭据问题；改用 REST(443) 通道实测**写入→读取→删除闭环全部成功**。REST 是当前唯一可用且稳定的云端通道。
 - **修复真实隐患**：`increment_upvote` RPC 云端函数为旧版 `RETURNS void`，导致上层无法判断成败 → `app/supabase.py` 增加「无返回值时回读当前票数」降级逻辑并实测（0→1 生效）；`docs/supabase-schema.sql` 同步升级函数签名为 `RETURNS INTEGER ... RETURNING upvotes`。
 - **回归验证**：75 URL 路由体检（68 正常，7 为正常鉴权）；浏览器深度交互测试（玩通游戏2、切剧情线、AI 辩论双发言、投票、对战战报）**零控制台错误**。
+
+## v1.4.0 天枢卷 · AI 直连架构（2026-12-17）
+
+- **根因排查**：线上 AI "用不了" 的真因是承载动态 API 的后端临时域名已下线，Cloudflare 静态站代理到死地址；且智谱 API 的 OPTIONS 预检不返回 CORS 头，浏览器带 `Authorization` 直连被硬阻断。
+- **同源代理架构**：新增 `POST /api/zhipu`，key 由前端在 body 透传、服务端转发智谱（FastAPI + Cloudflare Pages Function 双实现），彻底规避 CORS；线上 AI 自给自足，不再依赖已下线的后端。
+- **AI 控制台** `/ai-settings`：7 款模型自选（Flash 免费 / 4.5 / 4.5-Air / 4.6 / Plus），深度思考开关 + 推理强度三档（low/high/max）；内置免费演示 key 开箱即用，支持 BYOK 填自己的 key（localStorage，不落仓库）。
+- **AI 引擎 v3**：`app/ai.py` 新增模型注册表 / 能力元数据 / `reasoning_effort` / reasoning 流式解析；新增 `/api/ai/models` `/api/ai/test` `/api/ai/chat/stream`。
+- **前端直连模块** `static/js/xv_ai.js`：复刻五类引擎事件协议（锻造/编纂官/对辩/对战/叙事），`XVStream` 透明切换，**所有 AI 页面零改动**即支持自选模型+思考模式。CSP `connect-src` 已放行智谱域名。
+- **现实约束**：当前内置 key 为免费额度，仅 Flash 系列可用；4.5/4.6 等旗舰模型返回"余额不足"，填入自己的付费 key 即可解锁，属账户额度限制而非代码问题。
+- **回归验证**：浏览器真实直连五类引擎全部产出（generate 309 / oracle 28 / duel 40 / arena 112 / saga 74 delta 块），AI 控制台预览与连通测试通过，零控制台错误。收容判定局四模式、战役、剧情全部保持正常。
 
 *你写的不是故事，是帷幕本身。*

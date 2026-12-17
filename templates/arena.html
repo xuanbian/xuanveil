@@ -88,6 +88,7 @@
 {% block scripts %}
 <script>
 var SAMPLE=['X-001','X-013','X-042','A-108','E-017','M-009','B-011','AV-317'],busy=false;
+window.XV_ARENA_INDEX={{ arena_index|tojson }};
 function esc(s){return window.XVEscape(s);}
 function setA(v){document.getElementById('aIn').value=v;}
 function setB(v){document.getElementById('bIn').value=v;}

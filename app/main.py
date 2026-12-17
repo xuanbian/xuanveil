@@ -301,6 +301,15 @@ async def oracle_page(request: Request):
     ))
 
 
+@app.get("/ai-settings", response_class=HTMLResponse)
+async def ai_settings_page(request: Request):
+    """AI 控制台：自选模型 / 思考模式 / 推理强度 / 自定义密钥（BYOK）。"""
+    return templates.TemplateResponse("ai_settings.html", ctx(
+        request, title_cn="AI 控制台", title_en="AI CONTROL DECK",
+        models=AI.available_models(),
+    ))
+
+
 # --- AI 服务端代理端点（密钥不出服务端） ---
 def _sse_response(events):
     """把事件字典流封装为 SSE；同步生成器由 Starlette 放入线程池，不阻塞事件循环。"""
@@ -310,6 +319,51 @@ def _sse_response(events):
     return StreamingResponse(gen(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no",
                                       "X-No-Compress": "1"})
+
+
+@app.post("/api/zhipu")
+async def api_zhipu_proxy(request: Request):
+    """同源透明代理：把前端请求转发到智谱 API，规避浏览器 CORS 预检限制。
+    key 由前端传来自用，服务端仅透传、不存储。支持流式与非流式。"""
+    import requests as _rq
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid json"}, status_code=400)
+    key = str(body.get("key", ""))[:200]
+    if not key:
+        return JSONResponse({"ok": False, "error": "缺少 key"}, status_code=400)
+    # 支持 {key, payload:{...}} 包装；也兼容把字段平铺的形式
+    wrapped = body.get("payload")
+    payload = dict(wrapped) if isinstance(wrapped, dict) else {k: v for k, v in body.items() if k != "key"}
+    is_stream = bool(payload.get("stream"))
+    url = AI.cfg.ZHIPU_API_URL
+    hdrs = {"Authorization": "Bearer " + key, "Content-Type": "application/json"}
+
+    if is_stream:
+        def stream_gen():
+            try:
+                with _rq.post(url, headers=hdrs, json=payload, stream=True,
+                              timeout=(6, 60)) as resp:
+                    if resp.status_code != 200:
+                        yield "data: " + json.dumps({"t": "error", "error": f"HTTP {resp.status_code}",
+                                                      "detail": resp.text[:200]}) + "\n\n"
+                        return
+                    for raw in resp.iter_lines(decode_unicode=True):
+                        if raw is None:
+                            continue
+                        yield raw + "\n\n"
+            except Exception as e:
+                yield "data: " + json.dumps({"t": "error", "error": str(e)[:200]}) + "\n\n"
+        return StreamingResponse(stream_gen(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no",
+                                          "X-No-Compress": "1"})
+    try:
+        resp = _rq.post(url, headers=hdrs, json=payload, timeout=(6, 60))
+        return Response(content=resp.content, status_code=resp.status_code,
+                        media_type="application/json")
+    except Exception as e:
+        return JSONResponse({"ok": False, "error": str(e)[:200]}, status_code=502)
 
 
 @app.post("/api/ai/generate/stream")
@@ -339,6 +393,47 @@ async def api_ai_oracle_stream(request: Request):
     if len(question.strip()) < 1:
         return JSONResponse({"ok": False, "error": "缺少问题 / question required"}, status_code=400)
     return _sse_response(AI.stream_oracle(question, history if isinstance(history, list) else []))
+
+
+@app.get("/api/ai/models")
+async def api_ai_models():
+    """模型注册表：供前端渲染模型选择器（含能力/免费标注）。"""
+    return JSONResponse(AI.available_models())
+
+
+@app.post("/api/ai/test")
+async def api_ai_test(request: Request):
+    """模型连通性自检。"""
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    model = str(body.get("model", ""))[:60] or None
+    thinking = bool(body.get("thinking", False))
+    effort = str(body.get("effort", ""))[:20] or None
+    return JSONResponse(AI.test_model(model, thinking, effort))
+
+
+@app.post("/api/ai/chat/stream")
+async def api_ai_chat_stream(request: Request):
+    """v3 通用流式对话：支持 model / thinking / effort / history，含 reasoning 与离线兜底。"""
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"ok": False, "error": "invalid json"}, status_code=400)
+    question = str(body.get("question", ""))[:2000]
+    if len(question.strip()) < 1:
+        return JSONResponse({"ok": False, "error": "缺少问题"}, status_code=400)
+    model = str(body.get("model", ""))[:60] or None
+    thinking = bool(body.get("thinking", False))
+    effort = str(body.get("effort", ""))[:20] or None
+    system = str(body.get("system", AI.SYSTEM))[:1200]
+    history = body.get("history", [])
+    if not isinstance(history, list):
+        history = []
+    D.log_event("ai_chat_v3", f"{(model or 'default')}:{question[:24]}")
+    return _sse_response(AI.stream_chat_v3(question, system=system, model=model,
+                                           thinking=thinking, effort=effort, history=history))
 
 
 @app.post("/api/ai/generate")
@@ -574,8 +669,12 @@ async def story_page(request: Request, line: Optional[str] = None):
 @app.get("/arena", response_class=HTMLResponse)
 async def arena_page(request: Request):
     board = D.battle_leaderboard(20)
+    # 精简档案索引：供浏览器直连时前端计算战力（无需后端）
+    arena_index = {a.get("id", ""): {"name": a.get("name_cn") or a.get("name", ""),
+                                     "class": a.get("class", "Euclid")} for a in C.all_entries()}
     return templates.TemplateResponse("arena.html", ctx(
-        request, board=board, title_cn="异常对战场", title_en="ANOMALY ARENA",
+        request, board=board, arena_index=arena_index,
+        title_cn="异常对战场", title_en="ANOMALY ARENA",
     ))
 
 
@@ -944,7 +1043,7 @@ async def sitemap(request: Request):
             "/graph", "/timeline", "/tags", "/daily", "/explore", "/leaderboard", "/badges",
             "/forge", "/oracle", "/search", "/login", "/register", "/about", "/credits", "/game",
             "/classification", "/lexicon", "/facilities", "/compare", "/changelog",
-            "/duel", "/saga", "/story", "/arena", "/lab", "/game2"]
+            "/duel", "/saga", "/story", "/arena", "/lab", "/game2", "/ai-settings"]
     urls += ["/archive/" + a["id"].lower() for a in C.ANOMALIES]
     urls += ["/og/" + a["id"] + ".png" for a in C.ANOMALIES[:0]]  # OG 图不进 sitemap，占位保持兼容
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',

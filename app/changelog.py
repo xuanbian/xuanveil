@@ -6,7 +6,20 @@
 
 RELEASES = [
     {
-        "version": "1.3.2", "codename": "四相卷 / TETRAD", "date": "2026", "current": True,
+        "version": "1.4.0", "codename": "天枢卷 / AXIS", "date": "2026", "current": True,
+        "title_cn": "AI 直连架构 · 自选模型与深度思考",
+        "highlights": [
+            "新增 AI 控制台 /ai-settings：自选 7 款智谱 GLM 模型、深度思考开关、推理强度三档",
+            "支持 BYOK 自带密钥：内置免费演示 key 开箱即用，也可填入自己的 key 解锁旗舰模型（存本地浏览器）",
+            "新增同源 AI 代理 /api/zhipu：规避智谱 CORS 预检限制，本地与 Cloudflare 线上均可直连",
+            "Pages Function 智能路由：/api/zhipu 直连智谱自给自足，其余 API 回源，线上 AI 彻底恢复",
+            "五类 AI 引擎（锻造/编纂官/对辩/对战/叙事）全部支持自选模型与思考模式，页面零改动",
+            "AI 核心引擎 v3：模型注册表 + 能力元数据 + reasoning 流式 + 按模型构造 thinking 参数",
+            "新增 /api/ai/models、/api/ai/test、/api/ai/chat/stream 三个后端端点",
+        ],
+    },
+    {
+        "version": "1.3.2", "codename": "四相卷 / TETRAD", "date": "2026", "current": False,
         "title_cn": "收容判定局四模式 · 剧情内容库 · 线上部署修复",
         "highlights": [
             "《收容判定局》由单一玩法升级为四模式平台：分级判定 / 界域辨识 / 记忆闪卡 / 极限速判",
