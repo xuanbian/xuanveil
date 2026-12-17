@@ -19,7 +19,7 @@ PAGES = ["/", "/archive", "/entities", "/universe", "/lore", "/graph", "/timelin
          "/explore", "/leaderboard", "/badges", "/login", "/register", "/about", "/credits", "/game",
          "/classification", "/lexicon", "/facilities", "/compare", "/changelog",
          "/duel", "/saga", "/story", "/arena", "/lab", "/game2", "/arcade", "/nights",
-         "/identify", "/square",
+         "/identify", "/square", "/admin", "/install", "/control",
          "/submit", "/favorites", "/notifications", "/offline", "/ai-settings"]
 
 # 开放 API 静态端点（GET，无鉴权）
@@ -256,7 +256,6 @@ export default {
     #    "404 → index.html" 是无效规则会被忽略，故必须用 "/* → index.html 200"。
     #    通配规则必须放最后，具体规则放最前（否则被 splat 抢先匹配）。
     with open(os.path.join(OUT, "_redirects"), "w") as f:
-        f.write("/admin  /login/  302\n")        # 管理后台 → 登录
         f.write("/setup  /  302\n")              # 初始化向导 → 首页
         f.write("/logout  /  302\n")             # 退出 → 首页
         f.write("/u/*  /community/  302\n")      # 用户主页（静态无数据）→ 社区

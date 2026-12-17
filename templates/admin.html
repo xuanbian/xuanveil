@@ -1,112 +1,243 @@
 {% extends "base.html" %}
-{% block title %}管理后台 · ADMIN{% endblock %}
+{% block title %}观测中心 · CONTROL ROOM{% endblock %}
+{% block desc %}玄帷实时观测中心 — 看见每一个访客与编纂者的操作。{% endblock %}
 {% block content %}
+<section class="ad-hero">
+  <div class="wrap">
+    <div class="eyebrow">[ CONTROL ROOM / 实时观测中心 ]</div>
+    <h1 class="section-title">观测<em>一切</em> <span style="font-family:var(--mono);font-size:12px;color:var(--blood);letter-spacing:.1em">· LIVE SURVEILLANCE</span></h1>
+    <p style="color:var(--ink-dim);font-size:14px;max-width:760px">帷幕之后，尽收眼底。这里实时呈现每一位访客与编纂者的浏览、点击、注册、游戏与创作。数据来自 Supabase 常驻后端，跨设备汇总。</p>
+  </div>
+</section>
+
 <section>
   <div class="wrap">
-    <div class="eyebrow">[ ADMIN / 编纂部后台 ]</div>
-    <h1 class="section-title">审核与<em>治理</em> <span style="font-family:var(--mono);font-size:12px;color:var(--blood);letter-spacing:.1em">· CONTROL ROOM</span></h1>
-    <div class="divider"></div>
-
-    <!-- 实时数据看板 -->
-    <div class="dash-grid" id="dashGrid">
-      <div class="dash-card"><div class="dc-num">{{ stats.submissions }}</div><div class="dc-lbl">投稿 / SUBMISSIONS</div><div class="dc-spark" data-k="submissions"></div></div>
-      <div class="dash-card"><div class="dc-num">{{ stats.users }}</div><div class="dc-lbl">编纂者 / EDITORS</div><div class="dc-spark" data-k="users"></div></div>
-      <div class="dash-card"><div class="dc-num">{{ stats.comments }}</div><div class="dc-lbl">评论 / COMMENTS</div><div class="dc-spark" data-k="comments"></div></div>
-      <div class="dash-card"><div class="dc-num">{{ pending|length }}</div><div class="dc-lbl">待审核 / PENDING</div><div class="dc-spark" data-k="pending"></div></div>
+    <!-- 实时状态条 -->
+    <div class="ad-livebar">
+      <span class="ad-live"><i></i> LIVE</span>
+      <span id="adUpdated">等待同步…</span>
+      <span style="margin-left:auto"><label style="cursor:pointer"><input type="checkbox" id="adAuto" checked> 每 5 秒自动刷新</label></span>
+      <button class="btn btn-ghost" style="padding:5px 12px" onclick="loadAll()">↻ 立即刷新</button>
     </div>
 
-    <div class="chart-row">
-      <div class="chart-box"><h4>◆ 内容构成 / DISTRIBUTION</h4><canvas id="donut" width="260" height="220"></canvas><div id="donutLegend" class="chart-legend"></div></div>
-      <div class="chart-box"><h4>◆ 宇宙分布 / REALMS</h4><canvas id="bars" width="360" height="220"></canvas></div>
-      <div class="chart-box"><h4>◆ 近7日活跃 / ACTIVITY</h4><canvas id="line" width="360" height="220"></canvas></div>
+    <!-- KPI -->
+    <div class="ad-kpi" id="adKpi">
+      <div class="ad-kc"><div class="ad-kn" id="kVisitors">0</div><div class="ad-kl">总访客 / VISITORS</div></div>
+      <div class="ad-kc"><div class="ad-kn" id="kOnline">0</div><div class="ad-kl">当前在线 / ONLINE 5MIN</div></div>
+      <div class="ad-kc"><div class="ad-kn" id="kEvents">0</div><div class="ad-kl">今日事件 / EVENTS TODAY</div></div>
+      <div class="ad-kc"><div class="ad-kn" id="kUsers">0</div><div class="ad-kl">注册编纂者 / USERS</div></div>
+      <div class="ad-kc"><div class="ad-kn" id="kSubs">0</div><div class="ad-kl">档案投稿 / SUBMISSIONS</div></div>
     </div>
 
-    <div class="eyebrow" style="margin-top:40px">◆ 待审核投稿 / PENDING QUEUE</div>
-    <div style="display:grid;gap:14px">
-      {% for s in pending %}
-      <div class="card-panel">
-        <div class="u-code">#{{ s.id }} · {{ s.author }} · {{ s.universe|upper }} · {{ s.created_at[:16] }}</div>
-        <div style="font-family:var(--serif);font-size:22px;color:var(--bone);margin:8px 0">{{ s.title_cn }}</div>
-        <div style="color:var(--ink-dim);font-size:13px;line-height:1.7">{{ s.body_cn[:300] }}</div>
-        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
-          <button class="btn" style="padding:8px 14px" onclick="mod({{ s.id }},'approve')">通过</button>
-          <button class="btn btn-filled" style="padding:8px 14px" onclick="mod({{ s.id }},'official')">★ 设为官方</button>
-          <button class="btn btn-ghost" style="padding:8px 14px" onclick="mod({{ s.id }},'reject')">拒绝</button>
-        </div>
+    <!-- 标签页 -->
+    <div class="ad-tabs" id="adTabs">
+      <button class="ad-tab active" data-t="feed">📡 实时事件流</button>
+      <button class="ad-tab" data-t="visitors">👥 访客名录</button>
+      <button class="ad-tab" data-t="users">✒ 注册用户</button>
+      <button class="ad-tab" data-t="charts">📊 行为分析</button>
+      <button class="ad-tab" data-t="ads">📢 广告位管理</button>
+    </div>
+
+    <!-- 事件流 -->
+    <div class="ad-panel" data-p="feed">
+      <div class="ad-filters" id="adFilters"></div>
+      <div class="ad-feed" id="adFeed"><div class="ad-empty">加载中…</div></div>
+    </div>
+
+    <!-- 访客 -->
+    <div class="ad-panel" data-p="visitors" style="display:none">
+      <div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>访客ID</th><th>身份</th><th>浏览量</th><th>屏幕</th><th>设备</th><th>最近活跃</th></tr></thead><tbody id="adVisitors"><tr><td colspan="6">加载中…</td></tr></tbody></table></div>
+    </div>
+
+    <!-- 用户 -->
+    <div class="ad-panel" data-p="users" style="display:none">
+      <div class="ad-table-wrap"><table class="ad-table"><thead><tr><th>代号</th><th>显示名</th><th>注册时间</th></tr></thead><tbody id="adUsers"><tr><td colspan="3">加载中…</td></tr></tbody></table></div>
+    </div>
+
+    <!-- 图表 -->
+    <div class="ad-panel" data-p="charts" style="display:none">
+      <div class="ad-charts">
+        <div class="ad-chartbox"><h4>◆ 事件类型分布 / 7D</h4><canvas id="chDonut" width="300" height="240"></canvas><div id="chLegend" class="ad-legend"></div></div>
+        <div class="ad-chartbox"><h4>◆ 访问趋势 / 7D</h4><canvas id="chLine" width="420" height="240"></canvas></div>
       </div>
-      {% else %}<p style="color:var(--ink-dim)">没有待审核的投稿。帷幕暂时平静。</p>{% endfor %}
     </div>
 
-    <div style="margin-top:36px" class="eyebrow">◆ 系统日志 / SYSTEM LOGS</div>
-    <pre id="logs" class="log-box">加载中...</pre>
+    <!-- 广告位 -->
+    <div class="ad-panel" data-p="ads" style="display:none">
+      <p style="color:var(--ink-dim);font-size:13px;margin-bottom:14px">管理首页与各页面的推广位。修改后前端刷新即可生效（数据存云端，跨设备同步）。</p>
+      <div class="ad-adform">
+        <input id="adSlot" placeholder="位置 slot（banner/sidebar）" value="banner">
+        <input id="adTitle" placeholder="标题">
+        <input id="adSub" placeholder="副标题">
+        <input id="adCta" placeholder="按钮文字" value="了解更多">
+        <input id="adHref" placeholder="链接（如 /register）">
+        <input id="adAccent" placeholder="强调色" value="#b8272d" style="max-width:130px">
+        <button class="btn" onclick="adAdd()">＋ 新增广告位</button>
+      </div>
+      <div id="adAds"></div>
+    </div>
   </div>
 </section>
 {% endblock %}
+
 {% block scripts %}
 <style>
-.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:28px}
-.dash-card{background:linear-gradient(150deg,var(--panel),var(--bg2));border:1px solid var(--line);padding:20px;position:relative;overflow:hidden}
-.dash-card::before{content:"";position:absolute;right:-20px;top:-20px;width:80px;height:80px;border:1px solid var(--blood);border-radius:50%;opacity:.12}
-.dc-num{font-family:var(--cinzel);font-size:40px;color:var(--bone);line-height:1}
-.dc-lbl{font-family:var(--mono);font-size:10px;color:var(--ink-dim);letter-spacing:.1em;margin-top:8px}
-.dc-spark{height:3px;background:linear-gradient(90deg,var(--blood),transparent);margin-top:14px}
-.chart-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
-.chart-box{background:var(--panel);border:1px solid var(--line);padding:18px;text-align:center}
-.chart-box h4{font-family:var(--mono);font-size:11px;color:var(--ink-dim);letter-spacing:.1em;margin-bottom:14px;text-align:left}
-.chart-box canvas{max-width:100%}
-.chart-legend{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;font-family:var(--mono);font-size:10px;color:var(--ink-dim)}
-.chart-legend i{display:inline-block;width:9px;height:9px;margin-right:4px;vertical-align:middle}
-.log-box{background:var(--bg2);border:1px solid var(--line);padding:16px;font-family:var(--mono);font-size:11px;color:var(--ink-dim);line-height:1.8;max-height:300px;overflow:auto}
+.ad-hero{padding:46px 0 20px;background:radial-gradient(ellipse at 20% 0%,rgba(184,39,45,.12),transparent 55%)}
+.ad-livebar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:11px;color:var(--ink-dim);padding:12px 16px;border:1px solid var(--line);background:var(--panel);margin-bottom:18px}
+.ad-live{color:var(--blood-bright);font-weight:700;letter-spacing:.16em}.ad-live i{display:inline-block;width:7px;height:7px;background:var(--blood-bright);border-radius:50%;margin-right:6px;animation:adBlink 1.4s infinite}
+@keyframes adBlink{50%{opacity:.25}}
+.ad-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}
+.ad-kc{background:linear-gradient(150deg,var(--panel),var(--bg2));border:1px solid var(--line);padding:18px;position:relative;overflow:hidden}
+.ad-kc::before{content:"";position:absolute;right:-16px;top:-16px;width:60px;height:60px;border:1px solid var(--blood);border-radius:50%;opacity:.12}
+.ad-kn{font-family:var(--cinzel);font-size:34px;color:var(--bone);line-height:1}.ad-kl{font-family:var(--mono);font-size:9px;color:var(--ink-dim);letter-spacing:.08em;margin-top:7px}
+.ad-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:18px}
+.ad-tab{font-family:var(--mono);font-size:12px;color:var(--ink-dim);background:none;border:0;border-bottom:2px solid transparent;padding:11px 16px;cursor:pointer;transition:color .2s,border-color .2s}
+.ad-tab:hover{color:var(--bone)}.ad-tab.active{color:var(--blood-bright);border-color:var(--blood-bright)}
+.ad-filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.ad-fchip{font-family:var(--mono);font-size:10px;color:var(--ink-dim);border:1px solid var(--line);padding:5px 11px;cursor:pointer;background:var(--panel)}
+.ad-fchip.active{color:#fff;background:var(--blood);border-color:var(--blood)}
+.ad-feed{display:grid;gap:6px;max-height:620px;overflow:auto}
+.ad-ev{display:grid;grid-template-columns:76px 92px 1fr auto;gap:12px;align-items:center;padding:9px 14px;border:1px solid var(--line);background:var(--panel);font-size:13px;transition:border-color .2s}
+.ad-ev:hover{border-color:var(--blood)}
+.ad-ev-time{font-family:var(--mono);font-size:10px;color:var(--ink-dim)}
+.ad-ev-kind{font-family:var(--mono);font-size:10px;padding:2px 8px;text-align:center;border:1px solid currentColor;width:max-content}
+.ad-ev-label{color:var(--bone);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-ev-who{font-family:var(--mono);font-size:10px;color:var(--gold)}
+.ad-empty{color:var(--ink-dim);text-align:center;padding:40px;font-family:var(--mono);font-size:12px}
+.ad-table-wrap{overflow:auto;border:1px solid var(--line)}
+.ad-table{width:100%;border-collapse:collapse;font-size:12px}.ad-table th{background:var(--panel2);color:var(--ink-dim);font-family:var(--mono);font-size:10px;text-align:left;padding:11px 12px;letter-spacing:.06em;white-space:nowrap}.ad-table td{padding:10px 12px;border-top:1px solid var(--line);color:var(--ink);white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}.ad-table tr:hover td{background:var(--panel)}
+.ad-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.ad-chartbox{background:var(--panel);border:1px solid var(--line);padding:18px}.ad-chartbox h4{font-family:var(--mono);font-size:11px;color:var(--ink-dim);letter-spacing:.1em;margin-bottom:12px}.ad-chartbox canvas{max-width:100%}
+.ad-legend{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px;font-family:var(--mono);font-size:10px;color:var(--ink-dim)}
+.ad-legend i{display:inline-block;width:9px;height:9px;margin-right:4px}
+.ad-adform{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.ad-adform input{flex:1;min-width:130px;background:var(--bg2);border:1px solid var(--line);color:var(--bone);padding:9px 11px;font-family:var(--mono);font-size:12px}
+.ad-aditem{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);background:var(--panel);margin-bottom:8px}
+.ad-aditem .ad-adtitle{color:var(--bone);font-weight:700;flex:1;min-width:160px}.ad-aditem .ad-admeta{font-family:var(--mono);font-size:10px;color:var(--ink-dim)}
+@media(max-width:640px){.ad-ev{grid-template-columns:60px 1fr}.ad-ev-kind,.ad-ev-who{display:none}}
 </style>
 <script>
-async function mod(id,action){
-  var r=await fetch('/api/admin/moderate/'+id+'/'+action,{method:'POST'});var j=await r.json();
-  if(j.ok){XVToast('操作成功 / Done','success');location.reload();} else XVToast('操作失败 / Failed','error');
-}
-fetch('/api/admin/logs').then(r=>r.json()).then(j=>{
-  if(j.ok) document.getElementById('logs').textContent=j.data.length?j.data.map(x=>x.created_at+' ['+x.kind+'] '+x.detail).join('\n'):'暂无日志记录 / No logs yet.';
-});
+var C=window.XVCloud, AUTO=5*1000, timer=null, curKind='all';
+var KIND_COLORS={pageview:'#5b8db8',click:'#d4a017',dwell:'#8b5cf6',scroll:'#2e8b7a',register:'#e5343d',login:'#b8272d',game:'#3fbf7f',ai:'#c2185b',submit:'#b08d3f',publish:'#b08d3f',install:'#5b8db8',error:'#e5343d',scare:'#8b5cf6',content:'#b08d3f'};
+var KIND_NAMES={pageview:'浏览',click:'点击',dwell:'停留',scroll:'滚动',register:'注册',login:'登录',game:'游戏',ai:'AI',submit:'投稿',publish:'发布',install:'安装',error:'错误',scare:'惊吓',content:'创作'};
+function esc(s){return window.XVEscape?XVEscape(s):String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function col(k){return KIND_COLORS[k]||'#8c8780';}
+function tstr(t){try{var d=new Date(t);return d.toLocaleTimeString('zh-CN',{hour12:false}).slice(0,8);}catch(e){return '';}}
 
-const PALETTE=['#b8272d','#e5343d','#8b5cf6','#2e8b7a','#d4a017','#5b8db8','#c2185b'];
-fetch('/api/analytics/overview').then(r=>r.json()).then(j=>{ if(!j.ok)return; drawDonut(j.distribution); drawBars(j.universes); drawLine(j.trend7d); });
-
-function drawDonut(dist){
-  var c=document.getElementById('donut'),x=c.getContext('2d');
-  var vals=Object.values(dist),labels=Object.keys(dist),sum=vals.reduce((a,b)=>a+b,0)||1;
-  var cx=130,cy=110,r=80,ir=48,a=-Math.PI/2;
-  x.clearRect(0,0,260,220);
-  vals.forEach((v,i)=>{
-    var sweep=v/sum*Math.PI*2;
-    x.beginPath();x.arc(cx,cy,r,a,a+sweep);x.arc(cx,cy,ir,a+sweep,a,true);x.closePath();
-    x.fillStyle=PALETTE[i%PALETTE.length];x.fill();a+=sweep;
-  });
-  x.fillStyle='#e8e4db';x.font='bold 26px serif';x.textAlign='center';x.fillText(sum,cx,cy+6);
-  x.fillStyle='#888';x.font='10px monospace';x.fillText('TOTAL',cx,cy+24);
-  document.getElementById('donutLegend').innerHTML=labels.map((l,i)=>'<span><i style="background:'+PALETTE[i%PALETTE.length]+'"></i>'+l+' '+vals[i]+'</span>').join('');
+function loadOverview(){
+  if(!C||!C.available()){document.getElementById('adUpdated').textContent='云端不可用';return;}
+  C.rpc('xv_admin_overview',{}).then(function(j){
+    j=Array.isArray(j)?j[0]:j;if(!j)return;
+    setN('kVisitors',j.total_visitors);setN('kOnline',j.online_now);setN('kEvents',j.events_today);setN('kUsers',j.users);setN('kSubs',j.submissions);
+    renderUsers(j.recent_users||[]);drawDonut(j.kinds||{});drawLine(j.trend||[]);
+    document.getElementById('adUpdated').textContent='更新于 '+new Date().toLocaleTimeString('zh-CN',{hour12:false});
+  }).catch(function(){document.getElementById('adUpdated').textContent='同步失败，重试中…';});
 }
-function drawBars(uni){
-  var c=document.getElementById('bars'),x=c.getContext('2d');
-  var labels=Object.keys(uni),vals=Object.values(uni),max=Math.max(...vals,1);
-  x.clearRect(0,0,360,220);var base=185,bw=Math.min(40,300/labels.length-8),gap=320/labels.length;
-  labels.forEach((l,i)=>{
-    var h=vals[i]/max*130,bx=20+i*gap+ (gap-bw)/2;
-    var g=x.createLinearGradient(0,base-h,0,base);g.addColorStop(0,'#e5343d');g.addColorStop(1,'#5a1015');
-    x.fillStyle=g;x.fillRect(bx,base-h,bw,h);
-    x.fillStyle='#e8e4db';x.font='11px monospace';x.textAlign='center';x.fillText(vals[i],bx+bw/2,base-h-5);
-    x.fillStyle='#888';x.font='9px monospace';x.fillText(l.slice(0,6),bx+bw/2,base+16);
-  });
-  x.strokeStyle='#333';x.beginPath();x.moveTo(10,base);x.lineTo(350,base);x.stroke();
+function setN(id,v){
+  var el=document.getElementById(id);if(!el)return;
+  var target=parseInt(v)||0,cur=parseInt(el.textContent)||0;
+  if(cur===target)return;
+  if(reduceMotion||cur===0){el.textContent=target;return;}
+  var start=performance.now(),dur=700;
+  (function step(t){var p=Math.min(1,(t-start)/dur),e=1-Math.pow(1-p,3);el.textContent=Math.round(cur+(target-cur)*e);if(p<1)requestAnimationFrame(step);})(start);
+}
+var reduceMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loadFeed(){
+  if(!C||!C.available())return;
+  var q='select=*&order=created_at.desc&limit=120'+(curKind!=='all'?'&kind=eq.'+curKind:'');
+  C.get('events',q).then(function(rows){
+    var box=document.getElementById('adFeed');
+    if(!rows||!rows.length){box.innerHTML='<div class="ad-empty">暂无事件记录 / No events yet</div>';return;}
+    box.innerHTML=rows.map(function(e){
+      var color=col(e.kind),name=KIND_NAMES[e.kind]||e.kind;
+      var who=e.handle||e.display||e.vid.slice(-8);
+      var label=e.label||e.path||'';
+      return '<div class="ad-ev"><span class="ad-ev-time">'+tstr(e.created_at)+'</span>'+
+        '<span class="ad-ev-kind" style="color:'+color+'">'+esc(name)+'</span>'+
+        '<span class="ad-ev-label" title="'+esc(label)+'">'+esc(label)+(e.detail?' <small style="color:var(--ink-dim)">'+esc(String(e.detail).slice(0,60))+'</small>':'')+'</span>'+
+        '<span class="ad-ev-who">'+esc(who)+'</span></div>';
+    }).join('');
+  }).catch(function(){});
+}
+function loadVisitors(){
+  C.get('visitors','select=*&order=last_seen.desc&limit=100').then(function(rows){
+    var tb=document.getElementById('adVisitors');
+    if(!rows||!rows.length){tb.innerHTML='<tr><td colspan="6">暂无访客</td></tr>';return;}
+    tb.innerHTML=rows.map(function(v){
+      var bot=v.is_bot?'🤖':(v.handle?'✒':'👤');
+      return '<tr><td title="'+esc(v.vid)+'">'+esc(String(v.vid).slice(-12))+'</td>'+
+        '<td style="color:var(--bone)">'+bot+' '+esc(v.display||v.handle||'匿名访客')+'</td>'+
+        '<td>'+v.views+'</td><td>'+esc(v.screen||'-')+'</td>'+
+        '<td title="'+esc(v.ua||'')+'">'+esc((v.ua||'-').slice(0,32))+'</td>'+
+        '<td>'+tstr(v.last_seen)+'</td></tr>';
+    }).join('');
+  }).catch(function(){});
+}
+function renderUsers(us){
+  var tb=document.getElementById('adUsers');
+  if(!us||!us.length){tb.innerHTML='<tr><td colspan="3">暂无注册用户</td></tr>';return;}
+  tb.innerHTML=us.map(function(u){
+    var t=u.created?new Date(u.created).toLocaleString('zh-CN',{hour12:false}):'-';
+    return '<tr><td style="color:var(--bone)">@'+esc(u.handle||'?')+'</td><td>'+esc(u.display||'-')+'</td><td>'+esc(t)+'</td></tr>';
+  }).join('');
+}
+var PAL=['#b8272d','#e5343d','#8b5cf6','#2e8b7a','#d4a017','#5b8db8','#c2185b','#8c8780'];
+function drawDonut(kinds){
+  var c=document.getElementById('chDonut');if(!c)return;var x=c.getContext('2d');
+  var keys=Object.keys(kinds),vals=keys.map(function(k){return kinds[k];}),sum=vals.reduce(function(a,b){return a+b;},0)||1;
+  x.clearRect(0,0,300,240);var cx=150,cy=112,r=84,ir=48,a=-Math.PI/2;
+  keys.forEach(function(k,i){var sw=vals[i]/sum*Math.PI*2;x.beginPath();x.arc(cx,cy,r,a,a+sw);x.arc(cx,cy,ir,a+sw,a,true);x.closePath();x.fillStyle=PAL[i%PAL.length];x.fill();a+=sw;});
+  x.fillStyle='#e8e4db';x.font='bold 24px serif';x.textAlign='center';x.fillText(sum,cx,cy+6);
+  document.getElementById('chLegend').innerHTML=keys.map(function(k,i){return '<span><i style="background:'+PAL[i%PAL.length]+'"></i>'+(KIND_NAMES[k]||k)+' '+vals[i]+'</span>';}).join('');
 }
 function drawLine(trend){
-  var c=document.getElementById('line'),x=c.getContext('2d');
-  var max=Math.max(...trend,1),pts=trend.map((v,i)=>({x:30+i*50,y:180-v/max*130}));
-  x.clearRect(0,0,360,220);
-  x.strokeStyle='#2a2a2a';x.lineWidth=1;
-  for(var i=0;i<4;i++){var y=50+i*43;x.beginPath();x.moveTo(20,y);x.lineTo(340,y);x.stroke();}
-  var g=x.createLinearGradient(0,40,0,180);g.addColorStop(0,'rgba(229,52,61,.5)');g.addColorStop(1,'rgba(229,52,61,0)');
-  x.beginPath();x.moveTo(pts[0].x,180);pts.forEach(p=>x.lineTo(p.x,p.y));x.lineTo(pts[6].x,180);x.closePath();x.fillStyle=g;x.fill();
-  x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));x.strokeStyle='#e5343d';x.lineWidth=2;x.stroke();
-  pts.forEach((p,i)=>{x.beginPath();x.arc(p.x,p.y,3,0,7);x.fillStyle='#e5343d';x.fill();x.fillStyle='#888';x.font='9px monospace';x.textAlign='center';x.fillText('D-'+(6-i),p.x,200);});
+  var c=document.getElementById('chLine');if(!c)return;var x=c.getContext('2d');
+  if(!trend||!trend.length)trend=[0];var max=Math.max.apply(null,trend.concat([1]));
+  x.clearRect(0,0,420,240);var pts=trend.map(function(v,i){return {x:34+i*(360/Math.max(1,trend.length-1)),y:190-v/max*140};});
+  x.strokeStyle='#2a2a2a';for(var i=0;i<4;i++){var y=50+i*46;x.beginPath();x.moveTo(24,y);x.lineTo(400,y);x.stroke();}
+  var g=x.createLinearGradient(0,50,0,190);g.addColorStop(0,'rgba(229,52,61,.5)');g.addColorStop(1,'rgba(229,52,61,0)');
+  x.beginPath();x.moveTo(pts[0].x,190);pts.forEach(function(p){x.lineTo(p.x,p.y);});x.lineTo(pts[pts.length-1].x,190);x.closePath();x.fillStyle=g;x.fill();
+  x.beginPath();pts.forEach(function(p,i){i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y);});x.strokeStyle='#e5343d';x.lineWidth=2;x.stroke();
+  pts.forEach(function(p,i){x.beginPath();x.arc(p.x,p.y,3,0,7);x.fillStyle='#e5343d';x.fill();});
 }
+function loadAds(){
+  C.get('ads','select=*&order=weight.desc&limit=50').then(function(rows){
+    var box=document.getElementById('adAds');
+    if(!rows||!rows.length){box.innerHTML='<div class="ad-empty">暂无广告位</div>';return;}
+    box.innerHTML=rows.map(function(a){
+      return '<div class="ad-aditem"><span class="ad-adtitle" style="border-left:3px solid '+esc(a.accent||'#b8272d')+';padding-left:10px">'+esc(a.title)+'</span>'+
+        '<span class="ad-admeta">'+esc(a.slot)+' → '+esc(a.href||'#')+'</span>'+
+        '<button class="btn btn-ghost" style="padding:5px 10px" onclick="adToggle('+a.id+','+(!a.active)+')">'+(a.active?'停用':'启用')+'</button>'+
+        '<button class="btn btn-ghost" style="padding:5px 10px" onclick="adDel('+a.id+')">删除</button></div>';
+    }).join('');
+  }).catch(function(){});
+}
+function adAdd(){
+  var row={slot:document.getElementById('adSlot').value.trim()||'banner',title:document.getElementById('adTitle').value.trim(),subtitle:document.getElementById('adSub').value.trim(),cta:document.getElementById('adCta').value.trim(),href:document.getElementById('adHref').value.trim(),accent:document.getElementById('adAccent').value.trim()||'#b8272d',active:true,weight:0};
+  if(!row.title){XVToast('请填写标题','info');return;}
+  C.insert('ads',row).then(function(){XVToast('已新增广告位','success');document.getElementById('adTitle').value='';document.getElementById('adSub').value='';loadAds();}).catch(function(e){XVToast('失败：'+e.message,'error');});
+}
+function adToggle(id,active){C.update('ads','id=eq.'+id,{active:active}).then(function(){loadAds();});}
+function adDel(id){if(!confirm('确认删除该广告位？'))return;C.remove('ads','id=eq.'+id).then(function(){loadAds();});}
+
+function loadAll(){loadOverview();loadFeed();loadVisitors();loadAds();}
+// 标签切换
+document.getElementById('adTabs').addEventListener('click',function(e){
+  var b=e.target.closest('.ad-tab');if(!b)return;
+  document.querySelectorAll('.ad-tab').forEach(function(x){x.classList.remove('active');});b.classList.add('active');
+  document.querySelectorAll('.ad-panel').forEach(function(p){p.style.display=p.getAttribute('data-p')===b.getAttribute('data-t')?'block':'none';});
+  if(b.getAttribute('data-t')==='charts')loadOverview();
+});
+// 事件筛选
+document.addEventListener('DOMContentLoaded',function(){
+  var keys=['all','pageview','click','register','login','game','ai','publish','install','error'];
+  document.getElementById('adFilters').innerHTML=keys.map(function(k){return '<span class="ad-fchip'+(k==='all'?' active':'')+'" data-k="'+k+'">'+(k==='all'?'全部':(KIND_NAMES[k]||k))+'</span>';}).join('');
+  document.getElementById('adFilters').addEventListener('click',function(e){
+    var c=e.target.closest('.ad-fchip');if(!c)return;curKind=c.getAttribute('data-k');
+    this.querySelectorAll('.ad-fchip').forEach(function(x){x.classList.remove('active');});c.classList.add('active');loadFeed();
+  });
+  loadAll();
+  timer=setInterval(function(){if(document.getElementById('adAuto').checked)loadAll();},AUTO);
+});
 </script>
 {% endblock %}

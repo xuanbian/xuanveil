@@ -626,3 +626,16 @@ main:focus{outline:none}
 a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--blood-bright);outline-offset:2px}
 /* 屏幕阅读器专用文本 */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* ---------------- 全局广告/公告位 ---------------- */
+#xvAdSlot{position:relative;z-index:900;background:var(--panel2);border-bottom:1px solid var(--line)}
+.xv-ad-inner{max-width:1400px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:9px clamp(16px,4vw,48px);border-bottom:2px solid var(--blood)}
+.xv-ad-tag{font-family:var(--mono);font-size:9px;color:#fff;padding:3px 8px;letter-spacing:.1em;flex-shrink:0}
+.xv-ad-txt{display:flex;flex-direction:column;line-height:1.4;min-width:0;flex:1}
+.xv-ad-txt b{font-family:var(--serif);font-size:13px;color:var(--bone)}
+.xv-ad-txt span{font-size:11px;color:var(--ink-dim)}
+.xv-ad-cta{font-family:var(--mono);font-size:11px;border:1px solid;padding:5px 12px;white-space:nowrap;flex-shrink:0;transition:background .2s}
+.xv-ad-cta:hover{background:rgba(229,52,61,.1)}
+.xv-ad-x{background:none;border:0;color:var(--ink-dim);font-size:20px;cursor:pointer;padding:0 4px;flex-shrink:0;line-height:1}
+.xv-ad-x:hover{color:var(--bone)}
+@media(max-width:640px){.xv-ad-txt span{display:none}.xv-ad-inner{gap:9px}}

@@ -883,6 +883,31 @@ async def identify_page(request: Request):
     ))
 
 
+@app.get("/install", response_class=HTMLResponse)
+async def install_page(request: Request):
+    """安装中心：PWA 一键安装 + 分平台图文引导 + 扫码 + 复制链接。"""
+    return templates.TemplateResponse("install.html", ctx(
+        request, title_cn="安装玄帷 APP", title_en="INSTALL",
+    ))
+
+
+@app.get("/admin", response_class=HTMLResponse)
+async def admin_page(request: Request):
+    """实时观测中心：看见一切访客/用户操作（前端直读 Supabase 云端）。"""
+    return templates.TemplateResponse("admin.html", ctx(
+        request, title_cn="观测中心", title_en="CONTROL ROOM",
+        pending=[],
+    ))
+
+
+@app.get("/control", response_class=HTMLResponse)
+async def control_page(request: Request):
+    """观测中心别名。"""
+    return templates.TemplateResponse("admin.html", ctx(
+        request, title_cn="观测中心", title_en="CONTROL ROOM", pending=[],
+    ))
+
+
 @app.get("/community", response_class=HTMLResponse)
 async def community(request: Request):
     subs = D.list_submissions(limit=100)

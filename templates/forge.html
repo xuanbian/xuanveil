@@ -194,16 +194,36 @@ async function publishResult(){
   if(!currentData){XVToast('请先锻造档案','info');return;}
   var btn=document.getElementById('publishBtn'), msg=document.getElementById('publishMsg');
   btn.disabled=true; var old=btn.textContent; btn.textContent='发布中...'; msg.style.display='none';
+  var d=currentData;
+  var u=window.XVCloud&&XVCloud.available()?XVCloud:null;
+  var me=null; try{me=JSON.parse(localStorage.getItem('xuanveil:user')||'null');}catch(e){}
+  var row={
+    title_cn:(d.name_cn||d.name||'未命名档案'), title_en:(d.name_en||''),
+    category:'anomaly', universe:(d.universe||'xuanshu'),
+    author:(me&&(me.handle||me.display))||'AI锻造',
+    body_cn:[d.summary,d.desc,d.procedure,d.incident].filter(Boolean).join('\n\n') || d.raw || '',
+    tags:'AI锻造', status:'public', source:'ai-forge', upvotes:0, views:0, official:false
+  };
+  // 去掉可能重复的 title_en 键
+  if(d.name_en && d.name_cn!==d.name_en) row.title_en=d.name_en;
   try{
-    var res=await fetch('/api/ai/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},currentData))});
-    var j=await res.json();
-    if(!j.ok) throw new Error(j.error||'发布失败');
+    var id='';
+    if(u){ var r=await u.insert('submissions',row); id=(Array.isArray(r)?r[0]:r||{}).id||''; }
+    else {
+      // 云端不可用：保留到本机待发布队列，绝不静默失败
+      var q=JSON.parse(localStorage.getItem('xv_forge_pending')||'[]');q.push(row);
+      localStorage.setItem('xv_forge_pending',JSON.stringify(q));
+    }
     msg.style.display='block'; msg.style.color='var(--gold)';
-    msg.textContent='✓ 已发布到社群审核队列（档案 #'+j.data.id+'），等待编纂部审核。';
+    msg.textContent= id ? ('✓ 已发布到社群（档案 #'+id+'），所有人可见。') : '✓ 已存入本机待发布队列，联网后自动同步。';
+    try{XVTrack&&XVTrack.content('publish',row.title_cn);}catch(e){}
     if(window.XVToast) XVToast('发布成功 / Published','success');
   }catch(e){
-    msg.style.display='block'; msg.style.color='#e5343d';
-    msg.textContent='发布失败：'+e.message;
+    // 网络异常也保底存本机，不让用户白干
+    try{var q2=JSON.parse(localStorage.getItem('xv_forge_pending')||'[]');q2.push(row);localStorage.setItem('xv_forge_pending',JSON.stringify(q2));}catch(_){}
+    msg.style.display='block'; msg.style.color='var(--gold)';
+    msg.textContent='网络波动，已存入本机待发布队列，不会丢失。';
+    if(window.XVToast) XVToast('已保存到本机，稍后同步','info');
   }finally{btn.disabled=false; btn.textContent=old;}
 }
 function copyResult(){

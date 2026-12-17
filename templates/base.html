@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>{% block title %}{{ site.name_cn }} · {{ site.tagline_cn }}{% endblock %} | THE XUAN VEIL</title>
+<!-- 最早捕获安装事件：beforeinstallprompt 在页面加载极早期触发，必须在 head 内联监听，否则错过导致"安装无反应" -->
+<script>
+window.__xvInstallPrompt=null;window.__xvInstallOK=false;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__xvInstallPrompt=e;});
+window.addEventListener('appinstalled',function(){window.__xvInstallOK=true;try{window.XVTrack&&XVTrack.install('pwa');}catch(err){};});
+</script>
 <meta name="description" content="{% block desc %}玄帷 THE XUAN VEIL —— 原创多宇宙异常档案开放平台。任何人都可以自由发布与分享自己的作品。记录，是唯一的收容。{% endblock %}">
 <meta name="keywords" content="玄帷,异常档案,SCP,怪谈,恐怖,多宇宙,开放平台,玄编,原创,都市传说,克苏鲁,志怪">
 <meta name="author" content="{{ site.author }}">
@@ -84,6 +90,9 @@
   </nav>
 </header>
 
+<!-- 全局广告/公告位（云端可配置，可关闭） -->
+<div id="xvAdSlot" style="display:none"></div>
+
 <!-- 二级工具栏 -->
 <div class="subbar">
   <div class="wrap subbar-inner">
@@ -102,11 +111,13 @@
       <a href="/changelog">◷ 更新日志</a>
       <a href="/leaderboard">▲ 排行榜</a>
       <a href="/badges">✦ 徽章</a>
+      <a href="/install">⬇ 安装APP</a>
+      <a href="/control">📡 观测台</a>
       <a href="/api">API</a>
     </div>
     <div class="subbar-user">
       <!-- 企业级工具：安装 / 主题 / 语言 -->
-      <button id="installBtn" class="util-btn" onclick="XVInstall()" title="安装为应用">⬇ 安装</button>
+      <button id="installBtn" class="util-btn" onclick="window.location.href='/install'" title="安装为应用">⬇ 安装</button>
       <div style="position:relative">
         <button class="util-btn" onclick="XVTogglePanel('themePanel')" title="主题 / Theme">◐ <span data-i18n="主题">主题</span></button>
         <div id="themePanel" class="theme-panel">
@@ -230,6 +241,12 @@
 <script src="/static/js/onboarding.js"></script>
 <!-- 程序化视觉引擎：异步加载，不阻塞关键交互脚本；为任意 [data-xv-scene]/[data-xv-portrait] 元素生成动态插画 -->
 <script async src="/static/js/xv_visual.js" onload="window.XVVisual&&window.XVVisual.auto()"></script>
+<!-- 全站行为观测：埋点记录一切操作（依赖 xv_cloud，置于其后） -->
+<script src="/static/js/xv_track.js"></script>
+<!-- 广告/公告位：读取云端推广位 -->
+<script defer src="/static/js/xv_ads.js"></script>
+<!-- T0 视觉与交互引擎：转场/显现/视差/磁吸/光标/突脸等，延后加载不阻塞 -->
+<script defer src="/static/js/xv_fx.js"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>
