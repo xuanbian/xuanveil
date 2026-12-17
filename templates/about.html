@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}关于 · ABOUT{% endblock %}
+{% block desc %}关于玄帷 THE XUAN VEIL —— 一个开放的多宇宙异常档案创作平台。网站开发：玄编。{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap" style="max-width:920px">
+    <div class="eyebrow">[ ABOUT / 关于本站 ]</div>
+    <h1 class="section-title">关于<em>玄帷</em></h1>
+    <div class="divider"></div>
+
+    <p style="color:var(--ink);font-size:16px;line-height:2.1;margin-bottom:24px">
+      <b style="color:var(--bone)">玄帷 THE XUAN VEIL</b> 是一个原创的、中西结合的、多宇宙异常档案**开放创作平台**。
+      半官网、半游戏：任何人都可以自由发布与分享自己的异常档案、人物、地点、事件与剧情，
+      优秀作品由编纂部审核后升格为官方档案，署名永久保留。
+    </p>
+
+    <div class="grid-auto" style="margin:28px 0">
+      <div class="stat"><div class="stat-num">{{ total_archives }}</div><div class="stat-label">核心档案 / FILES</div></div>
+      <div class="stat"><div class="stat-num">{{ universes|length }}</div><div class="stat-label">宇宙分区 / REALMS</div></div>
+      <div class="stat"><div class="stat-num">{{ stats.users }}</div><div class="stat-label">编纂者 / EDITORS</div></div>
+      <div class="stat"><div class="stat-num">{{ stats.submissions }}</div><div class="stat-label">社群投稿 / SUBMISSIONS</div></div>
+    </div>
+
+    <div class="eyebrow" style="margin-top:32px">◆ 我们的信条 / OUR CREED</div>
+    <blockquote style="border-left:3px solid var(--blood);padding:16px 22px;margin:14px 0 28px;color:var(--bone);font-family:var(--serif);font-size:20px;background:var(--panel)">
+      「记录，是唯一的收容。」<br>
+      <span style="font-family:var(--mono);font-size:12px;color:var(--ink-dim)">TO RECORD IS THE ONLY CONTAINMENT.</span>
+    </blockquote>
+
+    <div class="grid-auto">
+      <div class="card-panel">
+        <div class="eyebrow">◆ 开放 / OPEN</div>
+        <p style="color:var(--ink);line-height:1.9;font-size:14px">
+          开放 REST API、RSS/Atom/JSON Feed、数据导出与 Webhook。让档案自由流动，让创作不被围墙束缚。
+        </p>
+      </div>
+      <div class="card-panel">
+        <div class="eyebrow">◆ AI 辅助 / AI POWERED</div>
+        <p style="color:var(--ink);line-height:1.9;font-size:14px">
+          接入智谱 GLM，提供 AI 档案锻造炉、编纂官问答与续写润色。密钥仅存服务端，绝不出服务器。
+        </p>
+      </div>
+      <div class="card-panel">
+        <div class="eyebrow">◆ 参与 / PARTICIPATE</div>
+        <p style="color:var(--ink);line-height:1.9;font-size:14px">
+          提交作品、参与投票、编纂图谱、赢得徽章。每一位编纂者都在为帷幕添砖加瓦。
+        </p>
+      </div>
+      <div class="card-panel">
+        <div class="eyebrow">◆ 开发者 / DEVELOPER</div>
+        <p style="color:var(--ink);line-height:1.9;font-size:14px">
+          网站设计与开发：<b style="color:var(--bone)">玄编</b>。<br>
+          <a href="/credits" style="color:var(--blood-bright)">查看完整致谢名单 →</a>
+        </p>
+      </div>
+    </div>
+
+    <div style="margin-top:28px;text-align:center;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <a href="/submit" class="btn btn-filled">提交你的档案 →</a>
+      <a href="/credits" class="btn">致谢名单 / CREDITS</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

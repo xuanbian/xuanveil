@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}致谢名单 · CREDITS{% endblock %}
+{% block desc %}玄帷 THE XUAN VEIL 致谢名单与开发者信息。网站开发：玄编。{% endblock %}
+{% block ogimage %}<meta property="og:image" content="/api/og/preview.png?sharecode=x&title={{ site.name_cn }}">{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap" style="max-width:920px">
+    <div class="eyebrow">[ CREDITS / 致谢与署名 ]</div>
+    <h1 class="section-title">致谢<em>名单</em></h1>
+    <p class="section-sub">帷幕由无数双手共同织就。在此铭刻每一位建造者、工具与灵感的贡献。</p>
+    <div class="divider"></div>
+
+    <!-- 开发者署名（置顶突出） -->
+    <div class="card-panel" style="border-left:3px solid var(--blood);margin-bottom:32px">
+      <div class="eyebrow" style="color:var(--blood)">◆ 网站开发 / WEB DEVELOPMENT</div>
+      <div style="font-family:var(--serif);font-size:38px;color:var(--bone);margin:10px 0 4px">玄编</div>
+      <div style="font-family:var(--mono);font-size:12px;color:var(--ink-dim);line-height:1.9">
+        本站前后端设计、开发与内容世界观架构。<br>
+        DESIGN & DEVELOPMENT OF THIS SITE · WORLDVIEW ARCHITECTURE.
+      </div>
+      <div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:12px">
+        <a href="mailto:{{ site.email }}" style="color:var(--blood-bright)">✉ {{ site.email }}</a>
+        <span style="color:var(--ink-dim)">☎ {{ site.phone }}</span>
+      </div>
+    </div>
+
+    <div class="grid-auto">
+      <div class="card-panel">
+        <div class="eyebrow">◆ 内容创作 / CONTENT</div>
+        <p style="color:var(--ink);line-height:2;font-size:14px">
+          <b style="color:var(--bone)">玄编</b> — 世界观圣经、{{ stats.submissions }}+ 档案条目、人物/地点/器物/组织设定，中西结合原创。<br>
+          <b style="color:var(--bone)">社群编纂者</b> — 所有投稿与社群档案的作者，署名随作品永久保留。
+        </p>
+      </div>
+      <div class="card-panel">
+        <div class="eyebrow">◆ 技术栈 / TECHNOLOGY</div>
+        <p style="color:var(--ink);line-height:2;font-size:14px">
+          后端 FastAPI · SQLite / Supabase PostgreSQL<br>
+          前端 Jinja2 · 原生 CSS/JS · Canvas · Web Audio · PWA<br>
+          音频 numpy + ffmpeg 程序化合成（3 首 BGM + 10 音效，均由本站原创生成）<br>
+          游戏《收容失效 · 夜班》原生 JS 分支叙事引擎（6 结局）<br>
+          部署 Cloudflare Pages / Render / Fly.io · Supabase PostgREST<br>
+          AI 智谱 GLM（glm-4-flash-250414 流式 + 离线编纂引擎兜底）
+        </p>
+      </div>
+      <div class="card-panel">
+        <div class="eyebrow">◆ 开源致谢 / OPEN SOURCE</div>
+        <p style="color:var(--ink);line-height:2;font-size:14px">
+          FastAPI · Starlette · Uvicorn · Jinja2 · Python Markdown<br>
+          Pillow（动态 OG 图） · Noto CJK Fonts（中文字体）<br>
+          WebP / FFmpeg · Cloudflare Workers · PostgREST<br>
+          感谢所有开源社区的无私贡献。
+        </p>
+      </div>
+      <div class="card-panel">
+        <div class="eyebrow">◆ 灵感来源 / INSPIRATION</div>
+        <p style="color:var(--ink);line-height:2;font-size:14px">
+          SCP 基金会系列 · 克苏鲁神话 · 中国志怪（山海经/搜神记）<br>
+          都市传说 · 日式怪谈 · 克苏鲁式宇宙恐怖 · 档案式叙事<br>
+          所有内容均为原创再创作，致敬而不复制。
+        </p>
+      </div>
+    </div>
+
+    <div class="card-panel" style="margin-top:24px;text-align:center">
+      <div class="eyebrow">◆ 特殊鸣谢 / SPECIAL THANKS</div>
+      <p style="color:var(--ink);line-height:2;font-size:14px;margin-top:12px">
+        感谢每一位记录者——是你们让帷幕得以被记录。<br>
+        <span style="color:var(--blood-bright);font-family:var(--serif)">「记录，是唯一的收容。」</span>
+      </div>
+    </div>
+
+    <div style="margin-top:28px;text-align:center">
+      <a href="/about" class="btn">关于本站 / ABOUT →</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

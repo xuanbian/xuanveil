@@ -1,0 +1,25 @@
+# 玄帷 · GitHub Actions 自动部署到 Cloudflare Pages
+# 在仓库 Settings → Secrets and variables → Actions 添加：
+#   CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID / CF_PAGES_PROJECT(可选) / API_ORIGIN(可选)
+name: Deploy to Cloudflare Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Export static site
+        run: python scripts/export_static.py --api "${{ secrets.API_ORIGIN || 'https://a09666eb2ff6dca9b.app.workbuddy.host' }}"
+      - name: Publish to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy cloudflare --project-name=${{ secrets.CF_PAGES_PROJECT || 'xuanveil' }} --commit-dirty=true

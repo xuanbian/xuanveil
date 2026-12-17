@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}帷幕编纂官 · THE ORACLE{% endblock %}
+{% block head %}
+<style>
+.oracle-wrap{max-width:860px;margin:0 auto}
+.oracle-hero{background:linear-gradient(135deg,rgba(107,74,138,.2),transparent),url('/static/images/hero_eye.webp') center/cover;min-height:240px;display:flex;align-items:center;justify-content:center;text-align:center;position:relative}
+.oracle-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent,var(--bg))}
+.oracle-hero h1{position:relative;z-index:2;font-family:var(--serif);font-size:clamp(30px,5vw,52px);font-weight:900;color:var(--bone)}
+.chat-box{border:1px solid var(--line);background:var(--panel);height:460px;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px}
+.msg{max-width:82%;padding:12px 16px;line-height:1.8;font-size:14px;white-space:pre-wrap}
+.msg.user{align-self:flex-end;background:rgba(184,39,45,.12);border:1px solid var(--blood);color:var(--bone);border-radius:12px 12px 2px 12px}
+.msg.ai{align-self:flex-start;background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--blood);color:var(--ink);border-radius:12px 12px 12px 2px}
+.msg .who{font-family:var(--mono);font-size:10px;letter-spacing:.15em;color:var(--blood);display:block;margin-bottom:5px}
+.msg.user .who{color:var(--ink-dim)}
+.chat-input{display:flex;gap:10px;margin-top:14px}
+.chat-input input{flex:1}
+.suggest{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.suggest button{font-family:var(--mono);font-size:11px;padding:6px 12px;background:transparent;border:1px solid var(--line);color:var(--ink-dim);cursor:pointer;transition:.2s}
+.suggest button:hover{border-color:var(--blood);color:var(--bone)}
+.typing{color:var(--blood);font-family:var(--mono);font-size:12px;letter-spacing:.1em}
+</style>
+{% endblock %}
+{% block content %}
+<section style="padding:0">
+  <div class="oracle-hero"><div><div class="eyebrow">[ POWERED BY 智谱 GLM · 服务端 ]</div><h1>帷幕<em style="color:var(--blood-bright)">编纂官</em></h1><p style="position:relative;z-index:2;color:var(--ink-dim);font-family:var(--mono);font-size:12px;letter-spacing:.18em">向玄帷发问，它知道那些不该知道的事</p></div></div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="oracle-wrap">
+      <div class="eyebrow">[ ORACLE / 问答 ]</div>
+      <div class="chat-box" id="chatBox">
+        <div class="msg ai"><span class="who">玄帷 · 编纂官</span>你来了。帷幕之后有无数问题，但你只被允许问出真正重要的那些。说吧。</div>
+      </div>
+      <div class="chat-input">
+        <input type="text" id="q" placeholder="向编纂官提问...（Enter 发送）" onkeydown="if(event.key==='Enter')send()">
+        <button class="btn btn-filled" id="sendBtn" onclick="send()">发问 →</button>
+      </div>
+      <div class="suggest">
+        <button onclick="askQ(this)">帷幕是什么？</button>
+        <button onclick="askQ(this)">A-108 现在在哪？</button>
+        <button onclick="askQ(this)">我该如何成为一名编纂者？</button>
+        <button onclick="askQ(this)">三界裂隙会打开吗？</button>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+var history=[],busy=false;
+function askQ(el){document.getElementById('q').value=el.textContent;send();}
+function esc(s){return window.XVEscape(s);}
+function addMsg(role,text){
+  var box=document.getElementById('chatBox');
+  var d=document.createElement('div');d.className='msg '+role;
+  d.innerHTML='<span class="who">'+(role==='user'?'你':'玄帷 · 编纂官')+'</span>'+esc(text);
+  box.appendChild(d);box.scrollTop=box.scrollHeight;return d;
+}
+async function send(){
+  if(busy)return;
+  var input=document.getElementById('q'),q=input.value.trim();
+  if(!q)return;
+  input.value='';addMsg('user',q);
+  var btn=document.getElementById('sendBtn');btn.disabled=true;busy=true;
+  var box=document.getElementById('chatBox');
+  var t=document.createElement('div');t.className='typing';t.textContent='编纂官正在凝视帷幕…';box.appendChild(t);box.scrollTop=box.scrollHeight;
+  var aiDiv=null, aiText='', first=true;
+  try{
+    await XVStream('/api/ai/oracle/stream',{question:q,history:history.slice(-6)},function(ev){
+      if(ev.t==='delta'){
+        if(first){first=false; if(t.parentNode)t.remove(); aiDiv=addMsg('ai','');}
+        aiText+=ev.v;
+        aiDiv.innerHTML='<span class="who">玄帷 · 编纂官</span>'+esc(aiText);
+        box.scrollTop=box.scrollHeight;
+      }else if(ev.t==='fallback'){
+        if(first){first=false; if(t.parentNode)t.remove(); aiDiv=addMsg('ai','');}
+      }
+    });
+    if(!aiText){aiDiv=addMsg('ai','（编纂官沉默了许久，没有回答。）');aiText='…';}
+    history.push({role:'user',content:q});history.push({role:'assistant',content:aiText});
+  }catch(e){
+    if(t.parentNode)t.remove();
+    addMsg('ai','（帷幕另一侧传来杂音：'+e.message+'）');
+  }finally{
+    var tt=document.querySelector('.typing');if(tt)tt.remove();
+    btn.disabled=false;busy=false;
+  }
+}
+document.getElementById('q').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+</script>
+{% endblock %}

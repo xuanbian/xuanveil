@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}通知 · NOTIFICATIONS{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap" style="max-width:720px">
+    <div class="eyebrow">[ NOTIFICATIONS / 通知 ]</div>
+    <h1 class="section-title">帷幕<em>传讯</em></h1>
+    <div class="divider"></div>
+    <div style="border:1px solid var(--line)">
+      {% for n in notes %}
+      <a href="{{ n.link or '#' }}" class="notif-item {{ 'unread' if not n.read else '' }}">
+        <div class="ni">✦</div>
+        <div style="flex:1"><div style="color:var(--bone);font-size:14px">{{ n.text }}</div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--ink-dim);margin-top:4px">{{ n.kind }} · {{ n.created_at[:16] }}</div></div>
+      </a>
+      {% else %}<div style="padding:30px;color:var(--ink-dim);text-align:center">暂无通知。</div>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

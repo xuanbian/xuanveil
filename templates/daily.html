@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}每日档案 · DAILY FILE{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ DAILY / 今日档案 ]</div>
+    <h1 class="section-title">今日的<em>渗漏</em></h1>
+    <p class="section-sub">每天，帷幕会随机显形一份档案。今天是第 {{ idx + 1 }} 份。明天再来，会是不同的一个。</p>
+    <div class="divider"></div>
+    {% set imgs = {'xuanshu':'realm_xuanshu.webp','erebus':'realm_erebus.webp','ashtower':'realm_ashtower.webp','mirrorabyss':'realm_mirror.webp','bureau':'realm_bureau.webp'} %}
+    <div class="detail-hero" style="height:220px;background-image:url('/static/images/{{ imgs.get(daily.universe,'hero_eye.webp') }}')"></div>
+    <div style="margin-top:-40px;position:relative;z-index:2">
+      <div class="card-panel">
+        <div class="u-code">{{ daily.id }} · {{ daily.category|upper }} · {{ daily.get('class','') }}</div>
+        <h2 style="font-family:var(--serif);font-size:34px;color:var(--bone);margin:10px 0">{{ daily.name_cn }}</h2>
+        <div style="font-family:var(--mono);color:var(--ink-dim);font-size:12px;margin-bottom:18px">{{ daily.name_en }}</div>
+        <p style="color:var(--ink);line-height:2">{{ daily.summary_cn or daily.desc_cn or daily.body_cn }}</p>
+        <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap">
+          {% if daily.category=='anomaly' %}<a href="/archive/{{ daily.id }}" class="btn btn-filled">阅读完整档案 →</a>{% endif %}
+          <a href="/explore" class="btn">再抽取一份 ⚄</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

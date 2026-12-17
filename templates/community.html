@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}社群档案 · COMMUNITY FILES{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ COMMUNITY / 社群档案 ]</div>
+    <h1 class="section-title">编纂者的<em>笔迹</em></h1>
+    <p class="section-sub">由社群提交、等待审核的档案。每一份都是帷幕的一块砖。为你喜欢的档案投上一票——升格由票数决定。</p>
+    <div class="divider"></div>
+
+    <div style="display:grid;gap:16px;max-width:900px">
+      {% for s in submissions %}
+      <div class="universe-card reveal" style="cursor:default;--uc:{% if s.official %}var(--gold){% else %}var(--blood){% endif %}">
+        <div class="u-code">#{{ s.id }} · {{ s.category|upper }} · {{ s.universe|upper }} · {{ s.created_at[:10] }}</div>
+        <div class="u-name" style="font-size:24px">
+          {{ s.title_cn }} {% if s.official %}<span style="color:var(--gold);font-size:13px">★ 官方认证</span>{% endif %}
+        </div>
+        <div class="u-name-en">by {{ s.author }}</div>
+        <div class="u-desc" style="white-space:pre-line;max-height:160px;overflow:hidden">{{ s.body_cn }}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px">
+          <span style="font-family:var(--mono);font-size:11px;color:var(--ink-dim)">▲ {{ s.upvotes }} 票 · {{ s.views }} 次观测 · 状态 {{ s.status }}</span>
+          <form method="post" action="/community/upvote/{{ s.id }}"><button type="submit" class="btn btn-ghost" style="padding:6px 14px">▲ 支持</button></form>
+        </div>
+      </div>
+      {% else %}
+      <div style="padding:50px;text-align:center;border:1px dashed var(--line)">
+        <p style="color:var(--ink-dim);font-size:18px">尚无社群档案。成为第一个编纂者。</p>
+        <a href="/submit" class="btn btn-filled" style="margin-top:18px">提交档案 →</a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,5 +1,95 @@
-# 玄帷 THE XUAN VEIL
+# 玄帷 · THE XUAN VEIL
 
-原创多宇宙异常档案开放平台
+> **开放异常档案库 / OPEN ANOMALY ARCHIVE**
+> 三界五层，帷幕相隔。记录，是唯一的收容。
+> 署名：**玄编** · +86 19899499550 · 3843077113@qq.com
 
-网站开发：玄编
+一个原创的、中西结合的、多宇宙 SCP 式**开放创作平台**。半官网、半游戏，任何人都可以自由发布与分享自己的异常档案、人物、地点、事件与剧情，优秀作品由玄编署名升格为官方档案。提供开放 REST API、智谱 GLM 驱动的 AI 创作，以及完整的用户 / 社交 / 游戏化 / 可视化 / 开放数据体系。
+
+---
+
+## 功能全景（全维度）
+
+| 维度 | 模块 | 路径 |
+|---|---|---|
+| **内容** | 异常档案库（34 条双语档案，筛选/搜索） | `/archive` |
+| | 实体图鉴（11 人物 + 8 地点 + 6 器物 + 组织 / 事件 / 文献） | `/entities` |
+| | 多宇宙三界五层（每层专属背景图） | `/universe` |
+| | 世界观圣经（五章 + 编年事件） | `/lore` |
+| **AI** | ✦ 档案锻造炉（GLM 流式生成 + 离线编纂引擎兜底 + 一键发布社群） | `/forge` |
+| | ◈ 帷幕编纂官（GLM 对话问答世界观） | `/oracle` |
+| **用户** | 注册 / 登录 / 会话 / 个人主页 | `/register` `/login` `/u/{handle}` |
+| | 等级 XP / 头衔 / 12 枚徽章 / 连续签到 | `/badges` |
+| | 编纂者声望排行榜 | `/leaderboard` |
+| **社交** | 评论 / 回复 / 点赞 / 收藏 / 关注 / 通知 | 详情页 + `/favorites` `/notifications` |
+| **发现** | 全站搜索 / 标签云 / 知识图谱 / 编年时间线 | `/search` `/tags` `/graph` `/timeline` |
+| | 每日档案 / 随机探索 | `/daily` `/explore` |
+| **治理** | 管理后台（审核 / 官方认证 / 日志 / 数据可视化看板） | `/admin` |
+| | 接入向导（Supabase / Cloudflare 密钥保存与连通性自检） | `/setup` |
+| **游戏** | 《收容失效 · 夜班》互动叙事：6 结局 / 5 章 / 理智·道具·时间系统 / 自动存档 | `/game` |
+| **声音** | 3 首程序化 BGM 无缝循环 + 10 种界面音效，页面自动配曲、可调音量 | 右下角 ♪ |
+| **引导** | 首次访问 7 步新手引导 + 常驻「?」重播 + 数字键/快捷键 | 左下角 ? |
+| **开放** | REST API / AI 端点 / RSS / Atom / JSON Feed / 数据导出 | `/api` `/feed.xml` `/atom.xml` `/feed.json` |
+| **PWA** | 可安装到主屏 / Service Worker 离线缓存 / 应用图标 / 安装引导 | `/manifest.webmanifest` `/sw.js` |
+| **主题** | 5 套主题（深渊墨/血月/档案白/幽玉/虚空紫）实时切换持久化 | 工具栏 ◐ |
+| **双语** | 全站中英 UI 一键切换 / 内容双语 | 工具栏 🌐 |
+| **企业级** | 安全响应头(CSP 等) / 限流 / GZip / FTS 全文搜索高亮 | 中间件层 |
+| **分享** | 动态 OG 图（每条档案独一无二）/ Markdown 安全渲染 | `/og/{id}.png` |
+| **SEO** | sitemap / robots / OG / 结构化数据 | `/sitemap.xml` |
+
+**内容规模**：65 个条目（34 档案 / 11 实体 / 8 地点 / 6 器物 / 4 事件 / 组织 / 6 章圣经），13 张原创恐怖视觉图（含动态 OG）、开场视频（WebM + MP4 双格式）、活体巨眼 Canvas 动态背景、3 首原创 BGM + 10 个音效、6 结局互动叙事游戏。**80+ 路由，企业级安全与性能优化全开。**
+
+## 技术栈
+- **后端**：FastAPI + SQLite（零配置、可迁移 PostgreSQL），69+ 路由
+- **AI**：智谱 GLM（glm-4-flash-250414，失败自动回退 glm-4-flash），SSE 流式输出 + 线程池不阻塞事件循环 + 离线编纂引擎兜底；密钥不出服务器（见 `app/_ai_config.py`）
+- **云端**：Supabase PostgREST 双写（`app/supabase.py`），站长在 `/setup` 填密钥即时生效；Cloudflare Pages 静态导出 + 一键部署（`scripts/deploy_cloudflare.sh`、`.github/workflows/deploy-cloudflare.yml`）
+- **认证**：HMAC 签名 Cookie 会话（见 `app/auth.py`）
+- **企业级中间件**（`app/middleware.py`）：CSP/X-Frame-Options 等安全头、IP 滑动窗口限流、GZip 压缩、响应时间追踪
+- **增强模块**（`app/enterprise.py`）：内存倒排全文搜索+高亮、PIL 动态 OG 图、Markdown 安全渲染、主题/i18n 数据、数据看板 API
+- **前端**：Jinja2 + 原生 CSS/JS（故障艺术、扫描线、WebP 视觉图、Canvas 力导向图谱 + 活体巨眼动态背景、Web Audio 环境音、PWA Service Worker、5 主题切换、中英切换、Toast 系统、滚动进度条）
+- **PWA**：完整 manifest（9 尺寸图标 + 快捷方式）+ Service Worker 离线缓存 + 安装引导
+- **部署**：Render / Fly.io / Vercel+Supabase 免费层（见 `docs/04`）
+
+## AI 能力（智谱 GLM）
+- `POST /api/ai/generate/stream` — **SSE 流式**生成完整异常档案（首字 0.3–2s，AI 拥堵自动切离线编纂引擎）
+- `POST /api/ai/oracle/stream` — 编纂官流式对话
+- `POST /api/ai/generate` / `oracle` / `polish` — 兼容的非流式接口
+- `POST /api/ai/publish` — 把锻造结果一键发布到社群审核队列（同一 IP 24 次/分钟限流）
+- 密钥仅存服务端 `app/_ai_config.py` 或环境变量 `ZHIPU_API_KEY`，前端无法读取。
+- ⚠️ 所用密钥已在对话中暴露，生产环境请轮换并通过环境变量配置。
+
+## 开放 API
+- 档案：`/api/v1/entries` `/api/v1/entries/{id}` `/api/v1/universes` `/api/v1/lore`
+- 发现：`/api/v1/search?q=` `/api/v1/random` `/api/v1/stats`
+- 投稿：`POST /api/v1/submissions`（需 X-API-Key）
+- 社交：`/api/comment` `/api/favorite` `/api/follow/{uid}` `/api/checkin`
+- 订阅：`/feed.xml`（RSS）`/atom.xml` `/feed.json` `/api/export?kind=`
+- 交互文档：`/api/v1/docs`
+
+## 本地运行
+```bash
+pip install -r requirements.txt
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+打开 http://localhost:8000
+
+## 文档
+- `docs/01-SEO优化指南.md` — 免费提升自然排名
+- `docs/02-免费收录与提交清单.md` — 免费推广渠道
+- `docs/03-宣传物料包.md` — 文案与标语
+- `docs/04-零预算部署文档.md` — 免费全栈上线
+- `docs/05-Cloudflare-Pages-部署.md` — 三种 Cloudflare 架构与步骤
+- `docs/06-Supabase-大规模投稿.md` — 云端投稿后端
+- `docs/07-密钥接入与一键部署.md` — **如何填 Supabase / Cloudflare 密钥 + 一键部署**
+- `docs/08-GitHub-配置说明.md` — **GitHub 一键推送脚本（用 PAT 而非密码）+ 安全提醒**
+- `scripts/github_setup.sh` — 给一个 Token 即自动建仓 / 提交 / 推送 / 写入 Secrets
+- `data/DEMO_API_KEY.txt` — 演示用只读 / 写入 API Key
+
+## 安全声明
+- 智谱 GLM 密钥已接入服务端，前端无法读取；因曾在对话中暴露，生产环境请轮换并通过环境变量 `ZHIPU_API_KEY` 配置。
+- 平台演示密钥仅存服务端哈希，读取公开数据无需密钥，写入需有效 Key。
+- 首位注册用户自动成为站长（owner），可访问 `/admin` 与 `/setup`；已有数据库可用 SQL 将你的账号置为 owner。
+- 投稿表单内置蜜罐字段，AI 接口独立限流（24 次/分钟/IP），请求体上限 2MB，SSE 响应跳过压缩缓冲。
+- Supabase / Cloudflare 密钥只保存于服务端 `data/integrations.json`（600 权限）或环境变量，接口仅返回打码值。
+
+*你写的不是故事，是帷幕本身。*

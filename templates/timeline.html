@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}编年时间线 · TIMELINE{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ CHRONICLE / 编年时间线 ]</div>
+    <h1 class="section-title">帷幕<em>编年</em></h1>
+    <p class="section-sub">从神话时代到此刻，异常如何一点点渗入现实。</p>
+    <div class="divider"></div>
+    <div class="timeline">
+      {% for it in items %}
+      <div class="tl-item reveal">
+        <div class="tl-date">{{ it.date }} · {{ it.status }}</div>
+        <div class="tl-title">{{ it.title }}</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-bottom:8px">{{ it.en }}</div>
+        <div style="color:var(--ink);line-height:1.8">{{ it.body }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <p style="color:var(--ink-dim);margin-top:20px">完整年表见 <a href="/lore" style="color:var(--blood)">世界观圣经 · 帷幕编年</a>。</p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}我的收藏 · FAVORITES{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ FAVORITES / 我的收藏 ]</div>
+    <h1 class="section-title">收藏的<em>帷幕</em></h1>
+    <div class="divider"></div>
+    <div class="grid-auto">
+      {% for e in entries %}
+      <a href="/archive/{{ e.id }}" class="card-panel">
+        <div class="u-code">{{ e.id }} · {{ e.category|upper }}</div>
+        <div style="font-family:var(--serif);font-size:20px;color:var(--bone);margin:8px 0">{{ e.name_cn }}</div>
+        <div style="color:var(--ink-dim);font-size:13px">{{ (e.summary_cn or '')[:70] }}</div>
+      </a>
+      {% else %}<p style="color:var(--ink-dim)">还没有收藏。在档案详情页点击收藏按钮。</p>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

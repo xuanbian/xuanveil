@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}异常档案库 · ANOMALY ARCHIVE{% endblock %}
+{% block content %}
+<section style="padding-bottom:0">
+  <div class="wrap">
+    <div class="eyebrow">[ ARCHIVE / 异常档案 ]</div>
+    <h1 class="section-title">{{ title_cn }} <em>/ {{ title_en }}</em></h1>
+    <p class="section-sub">已收容的异常条目。分级遵循玄帷收容体系。请勿直视、复述或命名。</p>
+
+    <div class="filterbar">
+      <a href="/archive" class="{% if not universe and not cls %}on{% endif %}">全部 / ALL</a>
+      {% for u in universes %}
+      <a href="/archive?universe={{ u.id }}" class="{% if universe==u.id %}on{% endif %}">{{ u.sigil }} {{ u.name_cn }}</a>
+      {% endfor %}
+      <form class="searchbox" method="get" action="/archive">
+        <input type="text" name="q" placeholder="搜索档案 / search..." value="{{ q or '' }}">
+        <button type="submit">⌕</button>
+      </form>
+    </div>
+
+    <div class="statbar" style="margin-bottom:40px">
+      <div class="stat"><div class="stat-num">{{ items|length }}</div><div class="stat-label">显示条目 / SHOWN</div></div>
+      <div class="stat"><div class="stat-num">{{ all_items|length }}</div><div class="stat-label">档案总数 / TOTAL</div></div>
+      <div class="stat"><div class="stat-num">5</div><div class="stat-label">收容分级 / CLASSES</div></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px">
+      {% for a in items %}
+      <a href="/archive/{{ a.id }}" class="universe-card reveal" style="--uc:var(--blood)">
+        <div class="u-code">{{ a.id }} · {{ a.name_en }}</div>
+        <span class="class-badge {% if a.class=='Safe' %}safe{% elif a.class=='Keter' %}keter{% endif %}">{{ a.class }}</span>
+        <div class="u-name" style="font-size:24px">{{ a.name_cn }}</div>
+        <div class="u-name-en">{{ a.name_en }}</div>
+        <div class="u-desc">{{ a.summary_cn }}</div>
+        <div style="margin-top:16px;font-family:var(--mono);font-size:11px;color:var(--blood)">阅读完整档案 / READ →</div>
+      </a>
+      {% else %}
+      <p style="color:var(--ink-dim);grid-column:1/-1">未找到匹配的档案 / No matching files.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

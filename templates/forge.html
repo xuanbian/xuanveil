@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}AI 档案锻造炉 · AI FILE FORGE{% endblock %}
+{% block head %}
+<style>
+.forge-hero{background:linear-gradient(135deg,rgba(184,39,45,.15),transparent),url('/static/images/hero_eye.webp') center/cover;min-height:280px;display:flex;align-items:center;justify-content:center;text-align:center;position:relative}
+.forge-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent,var(--bg))}
+.forge-hero h1{position:relative;z-index:2;font-family:var(--serif);font-size:clamp(34px,6vw,64px);font-weight:900;color:var(--bone);letter-spacing:.06em}
+.forge-hero p{position:relative;z-index:2;color:var(--ink-dim);font-family:var(--mono);font-size:12px;letter-spacing:.2em;margin-top:10px}
+.forge-form{display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px;max-width:900px;margin:0 auto 18px;align-items:end}
+.result-card{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--blood);padding:28px;margin-top:28px;display:none}
+.result-card .rc-id{font-family:var(--mono);color:var(--blood);letter-spacing:.2em;font-size:13px;margin-bottom:8px}
+.result-card .rc-name{font-family:var(--serif);font-size:28px;color:var(--bone);font-weight:700;margin-bottom:18px}
+.rc-block{margin-bottom:20px}
+.rc-block b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:.15em;color:var(--blood);margin-bottom:6px}
+.rc-block p{color:var(--ink);line-height:1.9;font-size:14px;white-space:pre-line}
+.loading{display:none;text-align:center;padding:40px;color:var(--blood);font-family:var(--mono);letter-spacing:.2em}
+.loading .spin{display:inline-block;width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--blood);border-radius:50%;animation:spin 1s linear infinite;vertical-align:middle;margin-right:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:680px){.forge-form{grid-template-columns:1fr}}
+.forge-live{display:none;margin-top:22px;background:#0a0a0c;border:1px solid var(--line);border-left:3px solid var(--blood-bright);padding:18px 20px;font-family:var(--mono);font-size:13px;line-height:1.9;color:var(--ink-dim);white-space:pre-wrap;max-height:340px;overflow:auto}
+.forge-live .cursor{display:inline-block;width:8px;height:15px;background:var(--blood-bright);vertical-align:-2px;animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.forge-status{display:none;margin-top:14px;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--blood-bright)}
+.forge-status b{color:var(--bone)}
+
+</style>
+{% endblock %}
+{% block content %}
+<section style="padding:0">
+  <div class="forge-hero">
+    <div>
+      <div class="eyebrow">[ POWERED BY 智谱 GLM · 服务端 ]</div>
+      <h1>AI 档案<em style="color:var(--blood-bright)">锻造炉</em></h1>
+      <p>输入一个念头，让帷幕为你显形一份全新的异常档案</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ GENERATE / 生成 ]</div>
+    <h2 class="section-title">写下主题的<em>种子</em></h2>
+    <p class="section-sub">由智谱 GLM 在服务端实时创作，密钥不出服务器。生成的档案由 AI 驱动，署名玄帷，可作为你创作的起点。</p>
+    <div class="divider"></div>
+
+    <form class="forge-form" id="forgeForm">
+      <div class="field">
+        <label>主题 / SEED <em>*</em></label>
+        <input type="text" id="topic" placeholder="例：会吃梦的收音机、第零号病人、倒着走的钟..." required>
+      </div>
+      <div class="field">
+        <label>宇宙 / REALM</label>
+        <select id="universe">
+          {% for u in universes %}<option value="{{ u.id }}">{{ u.name_cn }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>语言 / LANG</label>
+        <select id="language"><option value="cn">中文</option><option value="en">English</option></select>
+      </div>
+    </form>
+    <div style="max-width:900px"><button class="btn btn-filled" id="genBtn" onclick="generate()">⚡ 锻造档案 / FORGE →</button></div>
+
+    <div class="loading" id="loading"><span class="spin"></span> 帷幕正在显形，streaming…</div>
+    <div class="forge-status" id="forgeStatus"></div>
+    <div class="forge-live" id="forgeLive"></div>
+    <div class="result-card" id="result">
+      <div class="rc-id" id="rcId"></div>
+      <div class="rc-name" id="rcName"></div>
+      <div id="rcBody"></div>
+      <div style="margin-top:20px;display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-filled" id="publishBtn" onclick="publishResult()">⬆ 一键发布到社群 / PUBLISH</button>
+        <a href="/submit" class="btn">手动编辑后提交 →</a>
+        <button class="btn btn-ghost" onclick="copyResult()">复制全文</button>
+      </div>
+      <div id="publishMsg" style="margin-top:12px;font-family:var(--mono);font-size:12px;color:var(--blood-bright);display:none"></div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+var currentData=null;
+window.currentData=null;
+function esc(s){return window.XVEscape(s);}
+function setStatus(html){var el=document.getElementById('forgeStatus');el.style.display='block';el.innerHTML=html;}
+async function generate(){
+  var topic=document.getElementById('topic').value.trim();
+  if(!topic){XVToast('请输入主题 / Enter a seed','info');return;}
+  var btn=document.getElementById('genBtn'), ld=document.getElementById('loading'), rc=document.getElementById('result');
+  var live=document.getElementById('forgeLive');
+  document.getElementById('publishMsg').style.display='none';
+  btn.style.display='none'; ld.style.display='block'; rc.style.display='none'; live.style.display='none';
+  var t0=Date.now(), raw='', firstAt=null, timer=setInterval(function(){
+    setStatus('◇ 已用时 <b>'+((Date.now()-t0)/1000).toFixed(1)+'s</b> · '+(firstAt?('<b>首字 '+firstAt+'s</b>'):'连接智谱 GLM…'));
+  },100);
+  var payload={topic:topic,universe:document.getElementById('universe').value,language:document.getElementById('language').value};
+  try{
+    await XVStream('/api/ai/generate/stream',payload,function(ev){
+      if(ev.t==='delta'){
+        if(firstAt===null){firstAt=((Date.now()-t0)/1000).toFixed(1);ld.style.display='none';live.style.display='block';}
+        raw+=ev.v;
+        live.innerHTML=esc(raw)+'<span class="cursor"></span>';
+        live.scrollTop=live.scrollHeight;
+      }else if(ev.t==='fallback'){
+        XVToast(ev.reason||'已切换离线编纂引擎','info');
+        setStatus('◆ <b>离线编纂引擎</b> · '+esc(ev.reason||''));
+      }else if(ev.t==='done'){
+        currentData=ev.data; window.currentData=currentData;
+        currentData.universe=payload.universe;
+        renderResult(currentData, ev.meta||{});
+      }
+    });
+    clearInterval(timer);
+    var sec=((Date.now()-t0)/1000).toFixed(1);
+    var eng=(window.currentData&&window.currentData.source==='local')?'离线编纂引擎':'智谱 GLM';
+    setStatus('◆ 引擎 <b>'+eng+'</b> · 总耗时 <b>'+sec+'s</b> · '+(firstAt?('首字 <b>'+firstAt+'s</b>'):''));
+    live.style.display='none';
+    ld.style.display='none';
+  }catch(e){
+    clearInterval(timer);
+    ld.style.display='none'; live.style.display='none';
+    XVToast('生成失败：'+e.message,'error');
+    setStatus('✕ 生成失败：'+esc(e.message));
+  }finally{btn.style.display='inline-flex';}
+}
+function renderResult(d,meta){
+  var rc=document.getElementById('result');
+  var eng=d.source==='local'?'离线编纂引擎':'智谱 GLM';
+  document.getElementById('rcId').textContent=(d.id||'—')+' · '+(d.class||'')+' · POWERED BY '+eng;
+  document.getElementById('rcName').textContent=d.name||d.name_cn||'';
+  var blocks=[['摘要 / SUMMARY',d.summary],['描述 / DESCRIPTION',d.desc],['收容程序 / PROCEDURE',d.procedure],['事故记录 / INCIDENT',d.incident]];
+  var htmlOut='';
+  blocks.forEach(function(b){if(b[1]) htmlOut+='<div class="rc-block"><b>'+b[0]+'</b><p style="white-space:pre-wrap">'+esc(b[1])+'</p></div>';});
+  if(d.name_cn&&d.name_en&&d.name_en!==d.name_cn){htmlOut='<div class="rc-block"><b>名称 / DESIGNATION</b><p>'+esc(d.name_cn)+' · '+esc(d.name_en)+'</p></div>'+htmlOut;}
+  if(!htmlOut) htmlOut='<div class="rc-block"><p>'+esc(d.raw||'')+'</p></div>';
+  document.getElementById('rcBody').innerHTML=htmlOut;
+  rc.style.display='block'; rc.scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function publishResult(){
+  if(!currentData){XVToast('请先锻造档案','info');return;}
+  var btn=document.getElementById('publishBtn'), msg=document.getElementById('publishMsg');
+  btn.disabled=true; var old=btn.textContent; btn.textContent='发布中...'; msg.style.display='none';
+  try{
+    var res=await fetch('/api/ai/publish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({},currentData))});
+    var j=await res.json();
+    if(!j.ok) throw new Error(j.error||'发布失败');
+    msg.style.display='block'; msg.style.color='var(--gold)';
+    msg.textContent='✓ 已发布到社群审核队列（档案 #'+j.data.id+'），等待编纂部审核。';
+    if(window.XVToast) XVToast('发布成功 / Published','success');
+  }catch(e){
+    msg.style.display='block'; msg.style.color='#e5343d';
+    msg.textContent='发布失败：'+e.message;
+  }finally{btn.disabled=false; btn.textContent=old;}
+}
+function copyResult(){
+  if(!currentData){XVToast('请先锻造档案','info');return;}
+  navigator.clipboard.writeText(currentData.raw||document.getElementById('result').innerText).then(function(){XVToast('已复制到剪贴板','success');});
+}
+</script>
+{% endblock %}
