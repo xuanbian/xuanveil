@@ -697,17 +697,32 @@ async def api_arena_board():
 
 @app.get("/game2", response_class=HTMLResponse)
 async def game2_page(request: Request):
-    """收容判定局：用真实档案数据生成判定题库（编号+分级+摘要，不泄露答案分级给前端题面除正确项）。"""
+    """收容判定局（四模式）：分级判定 / 界域辨识 / 记忆闪卡 / 极限速判，题库取自真实档案。"""
     pool = []
     for a in C.ANOMALIES:
         cls = a.get("class", "")
         if cls in ("Safe", "Euclid", "Keter"):
-            pool.append({"id": a.get("id", ""), "name": a.get("name_cn") or a.get("name", ""),
-                         "summary": (a.get("summary_cn") or a.get("summary") or "")[:70], "class": cls})
+            pool.append({
+                "id": a.get("id", ""),
+                "name": a.get("name_cn") or a.get("name", ""),
+                "summary": (a.get("summary_cn") or a.get("summary") or "")[:64],
+                "class": cls,
+                "universe": a.get("universe", ""),
+            })
     import random as _rnd
-    _rnd.shuffle(pool)
+    # 按界域均衡抽样，保证「界域辨识」模式覆盖全部 5 界
+    by_u = {}
+    for item in pool:
+        by_u.setdefault(item["universe"], []).append(item)
+    balanced = []
+    for _u, items in by_u.items():
+        _rnd.shuffle(items)
+        balanced.extend(items[:20])
+    _rnd.shuffle(balanced)
+    universes = [{"id": u["id"], "cn": u["name_cn"], "sigil": u.get("sigil", "")} for u in C.UNIVERSES]
     return templates.TemplateResponse("game2.html", ctx(
-        request, quiz=pool[:60], title_cn="收容判定局", title_en="CONTAINMENT TRIBUNAL",
+        request, quiz=balanced[:100], universes=universes,
+        title_cn="收容判定局", title_en="CONTAINMENT TRIBUNAL",
     ))
 
 
