@@ -147,7 +147,9 @@ export default {
         with open(os.path.join(OUT, "_worker.js"), "w") as f:
             f.write(worker_js)
         with open(os.path.join(OUT, "_routes.json"), "w") as f:
-            f.write('{"version":1,"include":["/api/*"],"exclude":[]}\n')
+            # 只把 /api/zhipu 交给 Worker；其余 /api/* 保留静态页（如 /api 展示页），
+            # 避免 /api 被代理到已下线后端而返回 503。
+            f.write('{"version":1,"include":["/api/zhipu"],"exclude":[]}\n')
         # 清理旧的 functions 目录（避免 wrangler 混淆）
         old_fn = os.path.join(OUT, "functions")
         if os.path.isdir(old_fn):
