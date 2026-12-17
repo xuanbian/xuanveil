@@ -180,14 +180,21 @@ async def api_comments(ttype: str, tid: str):
 
 @router.post("/api/comment/upvote/{cid}")
 async def api_comment_upvote(cid: int, request: Request):
-    D.upvote_comment(cid); return jok({"ok": True})
+    # 去重：登录按 uid、游客按 IP
+    u = need_user(request)
+    voter = f"uid:{u['id']}" if u else f"ip:{request.client.host if request.client else 'unknown'}"
+    voted, count = D.toggle_vote(voter, "comment", cid)
+    return jok({"voted": voted, "count": count})
 
 
 @router.post("/api/comment/delete/{cid}")
 async def api_comment_delete(cid: int, request: Request):
     u = need_user(request)
     if not u: return JSONResponse({"ok": False, "error": "未登录"}, status_code=401)
-    D.delete_comment(cid, u["id"]); return jok({"deleted": True})
+    is_admin = u.get("role") in ("admin", "owner")
+    deleted = D.delete_comment(cid, u["id"], is_admin=is_admin)
+    if not deleted: return JSONResponse({"ok": False, "error": "无权删除或评论不存在"}, status_code=403)
+    return jok({"deleted": True})
 
 
 # =====================================================================
@@ -254,8 +261,16 @@ async def tags_page(request: Request):
 
 @router.get("/graph", response_class=HTMLResponse)
 async def graph_page(request: Request):
-    # 构建图谱数据：条目节点 + 宇宙分组 + 标签关联
-    entries = C.all_entries()
+    # 构建图谱数据：为保证力导向布局流畅，采用「手工条目全量 + 深潜条目分层抽样」，
+    # 节点上限约 130，避免 O(N²) 斥力计算在 1700+ 节点时卡死浏览器。
+    all_entries = C.all_entries()
+    def _is_deep(e):
+        i = str(e.get("id", ""))
+        return len(i) >= 5 and i[0] in "XEAMB" and i[1] == "-" and i[2] == "1"
+    hand = [e for e in all_entries if not _is_deep(e)]
+    deep = [e for e in all_entries if _is_deep(e)]
+    step = max(1, len(deep) // 90)
+    entries = hand + deep[::step][:90]
     nodes = [{"id": e["id"], "name": e.get("name_cn", ""), "group": e.get("universe", "unknown"),
               "category": e.get("category", ""), "size": 8 + min(len(e.get("tags", [])), 6) * 2} for e in entries]
     links = []

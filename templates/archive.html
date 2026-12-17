@@ -19,9 +19,9 @@
     </div>
 
     <div class="statbar" style="margin-bottom:40px">
-      <div class="stat"><div class="stat-num">{{ items|length }}</div><div class="stat-label">显示条目 / SHOWN</div></div>
       <div class="stat"><div class="stat-num">{{ all_items|length }}</div><div class="stat-label">档案总数 / TOTAL</div></div>
-      <div class="stat"><div class="stat-num">5</div><div class="stat-label">收容分级 / CLASSES</div></div>
+      <div class="stat"><div class="stat-num">{{ total_matched }}</div><div class="stat-label">匹配条目 / MATCHED</div></div>
+      <div class="stat"><div class="stat-num">{{ page }} / {{ pages }}</div><div class="stat-label">页码 / PAGE</div></div>
     </div>
 
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px">
@@ -38,6 +38,18 @@
       <p style="color:var(--ink-dim);grid-column:1/-1">未找到匹配的档案 / No matching files.</p>
       {% endfor %}
     </div>
+
+    {% if pages > 1 %}
+    <nav class="xv-pager" aria-label="Pagination" style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:48px 0 12px;font-family:var(--mono)">
+      {% if has_prev %}<a href="{{ page_url(page-1) }}" class="btn btn-ghost">← 上一页</a>{% endif %}
+      {% set lo = [1, page-2]|max %}{% set hi = [pages, page+2]|min %}
+      {% for p in range(lo, hi+1) %}
+        <a href="{{ page_url(p) }}" class="btn {% if p==page %}btn-filled{% else %}btn-ghost{% endif %}" style="min-width:44px;text-align:center">{{ p }}</a>
+      {% endfor %}
+      {% if has_next %}<a href="{{ page_url(page+1) }}" class="btn btn-ghost">下一页 →</a>{% endif %}
+      <span style="color:var(--ink-dim);font-size:12px;margin-left:8px">共 {{ pages }} 页 / {{ total_matched }} 条</span>
+    </nav>
+    {% endif %}
   </div>
 </section>
 {% endblock %}

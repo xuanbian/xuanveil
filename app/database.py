@@ -116,6 +116,14 @@ SCHEMA = [
         detail TEXT NOT NULL,
         created_at TEXT NOT NULL
     )""",
+    """CREATE TABLE IF NOT EXISTS votes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        voter TEXT NOT NULL,          -- uid:数字 或 ip:xxx
+        target_type TEXT NOT NULL,    -- submission / comment
+        target_id INTEGER NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE(voter, target_type, target_id)
+    )""",
 ]
 
 
@@ -335,7 +343,38 @@ def get_submission(sid):
     conn.close(); return dict(row) if row else None
 
 
+def toggle_vote(voter, target_type, target_id):
+    """去重投票：同一 voter 对同一目标只能投一次，再次调用则撤销。返回 (是否已投, 当前票数)。"""
+    conn = get_conn(); c = conn.cursor()
+    tid = int(target_id)
+    row = c.execute("SELECT 1 FROM votes WHERE voter=? AND target_type=? AND target_id=?",
+                    (voter, target_type, tid)).fetchone()
+    table = "submissions" if target_type == "submission" else "comments"
+    if row:
+        c.execute("DELETE FROM votes WHERE voter=? AND target_type=? AND target_id=?", (voter, target_type, tid))
+        c.execute(f"UPDATE {table} SET upvotes=MAX(0,upvotes-1) WHERE id=?", (tid,))
+        voted = False
+    else:
+        c.execute("INSERT INTO votes(voter,target_type,target_id,created_at) VALUES(?,?,?,?)",
+                  (voter, target_type, tid, datetime.now().isoformat()))
+        c.execute(f"UPDATE {table} SET upvotes=upvotes+1 WHERE id=?", (tid,))
+        voted = True
+    n = c.execute(f"SELECT upvotes FROM {table} WHERE id=?", (tid,)).fetchone()
+    count = n["upvotes"] if n else 0
+    conn.commit(); conn.close()
+    return voted, count
+
+
+def has_voted(voter, target_type, target_id):
+    conn = get_conn()
+    row = conn.execute("SELECT 1 FROM votes WHERE voter=? AND target_type=? AND target_id=?",
+                       (voter, target_type, int(target_id))).fetchone()
+    conn.close()
+    return bool(row)
+
+
 def upvote_submission(sid):
+    """保留旧签名兼容调用（不推荐，无去重）。"""
     conn = get_conn(); conn.execute("UPDATE submissions SET upvotes=upvotes+1 WHERE id=?", (sid,)); conn.commit(); conn.close()
 
 
@@ -358,10 +397,6 @@ def count_comments(uid=None):
 
 def upvote_comment(cid):
     conn = get_conn(); conn.execute("UPDATE comments SET upvotes=upvotes+1 WHERE id=?", (cid,)); conn.commit(); conn.close()
-
-
-def delete_comment(cid):
-    conn = get_conn(); conn.execute("DELETE FROM comments WHERE id=?", (cid,)); conn.commit(); conn.close()
 
 
 # ---------- 收藏 / 关注 ----------
@@ -430,8 +465,18 @@ def list_comments(target_type, target_id, limit=200):
     conn.close(); return [dict(r) for r in rows]
 
 
-def delete_comment(cid, uid):
-    conn = get_conn(); conn.execute("DELETE FROM comments WHERE id=? AND uid=?", (cid, uid)); conn.commit(); conn.close()
+def delete_comment(cid, uid, is_admin=False):
+    """作者本人或管理员/站长可删除评论。返回是否实际删除。"""
+    conn = get_conn(); c = conn.cursor()
+    if is_admin:
+        cur = c.execute("DELETE FROM comments WHERE id=?", (cid,))
+    else:
+        cur = c.execute("DELETE FROM comments WHERE id=? AND uid=?", (cid, uid))
+    deleted = cur.rowcount > 0
+    if deleted:
+        c.execute("DELETE FROM votes WHERE target_type='comment' AND target_id=?", (cid,))
+    conn.commit(); conn.close()
+    return deleted
 
 
 # ---------- 通知 ----------

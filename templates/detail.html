@@ -93,8 +93,17 @@ async function postComment(id){
   if(j.ok){
     var list=document.getElementById('commentList');
     if(list.querySelector('p')) list.innerHTML='';
+    // 后端已做 HTML 转义，这里再用 DOM textContent 兜底，双层防御避免任何脚本注入
+    var author=(function(){var t=document.createElement('textarea');t.innerHTML=j.data.author;return t.value;})();
+    var bodyTxt=(function(){var t=document.createElement('textarea');t.innerHTML=j.data.body;return t.value;})();
     var d=document.createElement('div');d.className='comment-item';
-    d.innerHTML='<div class="comment-head"><span class="avatar-mini">'+j.data.author[0]+'</span><span class="who">'+j.data.author+'</span><span class="when">刚刚</span></div><div class="comment-body">'+j.data.body+'</div>';
+    var head=document.createElement('div');head.className='comment-head';
+    var av=document.createElement('span');av.className='avatar-mini';av.textContent=(author||'?')[0];
+    var who=document.createElement('span');who.className='who';who.textContent=author;
+    var when=document.createElement('span');when.className='when';when.textContent='刚刚';
+    head.appendChild(av);head.appendChild(who);head.appendChild(when);
+    var cb=document.createElement('div');cb.className='comment-body';cb.textContent=bodyTxt;
+    d.appendChild(head);d.appendChild(cb);
     list.insertBefore(d,list.firstChild);box.value='';
   } else { alert(j.error||'发表失败'); }
 }

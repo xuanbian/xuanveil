@@ -21,11 +21,12 @@ async function draw(){
   var r=await fetch('/api/v1/random');var j=await r.json();var d=j.data;
   var c=document.getElementById('card');
   var link=(d.category==='anomaly')?'/archive/'+d.id:'/entities';
-  c.innerHTML='<div class="u-code">'+d.id+' · '+d.category.toUpperCase()+'</div>'+
-    '<h2 style="font-family:var(--serif);font-size:32px;color:var(--bone);margin:12px 0">'+(d.name_cn||'')+'</h2>'+
-    '<div style="font-family:var(--mono);color:var(--ink-dim);font-size:12px">'+(d.name_en||'')+'</div>'+
-    '<p style="color:var(--ink);line-height:1.8;margin-top:16px;max-width:520px">'+(d.summary_cn||d.desc_cn||'').slice(0,180)+'</p>'+
-    '<a href="'+link+'" class="btn" style="margin-top:20px">查看详情 →</a>';
+  var E=window.XVEscape||function(x){return String(x==null?'':x);};
+  c.innerHTML='<div class="u-code">'+E(d.id)+' · '+E(d.category).toUpperCase()+'</div>'+
+    '<h2 style="font-family:var(--serif);font-size:32px;color:var(--bone);margin:12px 0">'+E(d.name_cn||'')+'</h2>'+
+    '<div style="font-family:var(--mono);color:var(--ink-dim);font-size:12px">'+E(d.name_en||'')+'</div>'+
+    '<p style="color:var(--ink);line-height:1.8;margin-top:16px;max-width:520px">'+E((d.summary_cn||d.desc_cn||'').slice(0,180))+'</p>'+
+    '<a href="'+E(link)+'" class="btn" style="margin-top:20px">查看详情 →</a>';
 }
 </script>
 {% endblock %}

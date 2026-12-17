@@ -40,6 +40,9 @@
     return null;
   }
 
+  /* 仅做遮罩与卡片的视觉定位，绝不触发滚动。
+     （旧版本在这里调用 scrollIntoView，与 scroll 监听形成无限回环，
+       导致页面被反复拽回顶部、无法使用。已彻底移除。） */
   function position() {
     if (!active) return;
     var cur = findStep(idx);
@@ -51,10 +54,6 @@
     box.style.top = (r.top - pad) + 'px';
     box.style.width = (r.width + pad * 2) + 'px';
     box.style.height = (r.height + pad * 2) + 'px';
-    /* 滚动到可见 */
-    if (r.top < 80 || r.bottom > window.innerHeight - 40) {
-      cur.el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
     /* 卡片定位 */
     var cw = 340, ch = 190;
     var vw = window.innerWidth, vh = window.innerHeight;
@@ -85,6 +84,23 @@
     });
   }
 
+  /* 仅在「切换步骤」时把目标滚入视野一次；带节流锁，且用 block:'nearest'
+     避免过度滚动。scroll 监听器只会调用 position()，不会调用这里，因此不会回环。 */
+  var revealTimer = null;
+  function revealOnce(cur) {
+    if (!cur || !cur.el) return;
+    if (revealTimer) clearTimeout(revealTimer);
+    revealTimer = setTimeout(function () {
+      revealTimer = null;
+      if (!active) return;
+      var r = cur.el.getBoundingClientRect();
+      var pad = 24;
+      if (r.top < pad || r.bottom > window.innerHeight - pad) {
+        try { cur.el.scrollIntoView({ behavior: 'instant', block: 'center' }); } catch (e) {}
+      }
+    }, 60);
+  }
+
   function startAt(i) {
     ensureRoot();
     idx = i;
@@ -97,6 +113,7 @@
     card.style.display = 'block'; box.style.display = 'block';
     if (i === 0) card.style.animation = 'tourIn .35s';
     position();
+    revealOnce(cur);
   }
 
   function end(done) {
@@ -106,6 +123,8 @@
     if (card) card.style.display = 'none';
     document.body.classList.remove('tour-on');
     if (done) store('xv_tour_done', '1');
+    if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+    if (scrollTimer) { clearTimeout(scrollTimer); scrollTimer = null; }
     window.removeEventListener('resize', position);
     window.removeEventListener('scroll', onScroll, true);
   }

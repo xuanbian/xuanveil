@@ -1,6 +1,9 @@
 # 玄帷 · GitHub 一键配置说明
 
-> 署名：玄编
+> 署名：玄编 · 当前版本 v1.1.0「深潜卷」
+
+> **已完成的账号信息**：GitHub 账号 `xuanbian`，仓库 `https://github.com/xuanbian/xuanveil`（public，112 个文件已推送，Actions 构建成功）。
+> 站点站长账号：代号 `玄编`，初始密码 `XuanVei1#2026`（登录后请修改，进入 `/setup` 与 `/admin`）。
 
 ## 为什么要 Token，不能用密码？
 

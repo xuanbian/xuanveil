@@ -19,7 +19,7 @@ SITE = {
     "developer": "玄编",
     "email": "3843077113@qq.com",
     "phone": "+86 19899499550",
-    "version": "1.0.0 / 夜班全开",
+    "version": "1.2.0 / 深渊卷",
 }
 
 # =====================================================================
@@ -405,7 +405,7 @@ LORE_CHAPTERS = [
 # 首页动态 / 公告
 # =====================================================================
 BULLETINS = [
-    {"tag": "系统", "cn": "玄帷 v1.0「夜班全开」上线：互动叙事游戏、声音引擎、流式 AI 锻造炉与 9 份新档案同步开放。", "en": "Xuan Veil v1.0 'Night Shift' is live: interactive story, sound engine, streaming AI forge and 9 new files.", "time": "刚刚"},
+    {"tag": "系统", "cn": "玄帷 v1.1「深潜卷」上线：第五编纂卷新增 12 份异常档案与 13 个条目，档案库扩容至 46 份。", "en": "Xuan Veil v1.1 'Deep Dive': the fifth compilation volume adds 12 anomalies and 13 entries — 46 files in total.", "time": "刚刚"},
     {"tag": "收容", "cn": "A-108 仍处于活跃状态。如遇灰衣男子，请勿指明方向。", "en": "A-108 remains active. If you meet the grey man, indicate no direction.", "time": "██ 分钟前"},
     {"tag": "编纂", "cn": "本期《官方档案》遴选开始，优秀作品将被永久收录。", "en": "Official Archive selection is open. Outstanding works will be permanently enshrined.", "time": "1 小时前"},
 ]
@@ -435,6 +435,17 @@ try:
 except Exception as _e:
     X3 = None
     print("[content] extra3 load failed:", _e)
+try:
+    from . import content_extra4 as X4
+    ANOMALIES = ANOMALIES + X4.ANOMALIES_EXTRA4
+    ENTITIES += X4.ENTITIES_EXTRA4
+    LOCATIONS += X4.LOCATIONS_EXTRA4
+    ARTIFACTS += X4.ARTIFACTS_EXTRA4
+    EVENTS += X4.EVENTS_EXTRA4
+    LORE_CHAPTERS += X4.LORE_EXTRA4
+except Exception as _e:
+    X4 = None
+    print("[content] extra4 load failed:", _e)
 
 
 # 追加实体 / 地点 / 器物 / 事件（第二卷）
@@ -478,6 +489,24 @@ EVENTS += [
      "body_cn":"深潜队在无光海沟 800 米处首次通过骨导设备接收到合唱。最初无人重视，直到返航后队员开始在日志中签下彼此的名字，却签不出自己的。三个月内，七名队员全部失去姓名记忆，成为 E-058 的第一批传播节点。\n\n此次事件促使灰塔设立「身份完整性」收容标准。","body_en":"At 800m in the lightless trench, the team first received the chorus via bone-conduction gear. It was ignored until, after return, members began signing each other's names in logs but not their own. Within three months all seven lost name-memory, becoming E-058's first transmission nodes.\n\nThis led the Ash Tower to establish 'identity integrity' containment standards.",
      "status":"已归档 / ARCHIVED"},
 ]
+
+
+# =====================================================================
+# 深潜档案层（程序化生成，v1.2 深渊卷）—— 1500+ 份双语异常档案
+# 手工编纂卷始终排在前面，程序化条目按编号顺序追加，保证首页与检索体验。
+# =====================================================================
+DEEP_ENABLED = False
+try:
+    from . import content_deep as DEEP
+    ANOMALIES = ANOMALIES + DEEP.ANOMALIES_DEEP
+    ENTITIES += DEEP.ENTITIES_DEEP
+    LOCATIONS += DEEP.LOCATIONS_DEEP
+    ARTIFACTS += DEEP.ARTIFACTS_DEEP
+    EVENTS += DEEP.EVENTS_DEEP
+    DEEP_ENABLED = True
+except Exception as _e:
+    DEEP = None
+    print("[content] deep archive load failed:", _e)
 
 
 def all_entries():

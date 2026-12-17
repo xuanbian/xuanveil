@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}术语辞典 · THE LEXICON{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ REFERENCE / 术语辞典 ]</div>
+    <h1 class="section-title">帷幕<em>辞典</em></h1>
+    <p class="section-sub">理解异常，先要理解编纂者的语言。按首字检索，点击展开双语释义。</p>
+    <div class="divider"></div>
+
+    <div class="card-panel" style="padding:24px;margin-bottom:28px">
+      <input id="lexSearch" type="text" placeholder="检索术语 / search terms..." style="width:100%"
+             oninput="XVFilterLex()">
+    </div>
+
+    <div id="lexList" class="grid grid-2" style="gap:16px">
+      {% for term, cn, en in lexicon %}
+      <article class="card-panel lex-item" data-term="{{ term }}" style="padding:20px">
+        <h3 style="font-family:var(--serif);color:var(--blood);font-size:18px;margin-bottom:10px">{{ term }}</h3>
+        <p style="line-height:1.8">{{ cn }}</p>
+        <p style="line-height:1.7;color:var(--ink-dim);font-size:13px;margin-top:8px">{{ en }}</p>
+      </article>
+      {% endfor %}
+    </div>
+    <p id="lexNone" style="color:var(--ink-dim);display:none;margin-top:20px">未找到匹配术语 / No matching terms.</p>
+
+    <div style="margin-top:56px">
+      <h2 class="section-title" style="font-size:28px">观测<em>守则</em> / OBSERVATION PROTOCOL</h2>
+      <div class="doc-block" style="margin-top:16px">
+        {% for p in protocols %}
+        <p style="line-height:1.9;padding:8px 0;border-bottom:1px dashed var(--line)">{{ loop.index }}. {{ p }}</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+function XVFilterLex(){
+  var q=(document.getElementById('lexSearch').value||'').toLowerCase().trim();
+  var items=document.querySelectorAll('.lex-item'),n=0;
+  items.forEach(function(el){var hit=el.getAttribute('data-term').toLowerCase().indexOf(q)>=0||el.textContent.toLowerCase().indexOf(q)>=0;el.style.display=hit?'':'none';if(hit)n++;});
+  document.getElementById('lexNone').style.display=n?'none':'block';
+}
+</script>
+{% endblock %}

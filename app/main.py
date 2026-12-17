@@ -90,7 +90,7 @@ async def home(request: Request):
 
 
 @app.get("/archive", response_class=HTMLResponse)
-async def archive(request: Request, universe: Optional[str] = None, cls: Optional[str] = None, q: Optional[str] = None):
+async def archive(request: Request, universe: Optional[str] = None, cls: Optional[str] = None, q: Optional[str] = None, page: int = 1):
     items = C.ANOMALIES
     if universe:
         items = [a for a in items if a["universe"] == universe]
@@ -99,8 +99,24 @@ async def archive(request: Request, universe: Optional[str] = None, cls: Optiona
     if q:
         ql = q.lower()
         items = [a for a in items if ql in (a["name_cn"] + a["name_en"] + a["summary_cn"]).lower()]
+    total = len(items)
+    per = 60
+    pages = max(1, (total + per - 1) // per)
+    page = max(1, min(page, pages))
+    start = (page - 1) * per
+    paged = items[start:start + per]
+
+    def _url(p):
+        parts = [f"page={p}"]
+        if universe: parts.append(f"universe={universe}")
+        if cls: parts.append(f"cls={cls}")
+        if q: parts.append(f"q={q}")
+        return "/archive?" + "&".join(parts)
+
     return templates.TemplateResponse("archive.html", ctx(
-        request, items=items, all_items=C.ANOMALIES, universe=universe, cls=cls, q=q,
+        request, items=paged, all_items=C.ANOMALIES, universe=universe, cls=cls, q=q,
+        total_matched=total, page=page, pages=pages,
+        page_url=_url, has_prev=page > 1, has_next=page < pages,
         title_cn="异常档案库", title_en="ANOMALY ARCHIVE",
     ))
 
@@ -140,6 +156,32 @@ async def lore(request: Request):
     return templates.TemplateResponse("lore.html", ctx(
         request, chapters=C.LORE_CHAPTERS, events=C.EVENTS,
         title_cn="世界观圣经", title_en="WORLD BIBLE",
+    ))
+
+
+@app.get("/classification", response_class=HTMLResponse)
+async def classification_page(request: Request):
+    from . import content_systems as SYS
+    return templates.TemplateResponse("classification.html", ctx(
+        request, classes=SYS.CLASSES, title_cn="收容分级体系", title_en="CONTAINMENT CLASSES",
+    ))
+
+
+@app.get("/lexicon", response_class=HTMLResponse)
+async def lexicon_page(request: Request):
+    from . import content_systems as SYS
+    return templates.TemplateResponse("lexicon.html", ctx(
+        request, lexicon=SYS.LEXICON, protocols=SYS.PROTOCOLS,
+        title_cn="术语辞典", title_en="THE LEXICON",
+    ))
+
+
+@app.get("/facilities", response_class=HTMLResponse)
+async def facilities_page(request: Request):
+    from . import content_systems as SYS
+    return templates.TemplateResponse("facilities.html", ctx(
+        request, facilities=SYS.FACILITIES, universes=C.UNIVERSES,
+        title_cn="收容设施", title_en="CONTAINMENT FACILITIES",
     ))
 
 
@@ -472,8 +514,11 @@ async def community(request: Request):
 
 
 @app.post("/community/upvote/{sid}")
-async def upvote(sid: int):
-    D.upvote_submission(sid)
+async def upvote(sid: int, request: Request):
+    # 去重投票：登录用户按 uid、游客按 IP，同一主体对同一投稿只能投一次（再次点击撤销）
+    cu = AUTH.current_user(request)
+    voter = f"uid:{cu['uid']}" if cu else f"ip:{request.client.host if request.client else 'unknown'}"
+    D.toggle_vote(voter, "submission", sid)
     return RedirectResponse(url="/community", status_code=303)
 
 
@@ -676,7 +721,8 @@ async def sitemap(request: Request):
     base = os.environ.get("SITE_BASE_URL", str(request.base_url).rstrip("/"))
     urls = ["/", "/archive", "/entities", "/universe", "/lore", "/community", "/api", "/submit",
             "/graph", "/timeline", "/tags", "/daily", "/explore", "/leaderboard", "/badges",
-            "/forge", "/oracle", "/search", "/login", "/register", "/about", "/credits", "/game"]
+            "/forge", "/oracle", "/search", "/login", "/register", "/about", "/credits", "/game",
+            "/classification", "/lexicon", "/facilities"]
     urls += ["/archive/" + a["id"].lower() for a in C.ANOMALIES]
     urls += ["/og/" + a["id"] + ".png" for a in C.ANOMALIES[:0]]  # OG 图不进 sitemap，占位保持兼容
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
