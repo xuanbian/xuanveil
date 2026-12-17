@@ -472,8 +472,11 @@ async def community(request: Request):
 
 
 @app.post("/community/upvote/{sid}")
-async def upvote(sid: int):
-    D.upvote_submission(sid)
+async def upvote(sid: int, request: Request):
+    # 去重投票：登录用户按 uid、游客按 IP，同一主体对同一投稿只能投一次（再次点击撤销）
+    cu = AUTH.current_user(request)
+    voter = f"uid:{cu['uid']}" if cu else f"ip:{request.client.host if request.client else 'unknown'}"
+    D.toggle_vote(voter, "submission", sid)
     return RedirectResponse(url="/community", status_code=303)
 
 
