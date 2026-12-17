@@ -77,6 +77,13 @@ def main():
     if os.path.isdir(SRC_STATIC):
         shutil.copytree(SRC_STATIC, os.path.join(OUT, "static"),
                         ignore=shutil.ignore_patterns("*.pyc"))
+    # PWA 根路径文件：sw.js 与 manifest.webmanifest 必须位于站点根，
+    # 否则线上被 404 兜底成 HTML，导致 Service Worker 注册报 MIME 错误。
+    for pwa_file in ("sw.js", "manifest.webmanifest"):
+        src = os.path.join(SRC_STATIC, pwa_file)
+        if os.path.exists(src):
+            shutil.copy2(src, os.path.join(OUT, pwa_file))
+    print("  PWA: sw.js + manifest.webmanifest (根目录)")
     # 生成数据 JSON（供纯静态搜索用）
     data = fetch(origin.rstrip("/") + "/api/export?kind=entries")
     if data:
