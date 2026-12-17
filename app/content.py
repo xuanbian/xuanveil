@@ -19,7 +19,7 @@ SITE = {
     "developer": "玄编",
     "email": "3843077113@qq.com",
     "phone": "+86 19899499550",
-    "version": "1.0.0 / 夜班全开",
+    "version": "1.1.0 / 深潜卷",
 }
 
 # =====================================================================
@@ -405,7 +405,7 @@ LORE_CHAPTERS = [
 # 首页动态 / 公告
 # =====================================================================
 BULLETINS = [
-    {"tag": "系统", "cn": "玄帷 v1.0「夜班全开」上线：互动叙事游戏、声音引擎、流式 AI 锻造炉与 9 份新档案同步开放。", "en": "Xuan Veil v1.0 'Night Shift' is live: interactive story, sound engine, streaming AI forge and 9 new files.", "time": "刚刚"},
+    {"tag": "系统", "cn": "玄帷 v1.1「深潜卷」上线：第五编纂卷新增 12 份异常档案与 13 个条目，档案库扩容至 46 份。", "en": "Xuan Veil v1.1 'Deep Dive': the fifth compilation volume adds 12 anomalies and 13 entries — 46 files in total.", "time": "刚刚"},
     {"tag": "收容", "cn": "A-108 仍处于活跃状态。如遇灰衣男子，请勿指明方向。", "en": "A-108 remains active. If you meet the grey man, indicate no direction.", "time": "██ 分钟前"},
     {"tag": "编纂", "cn": "本期《官方档案》遴选开始，优秀作品将被永久收录。", "en": "Official Archive selection is open. Outstanding works will be permanently enshrined.", "time": "1 小时前"},
 ]
@@ -435,6 +435,17 @@ try:
 except Exception as _e:
     X3 = None
     print("[content] extra3 load failed:", _e)
+try:
+    from . import content_extra4 as X4
+    ANOMALIES = ANOMALIES + X4.ANOMALIES_EXTRA4
+    ENTITIES += X4.ENTITIES_EXTRA4
+    LOCATIONS += X4.LOCATIONS_EXTRA4
+    ARTIFACTS += X4.ARTIFACTS_EXTRA4
+    EVENTS += X4.EVENTS_EXTRA4
+    LORE_CHAPTERS += X4.LORE_EXTRA4
+except Exception as _e:
+    X4 = None
+    print("[content] extra4 load failed:", _e)
 
 
 # 追加实体 / 地点 / 器物 / 事件（第二卷）
