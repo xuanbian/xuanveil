@@ -44,6 +44,8 @@ jobs:
         env:
           ZHIPU_API_KEY: ${{ secrets.ZHIPU_API_KEY }}
           ZHIPU_MODEL: ${{ secrets.ZHIPU_MODEL }}
+          # sitemap/结构化数据必须用生产域名，否则线上 sitemap 写成 127.0.0.1 → SEO 失效
+          SITE_BASE_URL: https://xuanveil.pages.dev
         run: |
           nohup python -m uvicorn app.main:app --host 127.0.0.1 --port 8043 > /tmp/xv-ci.log 2>&1 &
           for i in $(seq 1 30); do
@@ -54,7 +56,7 @@ jobs:
 
       - name: 导出静态站
         env:
-          SITE_BASE_URL: ${{ secrets.API_ORIGIN || 'https://a09666eb2ff6dca9b.app.workbuddy.host' }}
+          SITE_BASE_URL: https://xuanveil.pages.dev
           # 口令仅从 GitHub Secret 读取，不内置明文；CF 侧门禁实际以 Pages Secret ACCESS_CODE 为准
           ACCESS_CODE: ${{ secrets.ACCESS_CODE }}
         run: python scripts/export_static.py --api "$SITE_BASE_URL" --local http://127.0.0.1:8043

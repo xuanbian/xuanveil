@@ -1220,6 +1220,8 @@ async def sitemap(request: Request):
         ("/submit", "0.5"), ("/login", "0.2"), ("/register", "0.2"),
         ("/control", "0.2"), ("/favorites", "0.2"), ("/notifications", "0.2"),
         ("/offline", "0.2"), ("/ai-settings", "0.3"), ("/promote", "0.6"),
+        ("/support", "0.5"), ("/profile/edit", "0.3"), ("/settings", "0.2"),
+        ("/permissions", "0.1"),
     ]
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '

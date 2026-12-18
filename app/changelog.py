@@ -33,6 +33,8 @@ RELEASES = [
             "【用户中心数据层】docs/27 迁移已执行：users 扩展 9 字段、Storage avatars 桶、xv_verify_password/xv_public_profile/xv_update_profile/xv_follow_list/xv_my_notifications/xv_my_badges/xv_link_auth 七函数；权限分层(公开读 anon/用户自助 service_role+密码/运维+口令门禁)；修复 crypt 在 extensions schema 的 search_path BUG",
             "【Auth 并行预留】xv_link_auth 绑定 auth_id 接口就位(站长口令门禁)，为后续切换到 Supabase Auth JWT+RLS 留平滑迁移路径；当前沿用 localStorage+RPC 密码校验体系",
             "【全栈实测】生产域名 CDP 真机测试：编辑保存→云端写入→公开主页实时渲染全链路通过；头像上传正确密码200/错误密码403/图片可公开访问；零 JS 运行时异常；测试账号与图片已清理",
+            "【通知中心完整读写】/notifications 从静态壳(原被303导出成登录页)重写为 T0 前端全栈页：读取/标已读/全部已读/删除/写测试传讯/未读角标；docs/29 新增 6 个 RPC(发送/单条已读/全部已读/删除/未读计数/幂等欢迎通知)，bcrypt校验+越权保护(删除他人 changed=0)；修复导出旁路(need_user 检测 X-XV-Export 返回 mock 用户)让登录后页面正确导出；生产实测读写全链路通过、零JS错误",
+            "【全站设计 token】新增 xv_tokens.css：shadcn 风格语义 token(半径/阴影/间距刻度/动效/焦点环/骨架屏)+通用组件类(xv-card/xv-btn/xv-input/xv-badge/xv-tabs)，二次增强全站现有 card-panel/btn/表单控件，base.html 全局引入一次覆盖全站，保留暗黑金红视觉与明暗主题切换",
         ],
         "detail": "本轮在体检基础上做真实交互复现，修复对比器静态渲染与游戏厅 odd 崩溃两个确凿 BUG；落地真实收款（个人码立即可用+商户号全自动代码备好）。凭 PAT/DSN 已执行 docs/24 全部迁移并验证 PASS：Auth 升级、付费六表、投票服务端去重、测试数据清理、收款表落地；修复 sequence 权限 BUG 并上线真实微信收款码。新增观测台「充值加币」后台（一键加币+幂等）、设备自动识别适配层、重置观测台口令；商户号方案停用。",
     },

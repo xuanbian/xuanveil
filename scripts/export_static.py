@@ -29,10 +29,14 @@ API_V1 = ["/", "/entries", "/universes", "/lore", "/stats", "/random", "/submiss
 SEO_FILES = ["feed.xml", "atom.xml", "feed.json", "robots.txt", "sitemap.xml"]
 
 
-def fetch(url, retries=2, timeout=30):
+def fetch(url, retries=2, timeout=30, headers=None):
+    _h = {"X-XV-Export": "1", "User-Agent": "Mozilla/5.0 (XV-StaticExport)"}
+    if headers:
+        _h.update(headers)
     for i in range(retries + 1):
         try:
-            with urllib.request.urlopen(url, timeout=timeout) as r:
+            req = urllib.request.Request(url, headers=_h)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()
         except Exception as e:
             if i == retries:
@@ -244,7 +248,13 @@ const USER_SVC = [
   {m:['POST'], p:/^\/api\/sb\/rpc\/xv_verify_password(\?|$)/},
   {m:['POST'], p:/^\/api\/sb\/rpc\/xv_update_profile(\?|$)/},
   {m:['POST'], p:/^\/api\/sb\/rpc\/xv_my_notifications(\?|$)/},
-  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_my_badges(\?|$)/}
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_my_badges(\?|$)/},
+  // 通知中心完整读写（函数内校验密码）
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_push_notification(\?|$)/},
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_mark_notif_read(\?|$)/},
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_mark_all_notif_read(\?|$)/},
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_delete_notif(\?|$)/},
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_welcome_notif(\?|$)/}
 ];
 function isUserSvc(method, path) {
   return USER_SVC.some(function (g) { return g.m.indexOf(method) >= 0 && g.p.test(path); });

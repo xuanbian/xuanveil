@@ -1,20 +1,208 @@
 {% extends "base.html" %}
 {% block title %}通知 · NOTIFICATIONS{% endblock %}
+{% block head %}
+<style>
+.nf-wrap{max-width:820px;margin:0 auto}
+.nf-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.nf-actions{display:flex;gap:8px;flex-wrap:wrap}
+.nf-stat{display:flex;gap:10px;align-items:center;font-family:var(--mono);font-size:12px;color:var(--ink-dim)}
+.nf-dot{width:8px;height:8px;border-radius:50%;background:var(--blood-bright);box-shadow:0 0 10px var(--blood-bright)}
+.nf-list{display:flex;flex-direction:column;gap:8px}
+.nf-item{display:flex;gap:14px;padding:16px 18px;align-items:flex-start;position:relative;transition:border-color var(--xv-t),background var(--xv-t)}
+.nf-item.unread{border-color:rgba(229,52,61,.45);background:rgba(229,52,61,.05)}
+.nf-item .nf-ico{width:40px;height:40px;border-radius:var(--xv-radius);background:var(--xv-surface);border:1px solid var(--xv-border);display:grid;place-items:center;font-size:18px;flex-shrink:0}
+.nf-item.unread .nf-ico{color:var(--blood-bright);border-color:var(--blood)}
+.nf-body{flex:1;min-width:0}
+.nf-text{color:var(--bone);font-size:14px;line-height:1.6;word-break:break-word}
+.nf-meta{font-family:var(--mono);font-size:10px;color:var(--ink-dim);margin-top:6px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.nf-ops{display:flex;gap:4px;flex-shrink:0}
+.nf-unread-mark{width:7px;height:7px;border-radius:50%;background:var(--blood-bright);position:absolute;top:18px;right:8px}
+.nf-lock{padding:60px 20px;text-align:center}
+.nf-lock .k{font-size:38px;color:var(--blood);margin-bottom:14px}
+.nf-compose{padding:18px;display:grid;gap:10px}
+.nf-compose .row{display:flex;gap:10px;flex-wrap:wrap}
+.nf-compose .row>*{flex:1;min-width:160px}
+@media(max-width:600px){.nf-head{align-items:flex-start}.nf-ops{flex-direction:column}.nf-item{gap:10px;padding:14px}}
+</style>
+{% endblock %}
 {% block content %}
 <section>
-  <div class="wrap" style="max-width:720px">
-    <div class="eyebrow">[ NOTIFICATIONS / 通知 ]</div>
-    <h1 class="section-title">帷幕<em>传讯</em></h1>
-    <div class="divider"></div>
-    <div style="border:1px solid var(--line)">
-      {% for n in notes %}
-      <a href="{{ n.link or '#' }}" class="notif-item {{ 'unread' if not n.read else '' }}">
-        <div class="ni">✦</div>
-        <div style="flex:1"><div style="color:var(--bone);font-size:14px">{{ n.text }}</div>
-          <div style="font-family:var(--mono);font-size:10px;color:var(--ink-dim);margin-top:4px">{{ n.kind }} · {{ n.created_at[:16] }}</div></div>
-      </a>
-      {% else %}<div style="padding:30px;color:var(--ink-dim);text-align:center">暂无通知。</div>{% endfor %}
+  <div class="wrap">
+    <div class="nf-wrap">
+      <div class="eyebrow">[ NOTIFICATIONS / 帷幕传讯 ]</div>
+      <h1 class="section-title">帷幕<em>传讯</em></h1>
+      <div class="divider"></div>
+
+      <!-- 未登录门禁 -->
+      <div id="nfLock" class="xv-card nf-lock" style="display:none">
+        <div class="k">◈</div>
+        <h3 style="color:var(--bone);margin-bottom:8px">观测者，请先表明身份</h3>
+        <p class="xv-muted" style="font-size:13px;margin-bottom:18px">传讯是加密投递，需要登录后才能读取你的收件箱。</p>
+        <a href="/login" class="xv-btn xv-btn-primary">前往登录</a>
+      </div>
+
+      <!-- 主区 -->
+      <div id="nfMain" style="display:none">
+        <div class="nf-head">
+          <div class="nf-stat">
+            <span class="nf-dot" id="nfDot"></span>
+            <span id="nfCount">收件箱</span>
+          </div>
+          <div class="nf-actions">
+            <button class="xv-btn xv-btn-sm" id="nfRefresh" title="刷新">↻ 刷新</button>
+            <button class="xv-btn xv-btn-sm" id="nfReadAll">✓ 全部已读</button>
+            <button class="xv-btn xv-btn-sm xv-btn-primary" id="nfComposeToggle">✎ 写测试传讯</button>
+          </div>
+        </div>
+
+        <!-- 撰写测试通知 -->
+        <div id="nfCompose" class="xv-card nf-compose" style="display:none;margin-bottom:16px">
+          <textarea id="nfText" class="xv-textarea" placeholder="写一条传讯内容（发给自己，用于验证投递链路）…"></textarea>
+          <div class="row">
+            <select id="nfKind" class="xv-select">
+              <option value="system">系统 / SYSTEM</option>
+              <option value="message">留言 / MESSAGE</option>
+              <option value="follow">关注 / FOLLOW</option>
+              <option value="reward">嘉奖 / REWARD</option>
+            </select>
+            <input id="nfLink" class="xv-input" placeholder="跳转链接（可选，如 /u/xxx）">
+          </div>
+          <div class="row" style="justify-content:flex-end">
+            <button class="xv-btn xv-btn-sm" id="nfComposeCancel">取消</button>
+            <button class="xv-btn xv-btn-sm xv-btn-primary" id="nfSend">投递</button>
+          </div>
+        </div>
+
+        <div id="nfList" class="nf-list"></div>
+      </div>
     </div>
   </div>
 </section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id);};
+  // 自包含解封算法（与 xv_social.js 的 seal 一致：xv1: + base64 + XOR(0x5A+i%7)），
+  // 不依赖 XVUnseal（xv_social.js 加载有竞态），零外部依赖。
+  function unseal(v){
+    var s=String(v==null?'':v);
+    if(!s||s.indexOf('xv1:')!==0) return s;
+    try{
+      var out=decodeURIComponent(escape(atob(s.slice(4))));
+      var r='';
+      for(var i=0;i<out.length;i++) r+=String.fromCharCode(out.charCodeAt(i)^(0x5A+(i%7)));
+      return r;
+    }catch(e){return '';}
+  }
+  // 优先读 localStorage 原始对象（含 __pw 密封密码），XVCurrentUser 内存对象可能不含 __pw
+  var ME=(function(){try{return JSON.parse(localStorage.getItem('xuanveil:user')||'null');}catch(e){return null;}})()
+        || (window.XVCurrentUser?window.XVCurrentUser():null);
+  var HANDLE=(ME&&(ME.handle||ME.id))||'';
+  var PW=unseal((ME&&(ME.__pw||ME.password))||'');
+  var API=window.XVCloud;
+
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function toast(m,t){if(window.XVToast){(window.XVToast.show||window.XVToast)(m,t||'info');}else{console.log('[通知]',m);}}
+  function kindIcon(k){return ({welcome:'◈',system:'✦',message:'✉',follow:'◎',reward:'★'})[k]||'✦';}
+  function kindLabel(k){return ({welcome:'迎新',system:'系统',message:'留言',follow:'关注',reward:'嘉奖'})[k]||k||'传讯';}
+  function time(s){try{var d=new Date(s);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}catch(e){return s||'';}}
+
+  function guard(){
+    if(!ME||!HANDLE){$('nfLock').style.display='block';return false;}
+    $('nfMain').style.display='block';
+    if(!PW){toast('本机未保存登录凭证，部分操作可能失败','warn');}
+    return true;
+  }
+
+  function rpc(name,params){
+    if(!API)return Promise.reject(new Error('云代理未就绪'));
+    return API.rpc(name,params).then(function(r){return Array.isArray(r)?r[0]:r;});
+  }
+
+  function render(items){
+    var box=$('nfList');
+    var unread=items.filter(function(n){return !n.read;}).length;
+    $('nfCount').textContent='收件箱 · '+items.length+' 条'+(unread?' · '+unread+' 未读':'');
+    $('nfDot').style.display=unread?'block':'none';
+    $('nfReadAll').disabled=unread===0;
+    if(!items.length){box.innerHTML='<div class="xv-card xv-empty">收件箱空空如也。去写一条测试传讯验证投递链路吧。</div>';return;}
+    box.innerHTML=items.map(function(n){
+      var op=(n.link&&n.link!=='#')?'<a href="'+esc(n.link)+'" class="xv-btn xv-btn-sm xv-btn-ghost">前往</a>':'';
+      return '<div class="xv-card xv-card-hover nf-item '+(n.read?'':'unread')+'" data-id="'+esc(n.id)+'">'+
+        (n.read?'':'<span class="nf-unread-mark"></span>')+
+        '<div class="nf-ico">'+kindIcon(n.kind)+'</div>'+
+        '<div class="nf-body"><div class="nf-text">'+esc(n.text)+'</div>'+
+        '<div class="nf-meta"><span class="xv-badge">'+esc(kindLabel(n.kind))+'</span><span>'+time(n.created_at)+'</span></div></div>'+
+        '<div class="nf-ops">'+(n.read?'':'<button class="xv-btn xv-btn-sm" data-op="read">已读</button>')+op+
+        '<button class="xv-btn xv-btn-sm xv-btn-danger" data-op="del" title="删除">✕</button></div>'+
+      '</div>';
+    }).join('');
+  }
+
+  function load(){
+    if(!guard())return;
+    $('nfList').innerHTML='<div class="xv-card xv-empty">正在读取传讯…</div>';
+    rpc('xv_my_notifications',{p_handle:HANDLE,p_password:PW,p_limit:100}).then(function(r){
+      if(!r||!r.ok){render([]);toast((r&&r.error)||'读取失败','err');return;}
+      render(r.items||[]);
+    }).catch(function(e){render([]);toast('读取失败：'+e.message,'err');});
+  }
+
+  // 事件委托：标已读 / 删除
+  $('nfList').addEventListener('click',function(e){
+    var btn=e.target.closest('[data-op]');if(!btn)return;
+    var row=btn.closest('.nf-item');var id=Number(row.getAttribute('data-id'));var op=btn.getAttribute('data-op');
+    if(op==='read'){
+      rpc('xv_mark_notif_read',{p_handle:HANDLE,p_password:PW,p_id:id}).then(function(r){
+        if(r&&r.ok){load();toast('已标记为已读','ok');}else{toast((r&&r.error)||'操作失败','err');}
+      }).catch(function(e){toast('操作失败：'+e.message,'err');});
+    }else if(op==='del'){
+      if(!confirm('确定删除这条传讯？'))return;
+      rpc('xv_delete_notif',{p_handle:HANDLE,p_password:PW,p_id:id}).then(function(r){
+        if(r&&r.ok){load();toast('已删除','ok');}else{toast((r&&r.error)||'删除失败','err');}
+      }).catch(function(e){toast('删除失败：'+e.message,'err');});
+    }
+  });
+
+  $('nfReadAll').addEventListener('click',function(){
+    rpc('xv_mark_all_notif_read',{p_handle:HANDLE,p_password:PW}).then(function(r){
+      if(r&&r.ok){load();toast('已全部标记已读'+(r.changed?'（'+r.changed+'条）':''),'ok');}
+      else{toast((r&&r.error)||'操作失败','err');}
+    }).catch(function(e){toast('操作失败：'+e.message,'err');});
+  });
+  $('nfRefresh').addEventListener('click',load);
+
+  // 撰写
+  $('nfComposeToggle').addEventListener('click',function(){
+    $('nfCompose').style.display=$('nfCompose').style.display==='none'?'block':'none';
+  });
+  $('nfComposeCancel').addEventListener('click',function(){$('nfCompose').style.display='none';});
+  $('nfSend').addEventListener('click',function(){
+    var text=$('nfText').value.trim();
+    if(!text){toast('请填写传讯内容','warn');return;}
+    var b=$('nfSend');b.disabled=true;b.textContent='投递中…';
+    rpc('xv_push_notification',{p_handle:HANDLE,p_password:PW,p_kind:$('nfKind').value,p_text:text,p_link:$('nfLink').value.trim()}).then(function(r){
+      b.disabled=false;b.textContent='投递';
+      if(r&&r.ok){$('nfText').value='';$('nfLink').value='';$('nfCompose').style.display='none';load();toast('传讯已投递','ok');}
+      else{toast((r&&r.error)||'投递失败','err');}
+    }).catch(function(e){b.disabled=false;b.textContent='投递';toast('投递失败：'+e.message,'err');});
+  });
+
+  // 等所有依赖脚本(xv_cloud/xv_social)就绪后再取密码并加载，
+  // 避免 IIFE 执行时 XVUnseal 尚未定义导致 PW 为空、RPC 鉴权失败。
+  function boot(){
+    API=window.XVCloud||API;
+    PW=unseal((ME&&(ME.__pw||ME.password))||'');
+    if(ME&&HANDLE){ rpc('xv_welcome_notif',{p_handle:HANDLE}).catch(function(){}); }
+    load();
+  }
+  // 等待 XVCloud 就绪（它是最关键依赖，脚本加载有竞态），最多等 5 秒
+  var tries=0;
+  (function waitAPI(){
+    if(window.XVCloud||tries++>50){ boot(); return; }
+    setTimeout(waitAPI,100);
+  })();
+})();
+</script>
 {% endblock %}

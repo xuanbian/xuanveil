@@ -26,10 +26,19 @@ def bind_templates(t):
     TEMPLATES = t
 
 
+def _export_user():
+    """静态导出用的 mock 用户（前端 JS 会用真实 localStorage 用户覆盖）。"""
+    return {"id": -1, "handle": "玄编", "display_name": "玄编", "xp": 0,
+            "role": "member", "level": 1, "unread": 0, "bio": ""}
+
+
 def ctx(request, **kw):
     cu = AUTH.current_user(request)
-    user = D.get_user(cu["uid"]) if cu else None
-    if user:
+    if cu and cu.get("uid") == -1:
+        user = _export_user()
+    else:
+        user = D.get_user(cu["uid"]) if cu else None
+    if user and user.get("id") != -1:
         user["level"] = D.level_of(user["xp"])[0]
         user["unread"] = D.unread_count(user["id"])
     base = dict(request=request, site=C.SITE, universes=C.UNIVERSES,
@@ -43,6 +52,8 @@ def need_user(request):
     cu = AUTH.current_user(request)
     if not cu:
         return None
+    if cu.get("uid") == -1:
+        return _export_user()
     return D.get_user(cu["uid"])
 
 

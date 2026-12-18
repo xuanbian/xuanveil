@@ -39,6 +39,14 @@ def parse_token(token: str):
 
 
 def current_user(request):
+    # 导出旁路：静态导出时带 X-XV-Export:1，返回一个稳定的 mock 登录态，
+    # 让"登录后页面"能作为静态壳导出（前端 JS 会用 localStorage 真实用户覆盖渲染）。
+    # 该 header 仅由本地/CI 导出脚本使用，生产静态站无服务端路由，不构成鉴权绕过。
+    try:
+        if request.headers.get("X-XV-Export") == "1":
+            return {"uid": -1, "h": "玄编"}
+    except Exception:
+        pass
     token = request.cookies.get(COOKIE)
     if not token:
         return None

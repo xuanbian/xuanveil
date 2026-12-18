@@ -1,0 +1,170 @@
+/* =====================================================================
+   玄帷 · Design Tokens  (shadcn-inspired, 融入暗黑档案 / 金红主题)
+   全站统一设计语言：语义化变量 + 通用组件工具类
+   署名：玄编
+   ===================================================================== */
+:root{
+  /* 语义色（在既有 --bg/--panel/--blood/--gold 基础上扩展） */
+  --xv-bg:var(--bg);
+  --xv-surface:var(--panel);
+  --xv-surface-2:var(--panel2);
+  --xv-fg:var(--bone);
+  --xv-fg-muted:var(--ink-dim);
+  --xv-primary:var(--blood-bright);
+  --xv-primary-fg:#fff;
+  --xv-accent:var(--gold);
+  --xv-border:var(--line);
+  --xv-ring:var(--gold);
+
+  /* 成功 / 危险 / 警告 */
+  --xv-success:#4fae7a;
+  --xv-success-bg:rgba(79,174,122,.12);
+  --xv-danger:var(--blood-bright);
+  --xv-danger-bg:rgba(229,52,61,.12);
+  --xv-warn:#c9a227;
+  --xv-warn-bg:rgba(201,162,39,.12);
+  --xv-info:#6f9fd8;
+  --xv-info-bg:rgba(111,159,216,.12);
+
+  /* 间距刻度 (4pt) */
+  --xv-s1:4px; --xv-s2:8px; --xv-s3:12px; --xv-s4:16px;
+  --xv-s5:20px; --xv-s6:24px; --xv-s8:32px; --xv-s10:40px; --xv-s12:48px;
+
+  /* 圆角 */
+  --xv-radius-sm:4px;
+  --xv-radius:8px;
+  --xv-radius-lg:14px;
+  --xv-radius-xl:20px;
+  --xv-radius-full:999px;
+
+  /* 阴影 / 光晕 */
+  --xv-shadow-sm:0 1px 3px rgba(0,0,0,.5);
+  --xv-shadow:0 6px 24px rgba(0,0,0,.55);
+  --xv-shadow-lg:0 18px 50px rgba(0,0,0,.7);
+  --xv-glow:0 0 0 1px rgba(176,141,63,.35),0 0 28px rgba(184,39,45,.18);
+
+  /* 动效 */
+  --xv-ease:cubic-bezier(.4,0,.2,1);
+  --xv-t-fast:140ms var(--xv-ease);
+  --xv-t:240ms var(--xv-ease);
+
+  /* 层级 */
+  --xv-z-drop:1200; --xv-z-modal:1300; --xv-z-toast:1400;
+}
+
+/* ---------- 通用组件类 ---------- */
+.xv-card{
+  background:linear-gradient(180deg,var(--xv-surface-2),var(--xv-surface));
+  border:1px solid var(--xv-border);
+  border-radius:var(--xv-radius-lg);
+  box-shadow:var(--xv-shadow-sm);
+}
+.xv-card-hover{transition:transform var(--xv-t),box-shadow var(--xv-t),border-color var(--xv-t)}
+.xv-card-hover:hover{transform:translateY(-2px);box-shadow:var(--xv-shadow);border-color:var(--xv-accent)}
+
+.xv-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:var(--xv-s2);
+  padding:9px 16px;border-radius:var(--xv-radius);border:1px solid var(--xv-border);
+  background:var(--xv-surface-2);color:var(--xv-fg);
+  font-family:var(--serif);font-size:13px;line-height:1;cursor:pointer;
+  transition:background var(--xv-t-fast),border-color var(--xv-t-fast),transform var(--xv-t-fast),opacity var(--xv-t-fast);
+  user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.xv-btn:hover{border-color:var(--xv-accent);background:var(--xv-surface)}
+.xv-btn:active{transform:translateY(1px)}
+.xv-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.xv-btn-primary{background:var(--xv-primary);border-color:var(--xv-primary);color:var(--xv-primary-fg)}
+.xv-btn-primary:hover{background:var(--blood);border-color:var(--blood)}
+.xv-btn-ghost{background:transparent;border-color:transparent}
+.xv-btn-ghost:hover{background:var(--xv-surface-2);border-color:var(--xv-border)}
+.xv-btn-sm{padding:6px 11px;font-size:12px;border-radius:var(--xv-radius-sm)}
+.xv-btn-danger{color:var(--xv-danger);border-color:var(--xv-danger-bg)}
+.xv-btn-danger:hover{background:var(--xv-danger-bg);border-color:var(--xv-danger)}
+
+.xv-input,.xv-select,.xv-textarea{
+  width:100%;padding:10px 12px;border-radius:var(--xv-radius);
+  background:var(--xv-bg);border:1px solid var(--xv-border);color:var(--xv-fg);
+  font-family:var(--serif);font-size:14px;outline:none;
+  transition:border-color var(--xv-t-fast),box-shadow var(--xv-t-fast);
+}
+.xv-input:focus,.xv-select:focus,.xv-textarea:focus{
+  border-color:var(--xv-ring);box-shadow:0 0 0 3px rgba(176,141,63,.15)
+}
+.xv-textarea{resize:vertical;min-height:90px;line-height:1.6}
+
+.xv-badge{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:2px 9px;border-radius:var(--xv-radius-full);
+  font-family:var(--mono);font-size:11px;letter-spacing:.03em;
+  background:var(--xv-surface-2);border:1px solid var(--xv-border);color:var(--xv-fg-muted);
+}
+.xv-badge-primary{background:var(--xv-danger-bg);border-color:var(--xv-danger);color:var(--xv-danger)}
+.xv-badge-accent{background:rgba(176,141,63,.12);border-color:var(--xv-accent);color:var(--xv-accent)}
+.xv-badge-success{background:var(--xv-success-bg);border-color:var(--xv-success);color:var(--xv-success)}
+
+.xv-tabs{display:flex;gap:var(--xv-s1);border-bottom:1px solid var(--xv-border);overflow-x:auto}
+.xv-tab{
+  padding:10px 16px;cursor:pointer;color:var(--xv-fg-muted);font-size:14px;
+  border-bottom:2px solid transparent;white-space:nowrap;transition:color var(--xv-t-fast),border-color var(--xv-t-fast)
+}
+.xv-tab:hover{color:var(--xv-fg)}
+.xv-tab.active{color:var(--xv-accent);border-bottom-color:var(--xv-accent)}
+
+.xv-sep{height:1px;background:var(--xv-border);border:0;margin:var(--xv-s5) 0}
+.xv-muted{color:var(--xv-fg-muted)}
+.xv-mono{font-family:var(--mono)}
+.xv-empty{padding:var(--xv-s10) var(--xv-s5);text-align:center;color:var(--xv-fg-muted)}
+
+/* 骨架屏 */
+.xv-skeleton{
+  background:linear-gradient(90deg,var(--xv-surface) 25%,var(--xv-surface-2) 50%,var(--xv-surface) 75%);
+  background-size:200% 100%;animation:xv-shimmer 1.4s infinite;border-radius:var(--xv-radius)
+}
+@keyframes xv-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+@media (prefers-reduced-motion:reduce){
+  .xv-card-hover:hover,.xv-btn{transition:none}
+  .xv-skeleton{animation:none}
+}
+
+/* =====================================================================
+   全站组件 token 化增强（覆盖在 main.css 之后加载）
+   仅统一几何/动效/层级，保留原暗黑金红视觉与明/暗主题切换
+   ===================================================================== */
+.card-panel{
+  border-radius:var(--xv-radius-lg);
+  box-shadow:var(--xv-shadow-sm);
+  transition:transform var(--xv-t),border-color var(--xv-t),box-shadow var(--xv-t)
+}
+.card-panel:hover{transform:translateY(-3px);box-shadow:var(--xv-shadow);border-color:var(--blood)}
+
+.btn,.nav-cta{
+  border-radius:var(--xv-radius);
+  transition:background var(--xv-t),border-color var(--xv-t),box-shadow var(--xv-t),transform var(--xv-t)
+}
+.btn:active,.nav-cta:active{transform:translateY(1px)}
+.btn-filled,.btn-solid,.nav-cta{box-shadow:var(--xv-shadow-sm)}
+
+.eyebrow{letter-spacing:.28em}
+.section-title{line-height:1.25}
+.divider{border-radius:var(--xv-radius-full)}
+
+input,select,textarea{
+  border-radius:var(--xv-radius);
+  transition:border-color var(--xv-t-fast),box-shadow var(--xv-t-fast)
+}
+input:focus,select:focus,textarea:focus{
+  box-shadow:0 0 0 3px rgba(176,141,63,.14)
+}
+
+.badge-item,.file-card,.endpoint,.comment-item,.rank-row{
+  border-radius:var(--xv-radius)
+}
+
+/* 统一焦点可见性（键盘可访问） */
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid var(--xv-ring);outline-offset:2px
+}
+
+/* 统一选中/高亮动效 */
+.grid-auto>.card-panel,.grid>.card-panel{will-change:transform}
