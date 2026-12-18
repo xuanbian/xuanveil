@@ -60,6 +60,7 @@
         '<span class="avatar-mini">' + esc((u.display_name || u.handle || '?').charAt(0)) + '</span>' +
         esc(u.display_name || u.handle) + '<small>Lv.' + lv.num + '</small>' +
       '</a>' +
+      '<a href="/profile/edit" title="编辑档案" style="font-size:13px">✎</a>' +
       '<a href="javascript:;" id="xvLogout" title="登出">登出</a>';
     var lo = document.getElementById('xvLogout');
     if (lo) lo.addEventListener('click', function () {
@@ -378,4 +379,5 @@
     if (opts.redirect !== false) setTimeout(function () { location.href = opts.redirect || '/'; }, 350);
   };
   window.XVCurrentUser = currentUser;
+  window.XVUnseal = unseal;   // 供档案编辑器/上传组件解封本机混淆密码，单一真相源
 })();

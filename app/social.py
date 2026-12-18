@@ -95,6 +95,12 @@ async def logout():
 # =====================================================================
 # 个人主页 / 用户
 # =====================================================================
+@router.get("/u", response_class=HTMLResponse)
+async def profile_index(request: Request):
+    """用户主页前端渲染壳（静态站由 _redirects 把 /u/* 重写到此）。"""
+    return TEMPLATES.TemplateResponse("profile.html", ctx(request, title_cn="编纂者档案", title_en="PROFILE"))
+
+
 @router.get("/u/{handle}", response_class=HTMLResponse)
 async def profile(request: Request, handle: str):
     u = D.get_user_by_handle(handle)

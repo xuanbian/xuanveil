@@ -21,7 +21,7 @@ PAGES = ["/", "/archive", "/entities", "/universe", "/lore", "/graph", "/timelin
          "/duel", "/saga", "/story", "/arena", "/lab", "/game2", "/arcade", "/nights",
          "/identify", "/square", "/admin", "/install", "/control", "/gallery", "/promote", "/support",
          "/submit", "/favorites", "/notifications", "/offline", "/ai-settings",
-         "/permissions", "/settings"]
+         "/permissions", "/settings", "/profile/edit"]
 
 # 开放 API 静态端点（GET，无鉴权）
 API_V1 = ["/", "/entries", "/universes", "/lore", "/stats", "/random", "/submissions"]
@@ -91,6 +91,13 @@ def main():
             write_rel(f"{slug}.html", data)
         done += 1
     print(f"  主页面: {done}")
+
+    # 1b) 用户主页渲染壳：导出为独立文件 ucard.html（不用 u.html/u/index.html，
+    #     否则 Cloudflare Pages 的目录美化会把 /u/* 308 规范化到 /u 造成死循环）。
+    ucard = fetch(root + "/u")
+    if ucard:
+        write_rel("ucard.html", ucard)
+        print("  用户主页壳: ucard.html")
 
     # 2) 档案详情：全量生成，消除点开档案跳首页
     print("导出档案详情页(约1500页)...")
@@ -227,8 +234,21 @@ const GATED = [
   {m:['POST'], p:/^\/api\/sb\/rpc\/xv_list_users_admin(\?|$)/},
   {m:['POST'], p:/^\/api\/sb\/rpc\/xv_permission_matrix(\?|$)/},
   {m:['POST'], p:/^\/api\/sb\/rpc\/xv_roles(\?|$)/},
-  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_set_user_role(\?|$)/}
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_set_user_role(\?|$)/},
+  // Auth 迁移绑定（运维级）：把已有用户绑定到 auth.users，仅站长口令可调用。
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_link_auth(\?|$)/}
 ];
+// 用户自助端点：函数内部已用 bcrypt 校验 handle+密码，故免站长口令；
+// 但函数仅 service_role 可执行，必须经此代理（anon 直调被 REVOKE）。
+const USER_SVC = [
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_verify_password(\?|$)/},
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_update_profile(\?|$)/},
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_my_notifications(\?|$)/},
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_my_badges(\?|$)/}
+];
+function isUserSvc(method, path) {
+  return USER_SVC.some(function (g) { return g.m.indexOf(method) >= 0 && g.p.test(path); });
+}
 function isGated(method, path) {
   return GATED.some(function (g) { return g.m.indexOf(method) >= 0 && g.p.test(path); });
 }
@@ -284,13 +304,53 @@ export default {
     if (p === '/api/pay/notify') {
       return new Response(JSON.stringify({code:'DISABLED', msg:'商户号支付方案已停用，请使用个人收款码+后台核对加币'}), {status:410, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
     }
+    // 头像上传：校验用户密码后，以 service_role 上传到 Supabase Storage 的 avatars 桶。
+    // 密码校验在数据库层 bcrypt 完成，文件名固定为 {handle}.{ext}，杜绝覆盖他人头像。
+    if (p === '/api/avatar-upload' && request.method === 'POST') {
+      const svc = svcKey(env);
+      if (!svc) return new Response(JSON.stringify({error:'后端密钥未配置', code:'SERVICE_KEY_MISSING'}), {status:503, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
+      try {
+        const b = await request.json();
+        var handle = String(b.handle||'').trim(), password = String(b.password||''), data = String(b.data||''), ext = String(b.ext||'png').toLowerCase();
+        if (!handle || !password || !data) return new Response(JSON.stringify({error:'缺少参数'}), {status:400, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
+        if (!/^[a-z0-9_]{2,24}$/i.test(handle)) return new Response(JSON.stringify({error:'非法代号'}), {status:400, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
+        if (['png','jpg','jpeg','webp','gif'].indexOf(ext) < 0) ext='png';
+        var mime = {png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif'}[ext];
+        // 1) bcrypt 校验密码
+        var vr = await fetch(SB_URL + '/rest/v1/rpc/xv_verify_password', {
+          method:'POST', headers:{'Content-Type':'application/json','apikey':svc,'Authorization':'Bearer '+svc},
+          body: JSON.stringify({p_handle:handle, p_password:password})
+        });
+        var vj = await vr.json();
+        if (!vj || vj.ok !== true) return new Response(JSON.stringify({error:'密码校验失败'}), {status:403, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
+        // 2) base64 → 二进制
+        var b64 = data.indexOf(',') >= 0 ? data.slice(data.indexOf(',')+1) : data;
+        var bin = Uint8Array.from(atob(b64), function(c){ return c.charCodeAt(0); });
+        if (bin.byteLength > 5*1024*1024) return new Response(JSON.stringify({error:'图片超过 5MB'}), {status:413, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
+        // 3) PUT 到 Storage（upsert）
+        var safeHandle = encodeURIComponent(handle.toLowerCase());
+        var objPath = 'avatars/' + safeHandle + '.' + ext;
+        var ur = await fetch(SB_URL + '/storage/v1/object/' + objPath, {
+          method:'POST', headers:{'Content-Type':mime,'apikey':svc,'Authorization':'Bearer '+svc,'x-upsert':'true'}, body: bin
+        });
+        if (!ur.ok) {
+          var et = await ur.text();
+          return new Response(JSON.stringify({error:'存储写入失败', detail:et.slice(0,200)}), {status:502, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
+        }
+        var publicUrl = SB_URL + '/storage/v1/object/public/avatars/' + safeHandle + '.' + ext;
+        return new Response(JSON.stringify({ok:true, url:publicUrl}), {status:200, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
+      } catch (e) {
+        return new Response(JSON.stringify({error:'上传异常', detail:String(e)}), {status:502, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
+      }
+    }
     // 常驻后端代理：/api/sb/<path> → Supabase REST（同源，避免 CORS，密钥由服务端注入）
     if (p.startsWith('/api/sb/') && SB_URL && SB_ANON) {
       const sub = p.slice('/api/sb/'.length);
       const target = SB_URL + '/rest/v1/' + sub + url.search;
-      // 根治：敏感端点的读取改用 service_role（仅在 CF Secret 中），口令门禁已在上方通过。
+      // 根治：敏感端点/用户自助端点改用 service_role（仅在 CF Secret 中）。
+      // 敏感端点口令门禁已在上方通过；用户自助端点由数据库函数内部 bcrypt 校验密码，免站长口令。
       // anon 直连因 RLS + 表级 REVOKE 已完全无法读取，彻底封死绕过面。
-      const sensitive = isGated(request.method, p);
+      const sensitive = isGated(request.method, p) || isUserSvc(request.method, p);
       var key = SB_ANON;
       if (sensitive) {
         key = svcKey(env);
@@ -378,7 +438,8 @@ export default {
     with open(os.path.join(OUT, "_redirects"), "w") as f:
         f.write("/setup  /  302\n")              # 初始化向导 → 首页
         f.write("/logout  /  302\n")             # 退出 → 首页
-        f.write("/u/*  /community/  302\n")      # 用户主页（静态无数据）→ 社区
+        f.write("/u/*  /ucard  200\n")       # 用户主页：重写到美化后路径 /ucard（对应 ucard.html），避免二次规范化循环
+        f.write("/profile/edit  /profile_edit/index.html  200\n")  # 档案编辑器
         f.write("/*  /index.html  200\n")        # 其余未知路径 → 首页(200, 无 404)
     print("  路由: _redirects(动态死链跳转 + /* 200兜底, 无404)")
 

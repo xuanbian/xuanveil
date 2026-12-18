@@ -193,6 +193,7 @@ window.addEventListener('orientationchange',function(){setTimeout(classify,180);
           {{ current_user.display_name }}
           <small>Lv.{{ current_user.level }}</small>
         </a>
+        <a href="/profile/edit" title="编辑档案" style="font-size:13px">✎</a>
         {% if current_user.role in ['admin','owner'] %}<a href="/admin">⚙</a>{% endif %}
         <a href="/logout">登出</a>
       {% else %}

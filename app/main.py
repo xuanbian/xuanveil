@@ -982,6 +982,14 @@ async def settings_page(request: Request):
     ))
 
 
+@app.get("/profile/edit", response_class=HTMLResponse)
+async def profile_edit_page(request: Request):
+    """全量公开档案编辑器（前端读取本机登录态 + 云端 RPC 保存）。"""
+    return templates.TemplateResponse("profile_edit.html", ctx(
+        request, title_cn="编辑档案", title_en="PROFILE EDITOR",
+    ))
+
+
 @app.get("/community", response_class=HTMLResponse)
 async def community(request: Request):
     subs = D.list_submissions(limit=100)

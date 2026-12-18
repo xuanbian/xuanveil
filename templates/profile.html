@@ -1,54 +1,137 @@
 {% extends "base.html" %}
-{% block title %}{{ profile.display_name }} · 编纂者档案{% endblock %}
+{% block title %}编纂者档案 · CODER FILE{% endblock %}
+{% block desc %}玄帷公开编纂者档案 — 查看档案、徽章、作品与关注。{% endblock %}
 {% block content %}
 <section>
   <div class="wrap">
-    <div class="profile-hero reveal">
-      <div class="avatar-lg">{{ profile.display_name[0] }}</div>
+    <noscript><p style="color:var(--ink-dim);padding:20px">编纂者档案页需要 JavaScript 加载云端数据。请开启 JavaScript 后访问。</p></noscript>
+    <!-- 档案头部（前端渲染） -->
+    <div class="profile-hero reveal" id="pfHero">
+      <div class="avatar-lg" id="pfAvatar">?</div>
       <div style="flex:1;min-width:240px">
         <div class="eyebrow">编纂者档案 / CODER FILE</div>
-        <h1 class="section-title" style="font-size:36px;margin-bottom:4px">{{ profile.display_name }}</h1>
-        <div style="font-family:var(--mono);color:var(--ink-dim);font-size:12px">@{{ profile.handle }} · {{ profile.title }} · Lv.{{ level }}</div>
-        <div style="color:var(--ink);margin-top:12px;font-size:14px">{{ profile.bio or '这位编纂者还没有留下简介。' }}</div>
-        <div class="profile-stat">
-          <div><b>{{ profile.xp }}</b><span>经验 / XP</span></div>
-          <div><b>{{ follow.followers }}</b><span>关注者</span></div>
-          <div><b>{{ follow.following }}</b><span>关注中</span></div>
-          <div><b>{{ submissions|length }}</b><span>档案数</span></div>
-          <div><b>{{ profile.streak }}</b><span>连续签到</span></div>
+        <h1 class="section-title" style="font-size:36px;margin-bottom:4px" id="pfName">加载中…</h1>
+        <div style="font-family:var(--mono);color:var(--ink-dim);font-size:12px" id="pfMeta">—</div>
+        <div style="color:var(--ink);margin-top:12px;font-size:14px" id="pfBio">—</div>
+        <div class="pf-socials" id="pfSocials"></div>
+        <div class="profile-stat" id="pfStat">
+          <div><b id="pfXp">—</b><span>经验 / XP</span></div>
+          <div><b id="pfFollowers">—</b><span>关注者</span></div>
+          <div><b id="pfFollowing">—</b><span>关注中</span></div>
+          <div><b id="pfSubs">—</b><span>档案数</span></div>
+          <div><b id="pfStreak">—</b><span>连续签到</span></div>
         </div>
-        <div class="xp-bar"><i style="width:{{ (profile.xp % 150) / 150 * 100 }}%"></i></div>
       </div>
-      {% if current_user and current_user.id != profile.id %}
-      <button class="btn {{ '' if is_following else 'btn-filled' }}" onclick="followUser({{ profile.id }})" id="followBtn">{{ '已关注 ✓' if is_following else '+ 关注' }}</button>
-      {% endif %}
+      <div style="display:flex;flex-direction:column;gap:8px" id="pfActions"></div>
     </div>
 
-    <div class="eyebrow" style="margin-top:44px">◆ 徽章 / BADGES ({{ badges|length }})</div>
-    <div class="grid-auto" style="margin-bottom:44px">
-      {% for b in badges %}
-      <div class="badge-item"><div class="bicon">{{ b.icon }}</div><b>{{ b.name_cn }}</b><small>{{ b.name_en }}</small></div>
-      {% else %}<p style="color:var(--ink-dim)">尚未获得徽章。</p>{% endfor %}
-    </div>
+    <!-- 专长标签 -->
+    <div class="pf-eyebrow" id="pfExpWrap" style="display:none">◆ 专长 / EXPERTISE</div>
+    <div class="pf-tags" id="pfExpertise"></div>
 
-    <div class="eyebrow">◆ 提交的档案 / SUBMISSIONS</div>
-    <div class="grid-auto">
-      {% for s in submissions %}
-      <a href="/community" class="card-panel">
-        <div class="u-code">#{{ s.id }} · {{ s.category|upper }} · {{ '★官方' if s.official else s.status }}</div>
-        <div style="font-family:var(--serif);font-size:19px;color:var(--bone);margin:8px 0">{{ s.title_cn }}</div>
-        <div style="color:var(--ink-dim);font-size:13px">▲ {{ s.upvotes }} · {{ s.views }} 次观测</div>
-      </a>
-      {% else %}<p style="color:var(--ink-dim)">还没有提交档案。<a href="/submit" style="color:var(--blood)">去提交 →</a></p>{% endfor %}
+    <!-- 徽章墙 -->
+    <div class="pf-eyebrow" style="margin-top:40px">◆ 徽章 / BADGES <span id="pfBadgeCount" style="color:var(--ink-dim);font-size:11px"></span></div>
+    <div class="grid-auto" id="pfBadges" style="margin-bottom:44px"></div>
+
+    <!-- 作品集 -->
+    <div class="pf-eyebrow">◆ 提交的档案 / SUBMISSIONS</div>
+    <div class="grid-auto" id="pfSubs"></div>
+
+    <!-- 关注/粉丝 -->
+    <div class="pf-relation" id="pfRelation" style="display:none;margin-top:44px">
+      <div class="pf-rel-col"><h4>关注者 / FOLLOWERS</h4><div id="pfFollowersList"></div></div>
+      <div class="pf-rel-col"><h4>关注中 / FOLLOWING</h4><div id="pfFollowingList"></div></div>
     </div>
   </div>
 </section>
 {% endblock %}
+
 {% block scripts %}
+<style>
+.pf-socials{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.pf-socials a{font-family:var(--mono);font-size:10px;color:var(--ink-dim);border:1px solid var(--line);padding:4px 10px;text-decoration:none;transition:all .15s}
+.pf-socials a:hover{color:var(--blood-bright);border-color:var(--blood)}
+.pf-eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--blood);margin-bottom:12px}
+.pf-tags{display:flex;gap:8px;flex-wrap:wrap}
+.pf-tag{font-family:var(--mono);font-size:11px;color:var(--gold);border:1px solid rgba(229,181,103,.35);padding:5px 12px;background:rgba(229,181,103,.06)}
+.pf-relation{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.pf-rel-col h4{font-family:var(--serif);font-size:16px;color:var(--bone);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.pf-rel-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);text-decoration:none;color:var(--ink)}
+.pf-rel-item:hover{color:var(--blood-bright)}
+.pf-rel-item .av{width:30px;height:30px;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line);font-family:var(--serif);color:var(--bone)}
+.pf-rel-item b{font-family:var(--serif);font-size:13px}.pf-rel-item small{font-family:var(--mono);font-size:10px;color:var(--ink-dim);margin-left:auto}
+@media(max-width:760px){.pf-relation{grid-template-columns:1fr}}
+</style>
 <script>
-async function followUser(uid){
-  var r=await fetch('/api/follow/'+uid,{method:'POST'}); var j=await r.json();
-  if(j.ok){var b=document.getElementById('followBtn');b.textContent=j.data.following?'已关注 ✓':'+ 关注';}
+var PF={handle:''};
+function esc(s){return window.XVEscape?XVEscape(s):String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function me(){try{return window.XVCurrentUser?window.XVCurrentUser():JSON.parse(localStorage.getItem('xuanveil:user')||'null');}catch(e){return null;}}
+function avatarHtml(p){
+  var mode=p.avatar_mode||'generated';
+  if(mode==='upload'&&p.avatar_url)return '<img src="'+esc(p.avatar_url)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">';
+  if(mode==='url'&&p.avatar_url)return '<img src="'+esc(p.avatar_url)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%" onerror="this.style.display=\'none\'">';
+  return esc((p.display_name||p.handle||'?').charAt(0));
 }
+function loadProfile(){
+  // 从 URL 解析 handle：/u/xxx 或 /u/xxx.html
+  var m=location.pathname.match(/\/u\/([^\/.]+)/);var h=m?decodeURIComponent(m[1]):'';
+  if(!h){var q=new URLSearchParams(location.search).get('u');h=q||'';}
+  if(!h){document.getElementById('pfName').textContent='未指定编纂者';return;}
+  PF.handle=h;
+  if(!window.XVCloud)return;
+  window.XVCloud.rpc('xv_public_profile',{p_handle:h}).then(function(r){
+    var p=Array.isArray(r)?r[0]:r;if(!p||!p.ok){document.getElementById('pfName').textContent='档案不存在';return;}
+    document.title=p.display_name+' · 编纂者档案 | THE XUAN VEIL';
+    document.getElementById('pfAvatar').innerHTML=avatarHtml(p);
+    document.getElementById('pfName').textContent=p.display_name||p.handle;
+    document.getElementById('pfMeta').textContent='@'+p.handle+' · '+(p.title||'观测员')+' · Lv.'+Math.min(5,Math.floor((p.xp||0)/100)+1)+' · '+(p.role||'');
+    document.getElementById('pfBio').textContent=p.bio||'这位编纂者还没有留下简介。';
+    document.getElementById('pfXp').textContent=p.xp||0;
+    document.getElementById('pfFollowers').textContent=p.followers||0;
+    document.getElementById('pfFollowing').textContent=p.following||0;
+    document.getElementById('pfSubs').textContent=p.submissions||0;
+    document.getElementById('pfStreak').textContent=p.streak||0;
+    // 社交链接
+    try{var s=typeof p.socials==='string'?JSON.parse(p.socials||'{}'):(p.socials||{});var keys=Object.keys(s).filter(function(k){return s[k];});
+      document.getElementById('pfSocials').innerHTML=keys.map(function(k){return '<a href="'+esc(s[k])+'" target="_blank" rel="noopener">'+esc(k.toUpperCase())+' ↗</a>';}).join('');
+    }catch(e){}
+    // 专长
+    var ex=p.expertise||[];if(ex.length){document.getElementById('pfExpWrap').style.display='block';
+      document.getElementById('pfExpertise').innerHTML=ex.map(function(x){return '<span class="pf-tag">'+esc(x)+'</span>';}).join('');}
+    // 徽章
+    var mine=(p.featured_badges&&p.featured_badges.length)?p.featured_badges:[];
+    document.getElementById('pfBadgeCount').textContent='('+mine.length+')';
+    document.getElementById('pfBadges').innerHTML=mine.length?mine.map(function(c){return '<div class="badge-item"><div class="bicon">✦</div><b>'+esc(c)+'</b></div>';}).join(''):'<p style="color:var(--ink-dim)">尚未展示徽章。</p>';
+    // 作品集（从 submissions 表按 handle 读）
+    window.XVCloud.get('submissions','select=id,title_cn,category,upvotes,views,status&author=eq.'+encodeURIComponent(h)+'&limit=30').then(function(subs){
+      var box=document.getElementById('pfSubs');
+      if(!subs||!subs.length){box.innerHTML='<p style="color:var(--ink-dim)">还没有提交档案。<a href="/submit" style="color:var(--blood)">去提交 →</a></p>';return;}
+      box.innerHTML=subs.map(function(s){return '<a href="/community" class="card-panel"><div class="u-code">#'+s.id+' · '+esc((s.category||'').toUpperCase())+' · '+(s.status||'')+'</div><div style="font-family:var(--serif);font-size:19px;color:var(--bone);margin:8px 0">'+esc(s.title_cn)+'</div><div style="color:var(--ink-dim);font-size:13px">▲ '+(s.upvotes||0)+' · '+(s.views||0)+' 次观测</div></a>';}).join('');
+    }).catch(function(){document.getElementById('pfSubs').innerHTML='<p style="color:var(--ink-dim)">暂无作品数据</p>';});
+    // 关注/粉丝
+    loadRelation(h,'followers','pfFollowersList');loadRelation(h,'following','pfFollowingList');
+    document.getElementById('pfRelation').style.display='grid';
+    // 操作按钮
+    var m2=me();var acts=document.getElementById('pfActions');
+    if(m2&&m2.handle&&m2.handle.toLowerCase()===h.toLowerCase()){
+      acts.innerHTML='<a href="/profile/edit" class="btn btn-filled">✎ 编辑档案</a>';
+    }else{
+      acts.innerHTML='<button class="btn btn-filled" id="pfFollowBtn" onclick="pfToggleFollow()">+ 关注</button>';
+    }
+  }).catch(function(e){document.getElementById('pfName').textContent='加载失败';});
+}
+function loadRelation(h,dir,elId){
+  if(!window.XVCloud)return;
+  window.XVCloud.rpc('xv_follow_list',{p_handle:h,p_dir:dir}).then(function(list){
+    var box=document.getElementById(elId);list=list||[];
+    box.innerHTML=list.length?list.slice(0,12).map(function(u){return '<a class="pf-rel-item" href="/u/'+esc(u.handle)+'"><span class="av">'+esc((u.display_name||u.handle||'?').charAt(0))+'</span><b>'+esc(u.display_name||u.handle)+'</b><small>@'+esc(u.handle)+'</small></a>';}).join(''):'<p style="color:var(--ink-dim);font-size:12px">暂无</p>';
+  }).catch(function(){});
+}
+function pfToggleFollow(){
+  var m=me();if(!m||!m.handle){location.href='/login';return;}
+  var b=document.getElementById('pfFollowBtn');b.disabled=true;
+  window.XVCloud.insert('follows',{follower:m.handle,followee:PF.handle}).then(function(){b.textContent='已关注 ✓';b.disabled=false;}).catch(function(){b.textContent='已关注 ✓';b.disabled=false;});
+}
+document.addEventListener('DOMContentLoaded',loadProfile);
 </script>
 {% endblock %}
