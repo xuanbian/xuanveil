@@ -20,8 +20,9 @@ RELEASES = [
             "【凭据指引】新增 docs/23 PAT/连接串获取步骤、docs/24 Auth+付费体系可执行迁移 SQL，run_rls_migration.py 支持 --sql 指定任意迁移文件；PAT 到位即可一键迁移",
             "【真实收款】支持中心升级为真钱收款：个人微信/支付宝扫码 → 填账号+金额+单号登记 → 站长核对到账加币（订单写 recharge_orders，失败降级本地+可复制凭证）；收款码经 static/recharge_config.json 可配置，未配置时明确显示占位警告（不伪造收款码）",
             "【支付回调骨架】Worker 内建 /api/pay/notify 微信支付V3回调：RSA-SHA256验签(WebCrypto)+fail-closed，未配商户密钥返回503；docs/24 追加 recharge_orders/recharge_coins/xv_confirm_recharge；docs/25 给出个人码与商户号两条并行完整接入步骤",
+            "【迁移落地 v1.9.2-final】用户提供 PAT/DSN 后一键执行 docs/24 合并迁移：users.auth_id、profiles/orders/entitlements/votes/recharge_orders/recharge_coins 六表、xv_me/xv_fulfill_order/xv_confirm_recharge/increment_upvote_dedup 四函数全部建成，12 项验证 PASS，测试数据清理完成；修复 bigserial sequence 权限遗漏导致的 anon 登记 42501；实测收款登记 HTTP 201、投票去重同 voter 连投只 +1；修复并上线真实微信收款码（一个普通的人(*光)），浏览器实测弹窗显示真实码、零 JS 错误",
         ],
-        "detail": "本轮在体检基础上做真实交互复现，修复对比器静态渲染与游戏厅 odd 崩溃两个确凿 BUG；落地真实收款（个人码立即可用+商户号全自动代码备好）。需数据库凭据的加固点（投票去重、Auth、收款表）已备好可执行迁移，待 PAT/DSN 到位执行。",
+        "detail": "本轮在体检基础上做真实交互复现，修复对比器静态渲染与游戏厅 odd 崩溃两个确凿 BUG；落地真实收款（个人码立即可用+商户号全自动代码备好）。凭 PAT/DSN 已执行 docs/24 全部迁移并验证 PASS：Auth 升级、付费六表、投票服务端去重、测试数据清理、收款表落地；修复 sequence 权限 BUG 并上线真实微信收款码。",
     },
     {
         "version": "1.9.1", "codename": "明辨卷 / CLARITY", "date": "2026", "current": False,

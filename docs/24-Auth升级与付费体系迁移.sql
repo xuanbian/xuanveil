@@ -105,6 +105,7 @@ CREATE POLICY orders_own_read ON public.orders FOR SELECT TO authenticated USING
 REVOKE ALL ON public.orders FROM anon, authenticated;
 GRANT SELECT ON public.orders TO authenticated;
 GRANT ALL ON public.orders TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.orders_id_seq TO service_role;
 
 -- 2.3 权益发放记录：支付回调幂等去重的关键表
 CREATE TABLE IF NOT EXISTS public.entitlements (
@@ -122,6 +123,7 @@ CREATE POLICY entitlements_own_read ON public.entitlements FOR SELECT TO authent
 REVOKE ALL ON public.entitlements FROM anon, authenticated;
 GRANT SELECT ON public.entitlements TO authenticated;
 GRANT ALL ON public.entitlements TO service_role;
+GRANT USAGE, SELECT ON SEQUENCE public.entitlements_id_seq TO service_role;
 
 -- 2.4 支付回调：验签后由 service_role 调用，幂等发货
 CREATE OR REPLACE FUNCTION public.xv_fulfill_order(
@@ -217,6 +219,8 @@ CREATE POLICY recharge_own_read ON public.recharge_orders FOR SELECT TO anon, au
 REVOKE ALL ON public.recharge_orders FROM anon, authenticated;
 GRANT INSERT, SELECT ON public.recharge_orders TO anon, authenticated;
 GRANT ALL ON public.recharge_orders TO service_role;
+-- bigserial 自增主键依赖 sequence，必须单独授予 USAGE，否则 anon INSERT 报 permission denied
+GRANT USAGE, SELECT ON SEQUENCE public.recharge_orders_id_seq TO anon, authenticated;
 -- 站长确认到账：仅 service_role 可更新状态（后台经 Worker service_role 代理调用）
 GRANT UPDATE(status) ON public.recharge_orders TO service_role;
 

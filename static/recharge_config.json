@@ -3,11 +3,11 @@
   "mode": "personal",
   "notice": "个人收款码 · 扫码付款后请填写下方登记，站长核对微信到账后为你加币",
   "qr": {
-    "wechat": "/static/images/pay-placeholder.svg",
+    "wechat": "/static/images/wechat-pay.png",
     "alipay": ""
   },
   "account": {
-    "wechat": "请在 docs/25 教程里替换为你的微信号或微信昵称",
+    "wechat": "一个普通的人(*光)",
     "alipay": ""
   },
   "packages": [
