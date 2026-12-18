@@ -439,7 +439,7 @@ export default {
         f.write("/setup  /  302\n")              # 初始化向导 → 首页
         f.write("/logout  /  302\n")             # 退出 → 首页
         f.write("/u/*  /ucard  200\n")       # 用户主页：重写到美化后路径 /ucard（对应 ucard.html），避免二次规范化循环
-        f.write("/profile/edit  /profile_edit/index.html  200\n")  # 档案编辑器
+        f.write("/profile/edit  /profile_edit  200\n")  # 档案编辑器（重写到美化后路径，避免 308）
         f.write("/*  /index.html  200\n")        # 其余未知路径 → 首页(200, 无 404)
     print("  路由: _redirects(动态死链跳转 + /* 200兜底, 无404)")
 
