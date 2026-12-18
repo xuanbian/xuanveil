@@ -6,7 +6,18 @@
 
 RELEASES = [
     {
-        "version": "1.8.0", "codename": "封锁卷 / QUARANTINE", "date": "2026", "current": True,
+        "version": "1.8.1", "codename": "铁壁卷 / BULWARK", "date": "2026", "current": True,
+        "title_cn": "RLS 根治 · 密钥入密 · 主题面板全适配",
+        "highlights": [
+            "【绕过根治】执行 RLS v1.1：撤销 anon 对 users/events/visitors 的全部表级权限与策略（含 FORCE RLS），即使口令泄露也无法直连拖库；anon 直连全部 401，公开社区/埋点/排行榜不受影响",
+            "【密钥加固】service_role 密钥改存 Cloudflare Secret（env.SB_SERVICE_KEY），不再落代码与 git；口令 ACCESS_CODE 入 Secret 并 fail-closed；Worker 敏感端点仅口令通过后以 service_role 代理，不再向 Supabase 透传口令",
+            "【体验修复】修复左上角主题面板被 body overflow-x:hidden 裁切只显示一半的 BUG，改为视口自适应 fixed 定位 + 边缘钳制，280px~4K 全设备完整可见；点击外部/滚动自动关闭",
+            "【审计留档】新增 docs/15 绕过审计、docs/16 根治迁移、docs/17 全维度介绍，广告方案数据同步至 30 游戏 / 20 广告位",
+        ],
+        "detail": "本轮针对部署后绕过审计发现的口令公开可绕数据库问题做根治，并修复移动端主题面板裁切，全维度体验与推广材料同步更新。",
+    },
+    {
+        "version": "1.8.0", "codename": "封锁卷 / QUARANTINE", "date": "2026", "current": False,
         "title_cn": "RLS 封锁 · 零漏洞依赖 · 三十游戏 · 十八夜班",
         "highlights": [
             "【严重漏洞修复】执行 Supabase RLS 迁移：清除历史 xv_obs_* 全放行策略，anon 无法再直读 events/visitors/users，xv_admin_overview 无口令返回 GATE_REQUIRED；4 项验证全 PASS，公开社区与埋点写入不受影响",

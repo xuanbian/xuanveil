@@ -181,9 +181,55 @@
     }
   });
 
-  /* ---------- 面板开关 ---------- */
+  /* ---------- 面板开关（自适应视口，杜绝被 body overflow-x:hidden 裁切） ---------- */
+  function clampPanel(p) {
+    if (!p) return;
+    p.style.maxWidth = '';
+    var pad = 10; // 视口左右安全边距
+    var btn = p.previousElementSibling; // 触发按钮
+    var br = btn ? btn.getBoundingClientRect() : {left: pad, bottom: 60, right: 100};
+    var pw = p.offsetWidth || 200;
+    // 期望：面板左缘对齐按钮左缘；向右展开。若右侧放不下，则改为右缘对齐视口右缘。
+    var left = br.left;
+    if (left + pw > window.innerWidth - pad) left = window.innerWidth - pad - pw;
+    if (left < pad) left = pad;
+    // fixed 定位：脱离 sticky/flex 布局，彻底避免祖先与 overflow-x:hidden 的裁切。
+    p.style.position = 'fixed';
+    p.style.top = (br.bottom + 6) + 'px';
+    p.style.left = left + 'px';
+    p.style.right = 'auto';
+    p.style.maxWidth = Math.max(pw, window.innerWidth - pad * 2) + 'px';
+  }
+  function resetPanel(p) {
+    if (!p) return;
+    p.style.position = '';
+    p.style.top = '';
+    p.style.left = '';
+    p.style.right = '';
+    p.style.maxWidth = '';
+  }
   window.XVTogglePanel = function (id) {
     var p = document.getElementById(id);
-    if (p) p.classList.toggle('open');
+    if (!p) return;
+    var willOpen = !p.classList.contains('open');
+    p.classList.toggle('open', willOpen);
+    if (willOpen) clampPanel(p); else resetPanel(p);
   };
+  // 视口变化/滚动时：开着就重新钳制，滚动则关闭（避免 fixed 面板脱离按钮飘走）。
+  window.addEventListener('resize', function () {
+    var p = document.getElementById('themePanel');
+    if (p && p.classList.contains('open')) clampPanel(p);
+  });
+  window.addEventListener('scroll', function () {
+    var p = document.getElementById('themePanel');
+    if (p && p.classList.contains('open')) { p.classList.remove('open'); resetPanel(p); }
+  }, {passive: true});
+  // 点击面板外部关闭（含主题面板），提升体验。
+  document.addEventListener('click', function (e) {
+    var p = document.getElementById('themePanel');
+    if (!p || !p.classList.contains('open')) return;
+    var btn = p.previousElementSibling;
+    if (p.contains(e.target) || (btn && btn.contains(e.target))) return;
+    p.classList.remove('open'); resetPanel(p);
+  });
 })();

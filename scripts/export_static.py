@@ -57,7 +57,7 @@ def main():
     ap.add_argument("--sb-url", default=os.environ.get("SUPABASE_URL", "https://mnyqrkvwrehdwstqvhvu.supabase.co"), help="Supabase URL")
     # anon key 为公开密钥（Supabase 设计如此，安全由 RLS 保证），内置默认值确保 CI 无需额外配置
     ap.add_argument("--sb-anon", default=os.environ.get("SUPABASE_ANON", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1ueXFya3Z3cmVoZHdzdHF2aHZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0OTQzMjksImV4cCI6MjExMzA3MDMyOX0.MHVz_9c452SWLiOD5jSQIBpmjL7XBGeJPB1h2zv9IMc"), help="Supabase anon key")
-    ap.add_argument("--access-code", default=os.environ.get("ACCESS_CODE", "xuanveil2026"), help="观测台访问口令（默认 xuanveil2026；留空则不启用门禁）")
+    ap.add_argument("--access-code", default=os.environ.get("ACCESS_CODE", ""), help="观测台访问口令（必须经环境变量/参数提供；不再内置明文默认值，未配置则 fail-closed）")
     args = ap.parse_args()
     if args.access_code:
         os.environ["ACCESS_CODE"] = args.access_code
@@ -178,9 +178,13 @@ const ENDPOINTS = {
 const ORIGIN = '__ORIGIN__';
 const SB_URL = '__SB_URL__';
 const SB_ANON = '__SB_ANON__';
-// 访问口令：优先读取 Cloudflare 环境变量 ACCESS_CODE（可在仪表盘随时修改，无需重新部署），
-// 否则使用导出时内置的默认值。留空才会关闭门禁。
+// 访问口令：仅从 Cloudflare Secret ACCESS_CODE 读取，不再内置明文默认值。
+// 未在 CF 配置 secret 时门禁默认拒绝敏感端点（fail-closed），彻底杜绝源码泄露口令。
 const ACCESS_CODE_DEFAULT = '__ACCESS_CODE__';
+// service_role 密钥仅存在于 Cloudflare Secret，绝不写入静态文件或 git。
+// 仅敏感端点在口令校验通过后使用；Supabase 层 service_role 具备 BYPASSRLS。
+const SB_SERVICE = 'env.SB_SERVICE_KEY';
+function svcKey(env) { return (env && env.SB_SERVICE_KEY) || ''; }
 const ALLOWED_ORIGINS = ['__ORIGIN__', 'https://xuanveil.pages.dev', 'https://mnyqrkvwrehdwstqvhvu.supabase.co'];
 // 安全响应头：限制跨源/点击劫持/MIME 嗅探/引用来源泄露。
 const SEC_HEADERS = {
@@ -217,7 +221,7 @@ function isGated(method, path) {
 }
 function gateDenied(request, env) {
   var code = (env && env.ACCESS_CODE) || ACCESS_CODE_DEFAULT;
-  if (!code) return false;                   // 明确留空 → 门禁关闭
+  if (!code) return true;                    // 未配置口令 → fail-closed，一律拒绝敏感端点
   return request.headers.get('X-AV-Code') !== code;
 }
 // CSRF 纵深：对会改变服务端状态的写请求，校验 Origin 必须来自本站白名单。
@@ -262,15 +266,22 @@ export default {
       }
     }
     const p = url.pathname;
-    // 常驻后端代理：/api/sb/<path> → Supabase REST（同源，避免 CORS，anon key 由服务端注入）
+    // 常驻后端代理：/api/sb/<path> → Supabase REST（同源，避免 CORS，密钥由服务端注入）
     if (p.startsWith('/api/sb/') && SB_URL && SB_ANON) {
       const sub = p.slice('/api/sb/'.length);
       const target = SB_URL + '/rest/v1/' + sub + url.search;
+      // 根治：敏感端点的读取改用 service_role（仅在 CF Secret 中），口令门禁已在上方通过。
+      // anon 直连因 RLS + 表级 REVOKE 已完全无法读取，彻底封死绕过面。
+      const sensitive = isGated(request.method, p);
+      var key = SB_ANON;
+      if (sensitive) {
+        key = svcKey(env);
+        if (!key) return new Response(JSON.stringify({error:'后端密钥未配置', code:'SERVICE_KEY_MISSING'}), {status:503, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
+      }
       try {
-        const h = {'Content-Type':'application/json','apikey':SB_ANON,'Authorization':'Bearer ' + SB_ANON};
+        const h = {'Content-Type':'application/json','apikey':key,'Authorization':'Bearer ' + key};
         const prefer = request.headers.get('Prefer'); if (prefer) h['Prefer'] = prefer;
-        // 透传访问口令给 Supabase RLS（xv_gate_ok 依赖此头）
-        const avc = request.headers.get('X-AV-Code'); if (avc) h['X-AV-Code'] = avc;
+        // 不再向 Supabase 透传 X-AV-Code：口令只用于 Worker 门禁，不离开边缘节点。
         const init = {method: request.method, headers: h, redirect:'follow'};
         if (request.method !== 'GET' && request.method !== 'HEAD') init.body = request.body;
         const r = await fetch(target, init);

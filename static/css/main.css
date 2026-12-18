@@ -488,6 +488,11 @@ body.textured{background-image:url('/static/images/bg_texture.webp');background-
 .theme-panel{position:absolute;top:38px;right:0;background:var(--panel);border:1px solid var(--line);padding:10px;min-width:200px;display:none;flex-direction:column;gap:6px;z-index:1200;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 .theme-panel.open{display:flex}
 .theme-panel .tp-title{font-family:var(--mono);font-size:10px;color:var(--ink-dim);letter-spacing:.12em;padding:2px 4px 6px;border-bottom:1px solid var(--line)}
+/* 窄屏兜底：主题面板改为左对齐展开，避免 right:0 把面板推到视口左外侧被 overflow-x:hidden 裁切。
+   JS clampPanel 会在打开时进一步按实际视口精确定位。 */
+@media(max-width:900px){
+  .theme-panel{right:auto;left:0;max-width:calc(100vw - 20px)}
+}
 .theme-opt{display:flex;align-items:center;gap:10px;padding:8px 6px;cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--ink);border:1px solid transparent;transition:.2s}
 .theme-opt:hover{background:var(--bg2)}
 .theme-opt.active{border-color:var(--blood);color:var(--bone)}
