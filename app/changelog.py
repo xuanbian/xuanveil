@@ -6,7 +6,19 @@
 
 RELEASES = [
     {
-        "version": "1.9.1", "codename": "明辨卷 / CLARITY", "date": "2026", "current": True,
+        "version": "1.9.2", "codename": "体检卷 / CHECKUP", "date": "2026", "current": True,
+        "title_cn": "全栈 BUG 体检 · 多账号隔离实测 · 付费方案评估",
+        "highlights": [
+            "【全路由体检】本地 79 个 GET 路由 + 线上 55 个页面全量冒烟：零 500、零 5xx；14 个核心页面经无头浏览器 CDP 抓取运行时 console/pageerror，零 JS 错误；16 个前端 JS 文件语法全通过；8 个 4xx 均为预期鉴权或前端拦截路由",
+            "【联机真实性】实测同源代理 /api/sb/* 真实连通 Supabase：submissions 返回真实记录、anon 直连 users 被 42501 拒绝（RLS 根治生效）、口令门禁 events=401、xv_admin_overview 数据库层拒绝；投票 RPC 正常自增",
+            "【多账号隔离】实测注册/登录两个账号（密码校验生效、返回无 pw_hash/email 泄露）、跨设备登录态不串号、收藏按 uid=eq.handle 正确过滤；社区投稿为设计上的全站公开；私有表 favorites/follows/votes 空且不可越权写（anon DELETE 被 42501 拒绝）",
+            "【APP 核验】APK 有效签名、加载 https://xuanveil.pages.dev/、线上与本地 MD5 一致可下载；站点为静态多页（非 SPA），下载链路正常",
+            "【付费评估】新增 docs/21 付费/氪金评估：技术可做但真钱需支付资质；给出赞助→会员→虚拟币的渐进路径、Auth 升级前置条件与合规清单",
+        ],
+        "detail": "本轮为全面体检：未发现需要改代码的功能性 BUG，系统健康（详见 docs/22 体检报告）。识别出两项需数据库凭据才能落地的加固点（投票服务端去重、Auth 升级），已给出可执行方案待凭据到位执行。",
+    },
+    {
+        "version": "1.9.1", "codename": "明辨卷 / CLARITY", "date": "2026", "current": False,
         "title_cn": "消除 SEO 误判 · 交互页 noscript 兜底 · 全维度终极介绍",
         "highlights": [
             "【SEO 误判修复】针对抓取工具把静态多页站误判为 SPA、把 /register 与 /identify 报为「错误/未开放」的问题：为两个交互页补充 noscript 纯 HTML 功能说明，不执行 JS 的爬虫也能读到完整内容；实测两页 noscript 兜底 298/329 字，Googlebot/Baiduspider/ScreamingFrog UA 全部 HTTP 200",
