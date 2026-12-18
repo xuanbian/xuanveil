@@ -23,6 +23,7 @@ RELEASES = [
             "【迁移落地 v1.9.2-final】用户提供 PAT/DSN 后一键执行 docs/24 合并迁移：users.auth_id、profiles/orders/entitlements/votes/recharge_orders/recharge_coins 六表、xv_me/xv_fulfill_order/xv_confirm_recharge/increment_upvote_dedup 四函数全部建成，12 项验证 PASS，测试数据清理完成；修复 bigserial sequence 权限遗漏导致的 anon 登记 42501；实测收款登记 HTTP 201、投票去重同 voter 连投只 +1；修复并上线真实微信收款码（一个普通的人(*光)），浏览器实测弹窗显示真实码、零 JS 错误",
             "【后台一键加币】观测台 /admin 新增「💰 充值加币」标签页：列出待核对订单、一键确认加币、手动订单号核对、幂等保证（重复点只加一次）；Worker 新增口令门禁+service_role 代理端点，数据库层实测首次加 6800/重复不重复加/余额正确/订单转 paid。观测台口令重置为 xuanveil2026 并写入 CF Secret，解决「进不去没用过」问题",
             "【设备自动识别适配】新增内联设备检测脚本（最早运行避免布局闪动）给 html 打 w-xs/sm/md/lg、touch/mouse、fine/coarse、landscape/portrait、dpr-N 标记 + xv_device.css 精准适配层；47 页双视口扫描零 JS 错误、手机视口无横向溢出；商户号方案按站长决定停用（回调返回 410）",
+            "【管理入口+口令更新】主导航新增「🔐 管理」直达 /admin 观测台（全站可见）；观测台口令更换为 Li110105（旧 xuanveil2026 作废）——同步更新 CF Pages Secret ACCESS_CODE、导出默认口令并重新部署，线上实测新口令过门禁、旧口令 401 拒绝、首页导航入口已生效",
         ],
         "detail": "本轮在体检基础上做真实交互复现，修复对比器静态渲染与游戏厅 odd 崩溃两个确凿 BUG；落地真实收款（个人码立即可用+商户号全自动代码备好）。凭 PAT/DSN 已执行 docs/24 全部迁移并验证 PASS：Auth 升级、付费六表、投票服务端去重、测试数据清理、收款表落地；修复 sequence 权限 BUG 并上线真实微信收款码。新增观测台「充值加币」后台（一键加币+幂等）、设备自动识别适配层、重置观测台口令；商户号方案停用。",
     },

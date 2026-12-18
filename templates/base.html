@@ -120,6 +120,7 @@ window.addEventListener('orientationchange',function(){setTimeout(classify,180);
     <a href="/square" class="{% if request.url.path=='/square' %}active{% endif %}" style="color:var(--gold)">✦ 广场</a>
     <a href="/community" class="{% if request.url.path=='/community' %}active{% endif %}">社群</a>
     <a href="/support" class="{% if request.url.path=='/support' %}active{% endif %}" style="color:var(--gold)">❤ 支持</a>
+    <a href="/admin" class="{% if request.url.path=='/admin' or request.url.path=='/control' %}active{% endif %}" style="color:var(--blood-bright)" title="管理后台 / 观测台">🔐 管理</a>
     <a href="/submit" class="nav-cta">+ 提交</a>
   </nav>
 </header>

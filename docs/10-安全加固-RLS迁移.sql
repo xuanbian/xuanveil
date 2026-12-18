@@ -18,7 +18,9 @@ LANGUAGE plpgsql STABLE AS $$
 DECLARE
   hdrs json;
   supplied text;
-  expected text := 'xuanveil2026';  -- 与站点默认口令一致；可在下方 ALTER 覆盖
+  expected text := 'Li110105';  -- 当前口令（2026-12-18 更新，旧 xuanveil2026 已作废）。
+  -- 注：现网门禁以 Cloudflare Worker 的 ACCESS_CODE Secret 为准，口令不再透传给 Supabase；
+  -- 此函数仅作历史兼容（service_role 直通），无需因换口令重跑本迁移。
 BEGIN
   BEGIN hdrs := current_setting('request.headers', true)::json; EXCEPTION WHEN OTHERS THEN hdrs := '{}'::json; END;
   supplied := NULLIF(lower(hdrs->>'x-av-code'), '');
