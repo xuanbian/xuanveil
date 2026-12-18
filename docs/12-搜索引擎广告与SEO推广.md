@@ -81,4 +81,54 @@
 
 ---
 
+## 六、本轮实际投送记录（2026-12-18，已执行）
+
+在投送前先修复了一个致命 SEO BUG：`sitemap.xml` 全站 1590 条 URL 与 `robots.txt` 曾是占位域名（`127.0.0.1:8043` / `xuanveil.example.com`），已改用真实域名 `https://xuanveil.pages.dev` 并重新部署。
+
+| 动作 | 平台 | 状态 | 效果 |
+|---|---|---|---|
+| IndexNow 实时推送全站 1590 URL | Bing / Yandex / Seznam / NAVER | ✅ HTTP 200 | 分钟级抓取，无需账号 |
+| IndexNow key 验证文件部署 | 站点根目录 `<key>.txt` | ✅ 线上可访问 | IndexNow 协议要求 |
+| ping sitemap | Google | ⚠ 沙箱出口超时 | 建议用 Search Console 手动提交兜底 |
+| 一键复投脚本 | `scripts/submit_search.py` | ✅ 已落地 | 每次更新内容后重跑即可 |
+
+> 说明：IndexNow 是**真正无需注册、可自动执行**的实时收录协议，Bing 生态已完整支持；Google 未加入 IndexNow，需通过 Search Console 提交（需账号，见下）。
+
+## 七、免费平台清单（需注册/人工，附直达入口）
+
+### A. 搜索引擎站长平台（免费，优先验证站点所有权后提交 sitemap）
+| 平台 | 提交入口 | 备注 |
+|---|---|---|
+| Google Search Console | https://search.google.com/search-console | 全球最大；验证后提交 sitemap，Indexing→Sitemaps |
+| Bing Webmaster Tools | https://www.bing.com/webmasters/ | 已通过 IndexNow 推送，仍建议验证看数据 |
+| 百度搜索资源平台 | https://ziyuan.baidu.com/ | 国内份额第一；普通站点需 1-3 个月观察期 |
+| 360 站长平台 | https://zhanzhang.so.com/ | 提交 `sitemap.xml` |
+| 搜狗站长平台 | https://zhanzhang.sogou.com/ | 搜狗 + 微信搜索生态 |
+| 神马搜索（UC） | https://zhanzhang.sm.cn/ | 移动端 UC 默认搜索 |
+| 头条搜索 | https://zhanzhang.toutiao.com/ | 今日头条生态 |
+| Yandex Webmaster | https://webmaster.yandex.com/ | 支持 IndexNow，出海可提交 |
+
+### B. 高权重免费外链/目录（新站冷启动，免费队列通常需排期 30-60 天）
+| 平台 | 提交入口 | 适配 |
+|---|---|---|
+| Product Hunt | https://www.producthunt.com/posts/new | 出海产品首发，AI/工具属性 |
+| StartupBase | https://startupbase.io/launch | Web 软件/初创产品，DR75 |
+| TinyLaunch | https://www.tinylaunch.com/ | 微型 SaaS/独立工具 |
+| PitchWall | https://pitchwall.co/submit | 通用初创，免费排队 |
+| AI Tool Trek | https://aitooltrek.com/submit | AI 垂直工具（玄帷 AI 引擎适配） |
+| aiseo 导航/花猫导航 | https://huamaodh.com/ | 中文导航站收录，主动提交 |
+
+### C. 内容/社区软文（免费，需人工发文，长期引流）
+知乎（回答怪谈/SCP 相关问题并引用具体档案页）、豆瓣小组（SCP/怪谈/文字游戏）、百度贴吧、小红书、B站（游戏/剧情实况）、简书、今日头条号、百家号、搜狐号。
+**话术要点**：以"分享一个原创开放异常档案平台"的真实体验角度发，避免硬广；深链到具体档案页/游戏页比只发首页更易被收录。
+
+### D. 分类信息/供求平台（免费发布，国内收录快）
+易发布网 yifabu.com、百姓网、列表网、黄页88、志趣网、八方资源网、顺企网、易登网、今发布网。
+> 这些平台适合"网站推广服务"类信息发布，内容真实合规即可免费挂；置顶/刷新等增值服务收费，非必需。
+
+**执行优先级**：A（搜索引擎，最高）→ B（高权重外链，提升域名信任）→ C/D（内容与分类信息，长尾流量）。
+**复用**：内容更新后运行 `python3.11 scripts/submit_search.py` 一键重推 IndexNow。
+
+---
+
 > 记录，是唯一的收容。让更多人记起这帷幕。署名：玄编

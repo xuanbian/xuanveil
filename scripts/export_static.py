@@ -214,7 +214,9 @@ const GATED = [
   {m:['GET'], p:/^\/api\/sb\/events(\?|$)/},
   {m:['GET'], p:/^\/api\/sb\/visitors(\?|$)/},
   {m:['GET'], p:/^\/api\/sb\/users(\?|$)/},
-  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_admin_overview(\?|$)/}
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_admin_overview(\?|$)/},
+  // 后台管理写操作（广告位等）：需口令 + service_role 代理，杜绝 anon 越权改数据
+  {m:['POST','PATCH','DELETE'], p:/^\/api\/sb\/ads(\?|$)/}
 ];
 function isGated(method, path) {
   return GATED.some(function (g) { return g.m.indexOf(method) >= 0 && g.p.test(path); });
@@ -320,6 +322,12 @@ export default {
 """.replace("__ORIGIN__", worker_origin).replace("__SB_URL__", args.sb_url.rstrip("/")).replace("__SB_ANON__", args.sb_anon).replace("__ACCESS_CODE__", os.environ.get("ACCESS_CODE", ""))
         with open(os.path.join(OUT, "_worker.js"), "w") as f:
             f.write(worker_js)
+        # IndexNow 验证 key（公开，无安全风险）：每次导出都生成，确保 CI/本地 key 一致稳定。
+        INDEXNOW_KEY = "a19c8aa303ee4e63b779628d69aaf7d6"
+        with open(os.path.join(OUT, INDEXNOW_KEY + ".txt"), "w") as f:
+            f.write(INDEXNOW_KEY)
+        with open(os.path.join(OUT, "indexnow_key.txt"), "w") as f:
+            f.write(INDEXNOW_KEY)
         with open(os.path.join(OUT, "_routes.json"), "w") as f:
             f.write('{"version":1,"include":["/api/*","/login","/register","/submit","/community/upvote/*"],"exclude":[]}\n')
         # _headers：Cloudflare Pages 原生安全响应头，覆盖所有页面（含不经过 Worker 的静态页）。
