@@ -35,6 +35,7 @@
       <button class="ad-tab" data-t="visitors">👥 访客名录</button>
       <button class="ad-tab" data-t="users">✒ 注册用户</button>
       <button class="ad-tab" data-t="charts">📊 行为分析</button>
+      <button class="ad-tab" data-t="recharge">💰 充值加币</button>
       <button class="ad-tab" data-t="ads">📢 广告位管理</button>
     </div>
 
@@ -60,6 +61,18 @@
         <div class="ad-chartbox"><h4>◆ 事件类型分布 / 7D</h4><canvas id="chDonut" width="300" height="240"></canvas><div id="chLegend" class="ad-legend"></div></div>
         <div class="ad-chartbox"><h4>◆ 访问趋势 / 7D</h4><canvas id="chLine" width="420" height="240"></canvas></div>
       </div>
+    </div>
+
+    <!-- 充值加币 -->
+    <div class="ad-panel" data-p="recharge" style="display:none">
+      <p style="color:var(--ink-dim);font-size:13px;margin-bottom:8px">用户微信扫码付款后在支持页登记订单，你在此核对到账后<strong style="color:var(--gold)">一键加币</strong>。核对依据是微信收款账单里的金额与时间，与下方订单比对。</p>
+      <div class="ad-rc-tools">
+        <input id="rcOrderInput" placeholder="手动输入订单号（如 XV...）" style="flex:1;min-width:180px;background:var(--bg2);border:1px solid var(--line);color:var(--bone);padding:9px 11px;font-family:var(--mono);font-size:12px">
+        <button class="btn" onclick="rcConfirmManual()">✓ 核对并加币</button>
+        <button class="btn btn-ghost" onclick="loadRecharge()">↻ 刷新订单</button>
+      </div>
+      <div id="rcOrders" style="margin-top:14px"><div class="ad-empty">加载中…</div></div>
+      <div class="ad-rc-sum" id="rcSummary"></div>
     </div>
 
     <!-- 广告位 -->
@@ -114,7 +127,16 @@
 .ad-adform input{flex:1;min-width:130px;background:var(--bg2);border:1px solid var(--line);color:var(--bone);padding:9px 11px;font-family:var(--mono);font-size:12px}
 .ad-aditem{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);background:var(--panel);margin-bottom:8px}
 .ad-aditem .ad-adtitle{color:var(--bone);font-weight:700;flex:1;min-width:160px}.ad-aditem .ad-admeta{font-family:var(--mono);font-size:10px;color:var(--ink-dim)}
-@media(max-width:640px){.ad-ev{grid-template-columns:60px 1fr}.ad-ev-kind,.ad-ev-who{display:none}}
+.ad-rc-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ad-rc-item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:13px 15px;border:1px solid var(--line);background:var(--panel);margin-bottom:8px}
+.ad-rc-item.paid{border-color:#2e8b7a;opacity:.75}
+.ad-rc-no{font-family:var(--mono);font-size:11px;color:var(--gold);flex:1;min-width:150px;word-break:break-all}
+.ad-rc-meta{font-family:var(--mono);font-size:11px;color:var(--ink-dim)}
+.ad-rc-coin{font-family:var(--cinzel);font-size:18px;color:var(--bone)}
+.ad-rc-status{font-family:var(--mono);font-size:10px;padding:3px 9px;border:1px solid var(--blood);color:var(--blood-bright)}
+.ad-rc-status.paid{border-color:#2e8b7a;color:#3fbf7f}
+.ad-rc-sum{font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+@media(max-width:640px){.ad-ev{grid-template-columns:60px 1fr}.ad-ev-kind,.ad-ev-who{display:none}.ad-rc-item{gap:8px}.ad-rc-no{flex-basis:100%}}
 </style>
 <script>
 var C=window.XVCloud, AUTO=5*1000, timer=null, curKind='all';
@@ -229,13 +251,56 @@ function adAdd(){
 function adToggle(id,active){C.update('ads','id=eq.'+id,{active:active}).then(function(){loadAds();});}
 function adDel(id){if(!confirm('确认删除该广告位？'))return;C.remove('ads','id=eq.'+id).then(function(){loadAds();});}
 
-function loadAll(){loadOverview();loadFeed();loadVisitors();loadAds();}
+// ===== 充值加币后台 =====
+function rcMoney(fen){var n=(Number(fen)||0)/100;return '¥'+n.toFixed(n%1?2:0);}
+function rcTime(t){try{return new Date(t).toLocaleString('zh-CN',{hour12:false});}catch(e){return '-';}}
+function loadRecharge(){
+  if(!C||!C.available()){document.getElementById('rcOrders').innerHTML='<div class="ad-empty">云端不可用</div>';return;}
+  C.get('recharge_orders','select=*&order=created_at.desc&limit=100').then(function(rows){
+    var box=document.getElementById('rcOrders');
+    if(!rows||!rows.length){box.innerHTML='<div class="ad-empty">暂无充值订单 / No orders yet</div>';document.getElementById('rcSummary').textContent='';return;}
+    var pending=rows.filter(function(r){return r.status==='pending';}).length;
+    var paid=rows.filter(function(r){return r.status==='paid';}).length;
+    box.innerHTML=rows.map(function(r){
+      var isPaid=r.status==='paid';
+      var st=isPaid?'已加币':'待核对';
+      var btn=isPaid?'<span class="ad-rc-status paid">✓ 已发放</span>':
+        '<button class="btn btn-ghost" style="padding:6px 12px" onclick="rcConfirm(\''+esc(r.order_no)+'\')">✓ 确认加币</button>';
+      return '<div class="ad-rc-item'+(isPaid?' paid':'')+'">'+
+        '<span class="ad-rc-no" title="'+esc(r.order_no)+'">'+esc(r.order_no)+'</span>'+
+        '<span class="ad-rc-meta">@'+esc(r.handle||'?')+'</span>'+
+        '<span class="ad-rc-coin">'+esc(r.coins)+' 币</span>'+
+        '<span class="ad-rc-meta">'+rcMoney(r.amount)+'</span>'+
+        '<span class="ad-rc-meta" title="'+esc(r.txid||'')+'">单号 '+esc(String(r.txid||'-').slice(-10))+'</span>'+
+        '<span class="ad-rc-meta">'+rcTime(r.created_at)+'</span>'+
+        '<span class="ad-rc-status'+(isPaid?' paid':'')+'">'+st+'</span>'+btn+'</div>';
+    }).join('');
+    document.getElementById('rcSummary').textContent='共 '+rows.length+' 单 · 待核对 '+pending+' · 已加币 '+paid;
+  }).catch(function(e){document.getElementById('rcOrders').innerHTML='<div class="ad-empty">加载失败：'+esc(e.message||'')+'</div>';});
+}
+function rcConfirm(orderNo){
+  if(!orderNo)return;
+  if(!confirm('确认已收到这笔微信付款？\n订单 '+orderNo+'\n确认后将自动给用户加币（幂等，重复点不会重复加）。'))return;
+  C.rpc('xv_confirm_recharge',{p_order_no:orderNo}).then(function(j){
+    j=Array.isArray(j)?j[0]:j;
+    if(j&&j.ok){XVToast('已加币：'+(j.handle||'')+' +'+(j.coins_added||0)+' 币'+(j.duplicate?'（此前已发放）':''),'success');loadRecharge();}
+    else{XVToast('加币失败：'+((j&&j.error)||'未知错误'),'error');}
+  }).catch(function(e){XVToast('调用失败：'+(e.message||'HTTP '+(e.status||'')),'error');});
+}
+function rcConfirmManual(){
+  var v=(document.getElementById('rcOrderInput').value||'').trim();
+  if(!v){XVToast('请输入订单号','info');return;}
+  rcConfirm(v);
+}
+
+function loadAll(){loadOverview();loadFeed();loadVisitors();loadAds();loadRecharge();}
 // 标签切换
 document.getElementById('adTabs').addEventListener('click',function(e){
   var b=e.target.closest('.ad-tab');if(!b)return;
   document.querySelectorAll('.ad-tab').forEach(function(x){x.classList.remove('active');});b.classList.add('active');
   document.querySelectorAll('.ad-panel').forEach(function(p){p.style.display=p.getAttribute('data-p')===b.getAttribute('data-t')?'block':'none';});
   if(b.getAttribute('data-t')==='charts')loadOverview();
+  if(b.getAttribute('data-t')==='recharge')loadRecharge();
 });
 // 事件筛选
 function startDashboard(){

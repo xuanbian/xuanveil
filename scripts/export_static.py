@@ -216,7 +216,11 @@ const GATED = [
   {m:['GET'], p:/^\/api\/sb\/users(\?|$)/},
   {m:['POST'], p:/^\/api\/sb\/rpc\/xv_admin_overview(\?|$)/},
   // 后台管理写操作（广告位等）：需口令 + service_role 代理，杜绝 anon 越权改数据
-  {m:['POST','PATCH','DELETE'], p:/^\/api\/sb\/ads(\?|$)/}
+  {m:['POST','PATCH','DELETE'], p:/^\/api\/sb\/ads(\?|$)/},
+  // 充值订单后台：列出全部订单 + 一键确认加币。xv_confirm_recharge 仅 service_role 可调用，
+  // 必须经口令门禁后用 service_role 代理；用户自助登记(POST recharge_orders)不在门禁内，仍走 anon。
+  {m:['GET'], p:/^\/api\/sb\/recharge_orders(\?|$)/},
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_confirm_recharge(\?|$)/}
 ];
 function isGated(method, path) {
   return GATED.some(function (g) { return g.m.indexOf(method) >= 0 && g.p.test(path); });
@@ -267,41 +271,12 @@ export default {
         return new Response(JSON.stringify({error: String(e)}), {status: 502, headers: {...withSec(cors(request)), 'Content-Type': 'application/json'}});
       }
     }
-    // ===== 微信支付 V3 回调（商户号全自动发货）：资质到位后启用 =====
-    // 需在 Cloudflare 配置 Secret：WX_MCH_ID / WX_API_V3_KEY / WX_PAY_PUBLIC_KEY（微信支付平台公钥 PEM）
-    // 未配置密钥时 fail-closed，明确返回 503，绝不假装发货成功。
-    if (url.pathname === '/api/pay/notify' && request.method === 'POST') {
-      try {
-        var mch = env.WX_MCH_ID || '', v3key = env.WX_API_V3_KEY || '', pub = env.WX_PAY_PUBLIC_KEY || '';
-        if (!mch || !v3key || !pub) {
-          return new Response(JSON.stringify({code:'NOT_CONFIGURED', msg:'支付渠道未配置商户号密钥'}), {status:503, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
-        }
-        var bodyText = await request.text();
-        var sig = request.headers.get('Wechatpay-Signature') || '';
-        var serial = request.headers.get('Wechatpay-Serial') || '';
-        var timestamp = request.headers.get('Wechatpay-Timestamp') || '';
-        var nonce = request.headers.get('Wechatpay-Nonce') || '';
-        if (!sig || !timestamp || !nonce) {
-          return new Response(JSON.stringify({code:'BAD_SIGN_HEADER'}), {status:401, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
-        }
-        // --- RSA-SHA256 验签（WebCrypto）：验签串 = timestamp\nnonce\nbody\n ---
-        var msg = timestamp + '\n' + nonce + '\n' + bodyText + '\n';
-        function pemToDer(pem){var b=(pem||'').replace(/-----(BEGIN|END)[^-]+-----/g,'').replace(/\s+/g,'');var bin=atob(b);var u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer;}
-        var key = await crypto.subtle.importKey('spki', pemToDer(pub), {name:'RSASSA-PKCS1-v1_5', hash:'SHA-256'}, false, ['verify']);
-        var sigBuf = Uint8Array.from(atob(sig), function(c){return c.charCodeAt(0);});
-        var ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, sigBuf, new TextEncoder().encode(msg));
-        if (!ok) return new Response(JSON.stringify({code:'SIGN_INVALID'}), {status:401, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
-        // --- 验签通过：AES-256-GCM 解密 resource（API v3 密钥）---
-        var payload = JSON.parse(bodyText);
-        // TODO(资质到位后补全)：用 v3key 解密 payload.resource.ciphertext/nonce/associated_data，
-        // 得到 order_no/out_trade_no，标记订单 paid，再调用 Supabase RPC xv_fulfill_order 幂等发货。
-        // 此处返回 ACK 前必须确保发货幂等落库，避免微信重复通知导致重复发货。
-        return new Response(JSON.stringify({code:'SUCCESS', note:'验签通过；发货逻辑待资质到位后补全（见 docs/25）', out_trade_no:(payload.resource&&payload.resource.associated_data)||''}), {status:200, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
-      } catch (e) {
-        return new Response(JSON.stringify({code:'NOTIFY_ERROR', detail:String(e)}), {status:500, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
-      }
-    }
+    // 注：商户号全自动发货方案已按站长决定停用；当前仅保留个人收款码 + 后台核对加币流程。
     const p = url.pathname;
+    // 已停用的支付回调端点统一返回 410 Gone，避免被误用
+    if (p === '/api/pay/notify') {
+      return new Response(JSON.stringify({code:'DISABLED', msg:'商户号支付方案已停用，请使用个人收款码+后台核对加币'}), {status:410, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
+    }
     // 常驻后端代理：/api/sb/<path> → Supabase REST（同源，避免 CORS，密钥由服务端注入）
     if (p.startsWith('/api/sb/') && SB_URL && SB_ANON) {
       const sub = p.slice('/api/sb/'.length);

@@ -1,0 +1,38 @@
+/* 玄帷 · 设备自动识别适配层（署名玄编）
+ * 依赖 base.html 内联脚本给 <html> 打的 class：w-xs/sm/md/lg、touch/mouse、fine/coarse、landscape/portrait、dpr-N
+ * 只做「增强适配」，不覆盖主题色；与 main.css 的 @media 断点互补。
+ */
+
+/* 触控设备：更大的可点击区域、去掉桌面 hover 粘滞态
+ * touch 与 coarse 都视为触屏（pointer:coarse 是真机触屏的可靠信号，覆盖 iOS/Android） */
+html.touch a, html.touch button, html.touch .btn,
+html.coarse a, html.coarse button, html.coarse .btn{min-height:44px}
+html.touch .ad-tab, html.touch .su-tab, html.touch .ad-fchip,
+html.coarse .ad-tab, html.coarse .su-tab, html.coarse .ad-fchip{padding-top:14px;padding-bottom:14px}
+html.coarse *{-webkit-tap-highlight-color:transparent}
+html.fine a:hover, html.fine button:hover{transition:color .18s,border-color .18s,background .18s}
+
+/* 超小屏（<640px）：全局收紧间距、表格横向滚动、弹窗贴底 */
+html.w-xs .wrap{padding-left:14px;padding-right:14px}
+html.w-xs .ad-table-wrap, html.w-xs table{font-size:11px}
+html.w-xs .su-mask>div, html.w-xs .xvg-card{max-width:100%;border-radius:0}
+html.w-xs .section-title{font-size:clamp(26px,8vw,40px)}
+
+/* 小屏（<900px）：图表单列、KPI 两列、隐藏非必要装饰 */
+html.w-sm .ad-charts, html.w-xs .ad-charts{grid-template-columns:1fr}
+html.w-sm .ad-kpi, html.w-xs .ad-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.w-sm .ad-ev-label small, html.w-xs .ad-ev-label small{display:none}
+
+/* 平板竖屏：适度放大正文行高，提升可读性 */
+html.w-sm.portrait body{line-height:1.75}
+
+/* 横屏手机：压缩纵向 hero，避免内容被挤出首屏 */
+html.w-xs.landscape .ad-hero, html.w-sm.landscape .ad-hero{padding-top:18px;padding-bottom:10px}
+
+/* 高分屏：字体渲染更细腻 */
+html.dpr-2 body, html.dpr-3 body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+
+/* 减少动态效果偏好：关闭所有非必要动画（无障碍 + 低端设备省电） */
+@media(prefers-reduced-motion:reduce){
+  html *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
