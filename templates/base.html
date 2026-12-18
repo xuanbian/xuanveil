@@ -83,6 +83,7 @@ window.addEventListener('orientationchange',function(){setTimeout(classify,180);
 <link rel="icon" type="image/png" sizes="512x512" href="/static/icons/icon-512x512.png">
 <link rel="stylesheet" href="/static/css/main.css">
 <link rel="stylesheet" href="/static/css/xv_device.css">
+<link rel="stylesheet" href="/static/css/xv_adminmenu.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23070708'/%3E%3Crect x='10' y='10' width='44' height='44' fill='none' stroke='%23b8272d' stroke-width='2' transform='rotate(45 32 32)'/%3E%3Ctext x='32' y='42' font-size='28' fill='%23e5343d' text-anchor='middle'%3E玄%3C/text%3E%3C/svg%3E">
 {% block head %}{% endblock %}
 </head>
@@ -120,7 +121,19 @@ window.addEventListener('orientationchange',function(){setTimeout(classify,180);
     <a href="/square" class="{% if request.url.path=='/square' %}active{% endif %}" style="color:var(--gold)">✦ 广场</a>
     <a href="/community" class="{% if request.url.path=='/community' %}active{% endif %}">社群</a>
     <a href="/support" class="{% if request.url.path=='/support' %}active{% endif %}" style="color:var(--gold)">❤ 支持</a>
-    <a href="/admin" class="{% if request.url.path=='/admin' or request.url.path=='/control' %}active{% endif %}" style="color:var(--blood-bright)" title="管理后台 / 观测台">🔐 管理</a>
+    <span class="xv-adminmenu" id="xvAdminMenu">
+      <a href="/admin" class="{% if request.url.path=='/admin' or request.url.path=='/control' %}active{% endif %}" style="color:var(--blood-bright)" title="管理后台 / 观测台">🔐 管理</a>
+      <button class="xv-am-toggle" id="xvAmToggle" aria-label="管理菜单" aria-expanded="false">▾</button>
+      <div class="xv-am-drop" id="xvAmDrop">
+        <div class="xv-am-head">管理控制台 <small>CONTROL</small></div>
+        <a href="/admin"><span>📡</span><b>实时观测台</b><small>全部访客与操作</small></a>
+        <a href="/permissions"><span>🛡</span><b>权限设置</b><small>角色矩阵与用户任免</small></a>
+        <a href="/settings"><span>⚙</span><b>账户设置</b><small>资料 · 安全 · 偏好</small></a>
+        <div class="xv-am-sep"></div>
+        <a href="javascript:;" id="xvAmExit"><span>⏻</span><b>退出登录</b><small>清除本机登录态</small></a>
+        <a href="javascript:;" id="xvAmLock"><span>🔒</span><b>锁定门禁</b><small>清除观测台口令</small></a>
+      </div>
+    </span>
     <a href="/submit" class="nav-cta">+ 提交</a>
   </nav>
 </header>
@@ -151,6 +164,8 @@ window.addEventListener('orientationchange',function(){setTimeout(classify,180);
       <a href="/promote">📣 推广中心</a>
       <a href="/support">❤ 支持玄帷</a>
       <a href="/control">📡 观测台</a>
+      <a href="/permissions">🛡 权限设置</a>
+      <a href="/settings">⚙ 账户设置</a>
       <a href="/api">API</a>
     </div>
     <div class="subbar-user">
@@ -249,6 +264,8 @@ window.addEventListener('orientationchange',function(){setTimeout(classify,180);
         <a href="/api">开放 API</a>
         <a href="/about">关于本站</a>
         <a href="/credits">致谢名单</a>
+        <a href="/settings">⚙ 账户设置</a>
+        <a href="/permissions">🛡 权限设置</a>
         {% if current_user and current_user.role in ['admin','owner'] %}<a href="/setup">⚙ 接入向导</a>{% endif %}
       </div>
     </div>
@@ -272,6 +289,7 @@ window.addEventListener('orientationchange',function(){setTimeout(classify,180);
 <script src="/static/js/xv_cloud.js"></script>
 <script src="/static/js/xv_gate.js"></script>
 <script src="/static/js/xv_social.js"></script>
+<script src="/static/js/xv_adminmenu.js"></script>
 <script src="/static/js/xv_ai.js"></script>
 <script src="/static/js/main.js"></script>
 <script src="/static/js/ambient.js"></script>

@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}账户设置 · ACCOUNT SETTINGS{% endblock %}
+{% block desc %}玄帷账户设置 — 个人资料、安全、偏好与外观。{% endblock %}
+{% block content %}
+<section class="st-hero">
+  <div class="wrap">
+    <div class="eyebrow">[ ACCOUNT SETTINGS / 账户设置 ]</div>
+    <h1 class="section-title">编纂者<em>设定</em> <span style="font-family:var(--mono);font-size:12px;color:var(--blood);letter-spacing:.1em">· PREFERENCES</span></h1>
+    <p style="color:var(--ink-dim);font-size:14px;max-width:720px">管理你的公开档案、登录安全与浏览偏好。本机登录态存于浏览器，云端数据以 Supabase 为准。</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap st-layout">
+    <!-- 侧栏 -->
+    <aside class="st-side">
+      <div class="st-user" id="stUser">
+        <div class="st-avatar" id="stAvatar">?</div>
+        <div><b id="stName">未登录</b><small id="stHandle">—</small></div>
+      </div>
+      <nav class="st-nav" id="stNav">
+        <button class="st-nav-item active" data-t="profile">◈ 个人资料</button>
+        <button class="st-nav-item" data-t="security">🔐 登录与安全</button>
+        <button class="st-nav-item" data-t="appearance">◐ 外观与主题</button>
+        <button class="st-nav-item" data-t="privacy">◎ 隐私与数据</button>
+      </nav>
+      <button class="st-logout" id="stLogout">⏻ 退出登录</button>
+    </aside>
+
+    <!-- 内容 -->
+    <div class="st-main">
+      <div class="st-panel" data-p="profile">
+        <h3>个人资料 <small>PUBLIC PROFILE</small></h3>
+        <p class="st-hint">这些字段会显示在你的编纂者档案页与社群互动中。</p>
+        <div class="st-form">
+          <label>代号 / HANDLE <input id="fHandle" disabled></label>
+          <label>显示名 / DISPLAY NAME <input id="fDisplay"></label>
+          <label>简介 / BIO <textarea id="fBio" rows="3" placeholder="写下你的自我介绍…"></textarea></label>
+          <label>头衔 / TITLE <input id="fTitle" placeholder="如：深渊记录者"></label>
+          <button class="btn btn-filled" id="fSave">保存资料</button>
+        </div>
+      </div>
+
+      <div class="st-panel" data-p="security" style="display:none">
+        <h3>登录与安全 <small>SECURITY</small></h3>
+        <p class="st-hint">本机登录态采用混淆凭据缓存，明文密码不会写入 localStorage。退出会立即清除本机会话。</p>
+        <div class="st-info-row"><span>当前会话</span><b id="secStatus">未登录</b></div>
+        <div class="st-info-row"><span>云同步</span><b id="secCloud">—</b></div>
+        <div class="st-info-row"><span>管理门禁</span><b id="secGate">未解锁</b></div>
+        <div class="st-actions">
+          <button class="btn" id="secLock">🔒 锁定观测台门禁</button>
+          <button class="btn btn-ghost" id="secLogout">⏻ 退出登录</button>
+        </div>
+      </div>
+
+      <div class="st-panel" data-p="appearance" style="display:none">
+        <h3>外观与主题 <small>APPEARANCE</small></h3>
+        <p class="st-hint">站点主题由顶部工具栏「◐ 主题」控制，支持深渊墨、血月、档案白、幽玉、虚空紫五套。</p>
+        <div class="st-themes">
+          <button data-theme="abyss" style="--sw:#b8272d">深渊墨<small>ABYSS</small></button>
+          <button data-theme="bloodmoon" style="--sw:#ff3b3b">血月<small>BLOOD MOON</small></button>
+          <button data-theme="archive" style="--sw:#e8e4db">档案白<small>ARCHIVE</small></button>
+          <button data-theme="jade" style="--sw:#2e8b7a">幽玉<small>JADE</small></button>
+          <button data-theme="void" style="--sw:#8b5cf6">虚空紫<small>VOID</small></button>
+        </div>
+      </div>
+
+      <div class="st-panel" data-p="privacy" style="display:none">
+        <h3>隐私与数据 <small>PRIVACY</small></h3>
+        <p class="st-hint">你可以清除本机缓存的交互数据（收藏、关注、草稿等）。此操作不可撤销，云端数据不受影响。</p>
+        <div class="st-info-row"><span>登录态</span><b id="pvUser">—</b></div>
+        <div class="st-info-row"><span>观测台口令</span><b id="pvGate">—</b></div>
+        <div class="st-actions">
+          <button class="btn btn-ghost" id="pvClearGate">清除门禁口令</button>
+          <button class="btn btn-ghost danger" id="pvClearCache">清除本机交互缓存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.st-hero{padding:46px 0 20px;background:radial-gradient(ellipse at 20% 0%,rgba(184,39,45,.12),transparent 55%)}
+.st-layout{display:grid;grid-template-columns:240px 1fr;gap:24px;align-items:start}
+.st-side{background:linear-gradient(160deg,var(--panel),var(--bg2));border:1px solid var(--line);padding:18px;position:sticky;top:90px}
+.st-user{display:flex;gap:12px;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.st-avatar{width:46px;height:46px;display:grid;place-items:center;font-family:var(--serif);font-size:20px;color:#fff;background:linear-gradient(135deg,var(--blood),#7a141a);border:1px solid var(--blood)}
+.st-user b{display:block;font-family:var(--serif);font-size:15px;color:var(--bone)}
+.st-user small{font-family:var(--mono);font-size:10px;color:var(--ink-dim)}
+.st-nav{display:flex;flex-direction:column;gap:2px}
+.st-nav-item{text-align:left;background:none;border:0;border-left:2px solid transparent;color:var(--ink-dim);font-family:var(--mono);font-size:12px;padding:11px 12px;cursor:pointer;transition:all .15s}
+.st-nav-item:hover{color:var(--bone);background:rgba(229,52,61,.06)}
+.st-nav-item.active{color:var(--blood-bright);border-left-color:var(--blood-bright);background:rgba(229,52,61,.08)}
+.st-logout{width:100%;margin-top:14px;background:none;border:1px solid var(--line);color:#e56060;font-family:var(--mono);font-size:11px;padding:10px;cursor:pointer;transition:all .15s}
+.st-logout:hover{border-color:#e56060;background:rgba(229,96,96,.08)}
+.st-main{background:var(--panel);border:1px solid var(--line);padding:28px 30px;min-height:520px}
+.st-panel h3{font-family:var(--serif);font-size:22px;color:var(--bone);margin:0 0 4px}
+.st-panel h3 small{font-family:var(--mono);font-size:10px;color:var(--ink-dim);letter-spacing:.12em;margin-left:10px}
+.st-hint{font-size:13px;color:var(--ink-dim);line-height:1.8;margin:6px 0 22px;padding-bottom:16px;border-bottom:1px dashed var(--line)}
+.st-form{display:flex;flex-direction:column;gap:16px;max-width:520px}
+.st-form label{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink-dim);display:flex;flex-direction:column;gap:7px}
+.st-form input,.st-form textarea{background:var(--bg);border:1px solid var(--line);color:var(--ink);padding:11px 12px;font-family:var(--mono);font-size:13px;outline:none;resize:vertical}
+.st-form input:focus,.st-form textarea:focus{border-color:var(--blood)}
+.st-form input:disabled{opacity:.5}
+.st-form .btn{align-self:flex-start}
+.st-info-row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink-dim)}
+.st-info-row b{font-family:var(--mono);font-size:12px;color:var(--bone);font-weight:400}
+.st-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+.btn.danger{color:#e56060;border-color:rgba(229,96,96,.4)}
+.st-themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;max-width:560px}
+.st-themes button{background:var(--bg);border:1px solid var(--line);border-top:3px solid var(--sw);color:var(--bone);font-family:var(--serif);font-size:14px;padding:18px 10px;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:transform .15s,border-color .15s}
+.st-themes button:hover{transform:translateY(-3px);border-color:var(--sw)}
+.st-themes button small{font-family:var(--mono);font-size:9px;color:var(--ink-dim);letter-spacing:.1em}
+@media(max-width:760px){.st-layout{grid-template-columns:1fr}.st-side{position:static}.st-main{padding:22px 18px}}
+</style>
+<script>
+(function(){
+  function $(id){return document.getElementById(id);}
+  var u=null;
+  try{u=window.XVCurrentUser?window.XVCurrentUser():JSON.parse(localStorage.getItem('xuanveil:user')||'null');}catch(e){}
+  function esc(s){return window.XVEscape?XVEscape(s):String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  // 侧栏用户
+  if(u){$('stAvatar').textContent=(u.display_name||u.handle||'?').charAt(0);$('stName').textContent=u.display_name||u.handle;$('stHandle').textContent='@'+(u.handle||'');}
+  $('fHandle').value=u&&u.handle||'';
+  $('fDisplay').value=u&&u.display_name||'';
+  $('fBio').value=u&&u.bio||'';
+  $('fTitle').value=u&&u.title||'';
+  // 安全态
+  $('secStatus').textContent=u?'已登录 · '+esc(u.handle):'未登录';
+  $('secCloud').textContent=(window.XVCloud&&window.XVCloud.available())?'已启用':'未启用';
+  function gateOn(){try{return !!sessionStorage.getItem('xv_gate_code');}catch(e){return false;}}
+  $('secGate').textContent=gateOn()?'已解锁':'未解锁';
+  $('pvUser').textContent=u?esc(u.handle):'未登录';
+  $('pvGate').textContent=gateOn()?'已解锁':'未解锁';
+  // 标签切换
+  $('stNav').addEventListener('click',function(e){
+    var b=e.target.closest('.st-nav-item');if(!b)return;
+    this.querySelectorAll('.st-nav-item').forEach(function(x){x.classList.remove('active');});b.classList.add('active');
+    var t=b.getAttribute('data-t');
+    document.querySelectorAll('.st-panel').forEach(function(p){p.style.display=p.getAttribute('data-p')===t?'block':'none';});
+  });
+  // 保存资料
+  $('fSave').addEventListener('click',function(){
+    if(!u){toast('请先登录','error');return;}
+    u.display_name=$('fDisplay').value.trim()||u.handle;u.bio=$('fBio').value.trim();u.title=$('fTitle').value.trim();
+    try{localStorage.setItem('xuanveil:user',JSON.stringify(u));}catch(e){}
+    $('stName').textContent=u.display_name;$('stAvatar').textContent=u.display_name.charAt(0);
+    toast('资料已保存到本机','success');
+  });
+  // 主题
+  document.querySelectorAll('.st-themes button').forEach(function(b){
+    b.addEventListener('click',function(){if(window.XVTheme)window.XVTheme(b.getAttribute('data-theme'));});
+  });
+  // 退出
+  function doLogout(){if(window.XVLogout)window.XVLogout({lockGate:true});else{location.href='/logout';}}
+  $('stLogout').addEventListener('click',doLogout);
+  $('secLogout').addEventListener('click',doLogout);
+  $('secLock').addEventListener('click',function(){if(window.XVGate)window.XVGate.lock();else{try{sessionStorage.removeItem('xv_gate_code');}catch(e){}location.reload();}});
+  $('pvClearGate').addEventListener('click',function(){try{sessionStorage.removeItem('xv_gate_code');}catch(e){}toast('门禁口令已清除','info');$('pvGate').textContent='未解锁';});
+  $('pvClearCache').addEventListener('click',function(){
+    if(!confirm('确认清除本机交互缓存？此操作不可撤销。'))return;
+    try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('xuanveil:')===0&&k!=='xuanveil:user')localStorage.removeItem(k);});}catch(e){}
+    toast('本机交互缓存已清除','info');
+  });
+  function toast(msg,type){if(window.XVToast)return window.XVToast(msg,type||'info');alert(msg);}
+})();
+</script>
+{% endblock %}

@@ -20,7 +20,8 @@ PAGES = ["/", "/archive", "/entities", "/universe", "/lore", "/graph", "/timelin
          "/classification", "/lexicon", "/facilities", "/compare", "/changelog",
          "/duel", "/saga", "/story", "/arena", "/lab", "/game2", "/arcade", "/nights",
          "/identify", "/square", "/admin", "/install", "/control", "/gallery", "/promote", "/support",
-         "/submit", "/favorites", "/notifications", "/offline", "/ai-settings"]
+         "/submit", "/favorites", "/notifications", "/offline", "/ai-settings",
+         "/permissions", "/settings"]
 
 # 开放 API 静态端点（GET，无鉴权）
 API_V1 = ["/", "/entries", "/universes", "/lore", "/stats", "/random", "/submissions"]
@@ -220,7 +221,13 @@ const GATED = [
   // 充值订单后台：列出全部订单 + 一键确认加币。xv_confirm_recharge 仅 service_role 可调用，
   // 必须经口令门禁后用 service_role 代理；用户自助登记(POST recharge_orders)不在门禁内，仍走 anon。
   {m:['GET'], p:/^\/api\/sb\/recharge_orders(\?|$)/},
-  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_confirm_recharge(\?|$)/}
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_confirm_recharge(\?|$)/},
+  // 权限设置后台：列出用户/角色矩阵/角色定义/改角色。管理 RPC 仅 service_role 可执行，
+  // 必须经口令门禁后用 service_role 代理；普通用户无法通过 anon 直调越权改角色。
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_list_users_admin(\?|$)/},
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_permission_matrix(\?|$)/},
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_roles(\?|$)/},
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_set_user_role(\?|$)/}
 ];
 function isGated(method, path) {
   return GATED.some(function (g) { return g.m.indexOf(method) >= 0 && g.p.test(path); });

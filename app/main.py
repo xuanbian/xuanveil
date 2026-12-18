@@ -966,6 +966,22 @@ async def control_page(request: Request):
     ))
 
 
+@app.get("/permissions", response_class=HTMLResponse)
+async def permissions_page(request: Request):
+    """权限控制台：RBAC 角色矩阵与用户任免（口令门禁 + service_role 代理）。"""
+    return templates.TemplateResponse("permissions.html", ctx(
+        request, title_cn="权限设置", title_en="ACCESS CONTROL",
+    ))
+
+
+@app.get("/settings", response_class=HTMLResponse)
+async def settings_page(request: Request):
+    """账户设置：资料 / 安全 / 外观 / 隐私。"""
+    return templates.TemplateResponse("settings.html", ctx(
+        request, title_cn="账户设置", title_en="ACCOUNT SETTINGS",
+    ))
+
+
 @app.get("/community", response_class=HTMLResponse)
 async def community(request: Request):
     subs = D.list_submissions(limit=100)

@@ -364,4 +364,18 @@
     },
     user: currentUser
   };
+
+  // 统一退出登录：清除本机登录态（含混淆凭据与通讯录），供全站下拉菜单/设置页调用。
+  window.XVLogout = function (opts) {
+    opts = opts || {};
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (k.indexOf('xuanveil:') === 0) localStorage.removeItem(k);
+      });
+    } catch (e) {}
+    if (opts.lockGate) { try { sessionStorage.removeItem('xv_gate_code'); } catch (e) {} }
+    if (!opts.silent) toast('已退出登录 / Logged out', 'info');
+    if (opts.redirect !== false) setTimeout(function () { location.href = opts.redirect || '/'; }, 350);
+  };
+  window.XVCurrentUser = currentUser;
 })();
