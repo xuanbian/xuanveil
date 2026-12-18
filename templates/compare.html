@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block title %}档案对比器 · FILE COMPARATOR{% endblock %}
 {% block content %}
+<style>
+.cmp-long{max-height:66px;overflow:hidden;position:relative;cursor:pointer;line-height:1.7;transition:max-height .25s}
+.cmp-long:after{content:'▾ 点击展开';display:block;font-family:var(--mono);font-size:10px;color:var(--blood-bright);margin-top:4px}
+.cmp-long.expanded{max-height:none}
+.cmp-long.expanded:after{content:'▴ 收起'}
+</style>
 <section>
   <div class="wrap">
     <div class="eyebrow">[ ANALYSIS / 档案对比器 ]</div>
@@ -29,47 +35,101 @@
       <button class="btn btn-ghost" onclick="randomPair()">⚄ 随机抽取两份</button>
     </div>
 
-    {% if left and right %}
-    <div class="card-panel" style="padding:0;overflow:hidden">
+    <div id="cmpHint" {% if left and right %}style="display:none"{% endif %} class="doc-note">在上方选择两份档案，然后点击「⚖ 开始对比」或「⚄ 随机抽取两份」。</div>
+    <div id="cmpPanel" class="card-panel" style="padding:0;overflow:hidden;{% if not left or not right %}display:none{% endif %}">
       <table style="width:100%;border-collapse:collapse;font-size:14px">
         <thead>
           <tr style="background:var(--bg2)">
             <th style="padding:14px 18px;text-align:left;width:16%;color:var(--ink-dim);font-family:var(--mono);font-size:11px">字段 / FIELD</th>
-            <th style="padding:14px 18px;text-align:left;width:42%;color:var(--blood-bright)">{{ left.id }} · {{ left.name_cn }}</th>
-            <th style="padding:14px 18px;text-align:left;width:42%;color:var(--blood-bright)">{{ right.id }} · {{ right.name_cn }}</th>
+            <th class="cmp-head-name" style="padding:14px 18px;text-align:left;width:42%;color:var(--blood-bright)">{% if left %}{{ left.id }} · {{ left.name_cn }}{% endif %}</th>
+            <th class="cmp-head-name" style="padding:14px 18px;text-align:left;width:42%;color:var(--blood-bright)">{% if right %}{{ right.id }} · {{ right.name_cn }}{% endif %}</th>
           </tr>
         </thead>
         <tbody id="cmpBody"></tbody>
       </table>
     </div>
-    <div class="doc-note" style="margin-top:20px">对比基于结构化元数据。相同字段以暗色显示，不同字段以血色高亮。完整正文请点<a href="/archive/{{ left.id }}" style="color:var(--blood)"> {{ left.id }} </a>与<a href="/archive/{{ right.id }}" style="color:var(--blood)"> {{ right.id }} </a>。</div>
-    {% elif a or b %}
-    <p style="color:var(--ink-dim)">未找到对应档案，请检查编号后重试。</p>
-    {% endif %}
+    <div id="cmpFoot" class="doc-note" style="margin-top:20px;{% if not left or not right %}display:none{% endif %}">{% if left and right %}对比基于结构化元数据。相同字段以暗色显示，不同字段以血色高亮。完整正文请点<a href="/archive/{{ left.id }}" style="color:var(--blood)"> {{ left.id }} </a>与<a href="/archive/{{ right.id }}" style="color:var(--blood)"> {{ right.id }} </a>。{% endif %}</div>
   </div>
 </section>
 {% endblock %}
 {% block scripts %}
 <script>
 const CMP_INDEX = {{ index|tojson }};
+const CMP_DATA = {{ cmp_data|tojson }};
 const L = {{ left|tojson if left else 'null' }};
 const R = {{ right|tojson if right else 'null' }};
 function esc(s){return window.XVEscape?XVEscape(s):String(s==null?'':s);}
 function lookup(v){
   if(!v) return null;
-  var q=v.trim().toLowerCase();
-  return CMP_INDEX.find(function(x){return x.id.toLowerCase()===q||x.name.toLowerCase()===q||(x.en||'').toLowerCase()===q;})||null;
+  var q=String(v).trim().toLowerCase();
+  return CMP_INDEX.find(function(x){return (x.id||'').toLowerCase()===q||(x.name||'').toLowerCase()===q;})||null;
 }
 function updatePreview(id,elId){
   var it=lookup(document.getElementById(id).value);
-  document.getElementById(elId).textContent=it?(it.id+' · '+it.name+' · '+it['class']):'— 未匹配 —';
+  document.getElementById(elId).textContent=it?(it.id+' · '+it.name+' · '+(it['class']||'—')):'— 未匹配 —';
 }
 document.getElementById('selA').addEventListener('input',function(){updatePreview('selA','previewA');});
 document.getElementById('selB').addEventListener('input',function(){updatePreview('selB','previewB');});
+function tagList(tags){return (tags||[]).map(function(t){return '<span class="tag"># '+esc(t)+'</span>';}).join(' ');}
+
+// 全字段分组：元数据短字段直接展示，正文长字段默认收起可展开
+var CMP_GROUPS=[
+  {title:'基础元数据 / IDENTITY', fields:[
+    ['档案编号 / ID','id'],['类型 / TYPE','type'],['收容分级 / CLASS','class'],
+    ['危险度 / DANGER','danger'],['状态 / STATUS','status'],['宇宙分区 / UNIVERSE','universe'],
+    ['标签 / TAGS','tags'],['中文名','name_cn'],['EN NAME','name_en']
+  ]},
+  {title:'摘要 / SUMMARY', fields:[['中文摘要','summary_cn'],['EN SUMMARY','summary_en']], long:true},
+  {title:'档案正文 / DESCRIPTION', fields:[['中文正文','desc_cn'],['EN DESCRIPTION','desc_en']], long:true},
+  {title:'收容程序 / PROCEDURE', fields:[['中文处置','procedure_cn'],['EN PROCEDURE','procedure_en']], long:true},
+  {title:'事故记录 / INCIDENT', fields:[['中文事故','incident_cn'],['EN INCIDENT','incident_en']], long:true},
+  {title:'附注 / NOTES', fields:[['中文附注','notes_cn'],['EN NOTES','notes_en']], long:true}
+];
+function cellVal(v,key){
+  if(key==='tags') return tagList(v);
+  var s=esc(v==null?'—':v);
+  return s;
+}
+function renderCompare(L,R){
+  if(!L||!R){return;}
+  var rows='';
+  CMP_GROUPS.forEach(function(g){
+    rows+='<tr><td colspan="3" style="padding:12px 18px;background:var(--bg2);font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--blood-bright)">'+esc(g.title)+'</td></tr>';
+    g.fields.forEach(function(f){
+      var va=L[f[1]],vb=R[f[1]];
+      var diff=JSON.stringify(va)!==JSON.stringify(vb);
+      var ca=cellVal(va,f[1]),cb=cellVal(vb,f[1]);
+      if(g.long){
+        ca='<div class="cmp-long" title="点击展开/收起">'+ca+'</div>';
+        cb='<div class="cmp-long" title="点击展开/收起">'+cb+'</div>';
+      }
+      rows+='<tr style="border-top:1px solid var(--line)">'+
+        '<td style="padding:12px 18px;color:var(--ink-dim);font-family:var(--mono);font-size:11px;vertical-align:top;width:16%">'+f[0]+'</td>'+
+        '<td style="padding:12px 18px;vertical-align:top;'+(diff?'color:var(--blood-bright)':'color:var(--ink-dim)')+';width:42%">'+ca+'</td>'+
+        '<td style="padding:12px 18px;vertical-align:top;'+(diff?'color:var(--blood-bright)':'color:var(--ink-dim)')+';width:42%">'+cb+'</td></tr>';
+    });
+  });
+  var ths=document.querySelectorAll('.cmp-head-name');
+  if(ths.length>=2){ths[0].textContent=L.id+' · '+L.name_cn;ths[1].textContent=R.id+' · '+R.name_cn;}
+  var body=document.getElementById('cmpBody'); if(body){body.innerHTML=rows;
+    body.querySelectorAll('.cmp-long').forEach(function(d){d.onclick=function(){d.classList.toggle('expanded');};});
+  }
+  var panel=document.getElementById('cmpPanel'); if(panel) panel.style.display='';
+  var hint=document.getElementById('cmpHint'); if(hint) hint.style.display='none';
+  var foot=document.getElementById('cmpFoot');
+  if(foot) foot.innerHTML='已对比 <b>'+(Object.keys(L).length)+'</b> 项完整字段（含中英正文、处置、事故、附注）。相同字段以暗色显示，不同字段以血色高亮；长文本点击可展开。完整档案请点<a href="/archive/'+L.id+'" style="color:var(--blood)"> '+L.id+' </a>与<a href="/archive/'+R.id+'" style="color:var(--blood)"> '+R.id+' </a>。';
+}
+// 从 URL 参数读取并渲染（静态站核心：L/R 恒为 null，靠这段即时渲染）
+function renderFromUrl(){
+  var p=new URLSearchParams(location.search), a=p.get('a'), b=p.get('b');
+  if(a&&b){var L=CMP_DATA[a]||CMP_DATA[a.toUpperCase()], R=CMP_DATA[b]||CMP_DATA[b.toUpperCase()];if(L&&R){renderCompare(L,R);return true;}}
+  return false;
+}
 function doCompare(){
   var a=lookup(document.getElementById('selA').value), b=lookup(document.getElementById('selB').value);
   if(!a||!b){XVToast('请填入两个有效档案编号','error');return;}
-  location.href='/compare?a='+encodeURIComponent(a.id)+'&b='+encodeURIComponent(b.id);
+  renderCompare(CMP_DATA[a.id],CMP_DATA[b.id]);
+  try{history.replaceState(null,'','/compare?a='+encodeURIComponent(a.id)+'&b='+encodeURIComponent(b.id));}catch(e){}
 }
 function swapFiles(){
   var a=document.getElementById('selA').value,b=document.getElementById('selB').value;
@@ -78,25 +138,11 @@ function swapFiles(){
 }
 function randomPair(){
   var a=CMP_INDEX[Math.floor(Math.random()*CMP_INDEX.length)],b=CMP_INDEX[Math.floor(Math.random()*CMP_INDEX.length)];
-  location.href='/compare?a='+encodeURIComponent(a.id)+'&b='+encodeURIComponent(b.id);
+  document.getElementById('selA').value=a.id;document.getElementById('selB').value=b.id;
+  updatePreview('selA','previewA');updatePreview('selB','previewB');
+  renderCompare(CMP_DATA[a.id],CMP_DATA[b.id]);
+  try{history.replaceState(null,'','/compare?a='+encodeURIComponent(a.id)+'&b='+encodeURIComponent(b.id));}catch(e){}
 }
-function tagList(tags){return (tags||[]).map(function(t){return '<span class="tag"># '+esc(t)+'</span>';}).join(' ');}
-if(L&&R){
-  var fields=[
-    ['收容分级 / CLASS','class'],['危险度 / DANGER','danger'],['状态 / STATUS','status'],
-    ['宇宙分区 / UNIVERSE','universe'],['标签 / TAGS','tags'],['摘要 / SUMMARY','summary_cn']
-  ];
-  var rows='';
-  fields.forEach(function(f){
-    var va=L[f[1]],vb=R[f[1]];
-    if(f[1]==='tags'){va=tagList(va);vb=tagList(vb);}else{va=esc(va);vb=esc(vb);}
-    var diff=String(L[f[1]])!==String(R[f[1]]);
-    rows+='<tr style="border-top:1px solid var(--line)">'+
-      '<td style="padding:12px 18px;color:var(--ink-dim);font-family:var(--mono);font-size:11px;vertical-align:top">'+f[0]+'</td>'+
-      '<td style="padding:12px 18px;vertical-align:top;'+(diff?'color:var(--blood-bright)':'color:var(--ink-dim)')+'">'+va+'</td>'+
-      '<td style="padding:12px 18px;vertical-align:top;'+(diff?'color:var(--blood-bright)':'color:var(--ink-dim)')+'">'+vb+'</td></tr>';
-  });
-  document.getElementById('cmpBody').innerHTML=rows;
-}
+if(L&&R){renderCompare(L,R);}else{renderFromUrl();}
 </script>
 {% endblock %}

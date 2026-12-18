@@ -192,8 +192,12 @@ async def compare_page(request: Request, a: Optional[str] = None, b: Optional[st
     by_id = {x["id"].lower(): x for x in C.ANOMALIES}
     left = by_id.get((a or "").lower())
     right = by_id.get((b or "").lower())
+    # 内嵌完整档案数据（全部字段），注入后静态导出站也能按 URL 参数即时渲染，
+    # 不再依赖服务端 L/R（静态 HTML 无法处理 query）。本地动态站同样受益。
+    # 完整数据让对比器可逐字段对比正文、处置、事故、附注等，而不仅是元数据。
+    cmp_data = {x["id"]: x for x in C.ANOMALIES}
     return templates.TemplateResponse("compare.html", ctx(
-        request, index=index, left=left, right=right, a=a, b=b,
+        request, index=index, left=left, right=right, a=a, b=b, cmp_data=cmp_data,
         title_cn="档案对比器", title_en="FILE COMPARATOR",
     ))
 
@@ -906,6 +910,14 @@ async def install_page(request: Request):
     """安装中心：PWA 一键安装 + 分平台图文引导 + 扫码 + 复制链接。"""
     return templates.TemplateResponse("install.html", ctx(
         request, title_cn="安装玄帷 APP", title_en="INSTALL",
+    ))
+
+
+@app.get("/support", response_class=HTMLResponse)
+async def support_page(request: Request):
+    """支持中心：赞助打赏 / 会员计划 / 虚拟币充值（合规支付入口）。"""
+    return templates.TemplateResponse("support.html", ctx(
+        request, title_cn="支持玄帷 · 会员与赞助", title_en="SUPPORT",
     ))
 
 

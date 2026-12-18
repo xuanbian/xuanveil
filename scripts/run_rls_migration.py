@@ -61,12 +61,20 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pat", help="Supabase Personal Access Token (sbp_...)")
     ap.add_argument("--dsn", help="Postgres 连接串 postgresql://...")
+    ap.add_argument("--sql", help="要执行的迁移 SQL 文件（相对 BASE 路径或绝对路径）。默认 docs/10-安全加固-RLS迁移.sql")
+    ap.add_argument("--no-verify", action="store_true", help="跳过默认 RLS 验证脚本（执行非 RLS 迁移时用）")
     args = ap.parse_args()
     if not args.pat and not args.dsn:
         print("错误：必须提供 --pat 或 --dsn 之一"); sys.exit(2)
 
-    sql = load_sql()
-    print(f"读取迁移 SQL：{len(sql)} 字节")
+    # 选择 SQL 文件
+    if args.sql:
+        sql_path = args.sql if os.path.isabs(args.sql) else os.path.join(BASE, args.sql)
+    else:
+        sql_path = SQL_FILE
+    with open(sql_path, encoding="utf-8") as f:
+        sql = f.read()
+    print(f"读取迁移 SQL：{sql_path}（{len(sql)} 字节）")
     if args.pat:
         print("执行方式：Supabase Management API (PAT)")
         ok, msg = run_via_pat(args.pat, sql)
@@ -77,6 +85,10 @@ def main():
     print("  " + msg)
     if not ok:
         sys.exit(1)
+
+    if args.no_verify:
+        print("\n（已按 --no-verify 跳过验证脚本）")
+        sys.exit(0)
 
     print("\n=== 自动验证 ===")
     import subprocess

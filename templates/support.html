@@ -1,0 +1,259 @@
+{% extends "base.html" %}
+{% block title %}支持玄帷 · 会员与虚拟币 | THE XUAN VEIL{% endblock %}
+{% block desc %}支持玄帷创作：赞助打赏、成为会员解锁专属权益、虚拟币充值兑换。演示币免费体验完整充值流程。{% endblock %}
+{% block head %}
+<style>
+#supRoot{min-height:calc(100vh - 120px);background:radial-gradient(circle at 50% 0%,rgba(184,39,45,.10),transparent 62%)}
+.su-wrap{max-width:1040px;margin:0 auto;padding:40px 18px 90px}
+.su-hero{text-align:center;margin-bottom:24px}
+.su-hero h1{font-family:var(--serif);font-size:clamp(30px,7vw,54px);font-weight:900;color:var(--bone);margin:0}
+.su-hero h1 em{font-style:normal;color:var(--blood-bright)}
+.su-hero p{color:var(--ink-dim);font-family:var(--serif);line-height:2;margin-top:12px;max-width:640px;margin-left:auto;margin-right:auto}
+.su-hero-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.su-hero-cta a,.su-hero-cta button{font-family:var(--mono);font-size:12px;letter-spacing:.06em;padding:12px 22px;border:1px solid var(--blood);background:rgba(184,39,45,.16);color:var(--bone);cursor:pointer;transition:.15s;text-decoration:none}
+.su-hero-cta a:hover,.su-hero-cta button:hover{background:var(--blood);color:#fff}
+.su-hero-cta .ghost{border-color:var(--line);background:var(--bg2);color:var(--ink-dim)}
+.su-tabs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:26px 0 30px}
+.su-tab{font-family:var(--mono);font-size:12px;letter-spacing:.08em;padding:10px 18px;border:1px solid var(--line);background:var(--bg2);color:var(--ink-dim);cursor:pointer;transition:.15s}
+.su-tab.active{border-color:var(--blood);color:var(--bone);background:rgba(184,39,45,.14)}
+.su-panel{display:none}
+.su-panel.on{display:block;animation:fadein .35s}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.su-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.su-card{border:1px solid var(--line);background:var(--panel);padding:26px 24px;position:relative;transition:.18s}
+.su-card:hover{border-color:var(--blood);transform:translateY(-3px)}
+.su-card.hot{border-color:var(--gold)}
+.su-card .badge{position:absolute;top:-1px;right:-1px;background:var(--gold);color:#0a090b;font-family:var(--mono);font-size:10px;padding:4px 10px;font-weight:700}
+.su-ico{font-size:30px;margin-bottom:10px}
+.su-card h3{font-family:var(--serif);font-size:19px;color:var(--bone);margin:0 0 4px}
+.su-price{font-family:var(--mono);font-size:26px;color:var(--blood-bright);margin:6px 0 14px}
+.su-price small{font-size:12px;color:var(--ink-dim)}
+.su-feats{list-style:none;padding:0;margin:0 0 20px}
+.su-feats li{font-family:var(--serif);font-size:13px;color:var(--ink);line-height:2.1;padding-left:18px;position:relative}
+.su-feats li::before{content:"✦";position:absolute;left:0;color:var(--blood)}
+.su-btn{display:block;width:100%;text-align:center;padding:11px;border:1px solid var(--blood);background:rgba(184,39,45,.14);color:var(--bone);font-family:var(--serif);font-size:14px;font-weight:700;cursor:pointer;transition:.15s}
+.su-btn:hover{background:var(--blood);color:#fff}
+.su-btn.ghost{border-color:var(--line);background:var(--bg2);color:var(--ink-dim)}
+.su-btn.ghost:hover{border-color:var(--gold);color:var(--bone);background:transparent}
+.su-note{border-left:3px solid var(--gold);background:var(--bg2);padding:14px 18px;font-family:var(--serif);font-size:13px;color:var(--ink);line-height:1.9;margin-top:24px}
+.su-note b{color:var(--gold)}
+.su-qr{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.su-qr figure{margin:0;text-align:center}
+.su-qr figcaption{font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-top:8px}
+.su-balance{border:1px solid var(--gold);background:linear-gradient(135deg,rgba(212,175,55,.10),var(--bg2));padding:20px 24px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.su-balance .lb{font-family:var(--mono);font-size:11px;color:var(--ink-dim);letter-spacing:.1em}
+.su-balance .amt{font-family:var(--mono);font-size:34px;color:var(--gold);font-weight:700}
+.su-coin-opts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-bottom:18px}
+.su-coin-opt{display:inline-flex;flex-direction:column;align-items:center;gap:4px;border:1px solid var(--line);background:var(--panel);padding:14px 20px;cursor:pointer;min-width:118px;margin:4px 0;transition:.15s}
+.su-coin-opt:hover{border-color:var(--gold)}
+.su-coin-opt.sel{border-color:var(--blood);background:rgba(184,39,45,.12)}
+.su-coin-opt b{font-family:var(--mono);font-size:20px;color:var(--gold)}
+.su-coin-opt span{font-family:var(--serif);font-size:12px;color:var(--ink-dim)}
+.su-coin-opt .bonus{font-family:var(--mono);font-size:10px;color:var(--blood-bright)}
+.su-ledger{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+.su-ledger h4{font-family:var(--mono);font-size:12px;color:var(--ink-dim);letter-spacing:.1em;margin:0 0 12px}
+.su-ledger table{width:100%;border-collapse:collapse;font-size:12px}
+.su-ledger td,.su-ledger th{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;font-family:var(--serif);color:var(--ink)}
+.su-ledger th{font-family:var(--mono);font-size:10px;color:var(--ink-dim)}
+.su-ledger .plus{color:var(--gold);font-family:var(--mono)}
+/* 充值确认弹窗 */
+.su-mask{position:fixed;inset:0;background:rgba(0,0,0,.78);display:none;align-items:center;justify-content:center;z-index:9999;padding:18px}
+.su-mask.on{display:flex}
+.su-modal{max-width:440px;width:100%;border:1px solid var(--blood);background:var(--bg2);padding:28px 26px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.su-modal h3{font-family:var(--serif);font-size:22px;color:var(--bone);margin:0 0 6px}
+.su-modal .msub{font-family:var(--mono);font-size:11px;color:var(--blood-bright);letter-spacing:.08em;margin-bottom:18px}
+.su-modal .mline{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-family:var(--serif);font-size:14px;color:var(--ink)}
+.su-modal .mline b{font-family:var(--mono);color:var(--gold)}
+.su-modal .mtotal{font-family:var(--mono);font-size:18px;color:var(--bone);margin:18px 0;text-align:center}
+.su-modal .mbtns{display:flex;gap:10px;margin-top:16px}
+.su-modal .mbtns button{flex:1;padding:12px;font-family:var(--serif);font-size:14px;font-weight:700;cursor:pointer;border:1px solid var(--blood);background:var(--blood);color:#fff}
+.su-modal .mbtns button.cancel{border-color:var(--line);background:var(--bg2);color:var(--ink-dim)}
+.su-demo-tip{font-family:var(--serif);font-size:12px;color:var(--gold);background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.3);padding:10px 14px;line-height:1.7;margin-top:14px}
+@media(max-width:640px){.su-wrap{padding:30px 14px 80px}.su-balance .su-amt{font-size:28px}}
+</style>
+{% endblock %}
+{% block content %}
+<div id="supRoot"><div class="su-wrap">
+  <div class="su-hero">
+    <div class="eyebrow">[ SUPPORT / 支持玄帷 ]</div>
+    <h1>让玄帷<em>继续存在</em></h1>
+    <p>玄帷是完全开放的异常档案平台。你的每一份支持，都会变成更多档案、更好的游戏与更稳定的服务。选择你喜欢的方式——赞助、会员，或用演示币体验充值的完整流程。</p>
+    <div class="su-hero-cta">
+      <button onclick="goCoin()">🪙 立即充值演示币</button>
+      <a href="/community" class="ghost">看看大家在做什么 →</a>
+    </div>
+  </div>
+
+  <div class="su-tabs">
+    <div class="su-tab active" data-p="coin">🪙 虚拟币（已开放）</div>
+    <div class="su-tab" data-p="sponsor">☕ 赞助打赏</div>
+    <div class="su-tab" data-p="member">👑 会员计划</div>
+  </div>
+
+  <!-- 虚拟币：沙盒演示模式，已开放 -->
+  <div class="su-panel on" data-panel="coin">
+    <div class="su-balance">
+      <div><div class="lb">MY BALANCE / 我的余额</div><div style="font-family:var(--serif);font-size:13px;color:var(--ink-dim);margin-top:4px" id="coinUser">游客身份 · 本地记录</div></div>
+      <div class="su-amt"><span id="coinBal">0</span> <span style="font-size:16px">🪙</span></div>
+    </div>
+    <div style="text-align:center;font-family:var(--mono);font-size:11px;color:var(--ink-dim);letter-spacing:.08em;margin-bottom:12px">SELECT PACKAGE / 选择充值档位</div>
+    <div style="text-align:center" class="su-coin-opts">
+      <div class="su-coin-opt sel" data-coin="100" data-price="1"><b>100</b><span>¥1</span></div>
+      <div class="su-coin-opt" data-coin="600" data-price="5"><b>600</b><span>¥5</span></div>
+      <div class="su-coin-opt" data-coin="1300" data-price="10"><b>1300</b><span>¥10 <i class="bonus">+100</i></span></div>
+      <div class="su-coin-opt" data-coin="6800" data-price="50"><b>6800</b><span>¥50 <i class="bonus">+800</i></span></div>
+    </div>
+    <div style="text-align:center"><button class="su-btn" style="max-width:340px;margin:0 auto" onclick="buyCoin()">充值虚拟币 →</button></div>
+    <div class="su-demo-tip">
+      🧪 <b>演示模式已开放</b>：当前为沙盒演示币，充值即时到账、完整可用，但<b>不涉及真实货币与真实扣款</b>，仅用于体验充值与流通流程。待接入合规支付商户号后，演示数据可一键切换为真实点券。未成年人请勿将其视为真实资产。
+    </div>
+    <div class="su-ledger">
+      <h4>RECENT ACTIVITY / 充值流水</h4>
+      <table><thead><tr><th>时间</th><th>档位</th><th>金额</th><th>状态</th></tr></thead><tbody id="ledgerBody"><tr><td colspan="4" style="color:var(--ink-dim)">暂无记录，完成一次充值后显示</td></tr></tbody></table>
+    </div>
+  </div>
+
+  <!-- 赞助打赏：零合规门槛 -->
+  <div class="su-panel" data-panel="sponsor">
+    <div class="su-grid">
+      <div class="su-card">
+        <div class="su-ico">⚡</div>
+        <h3>爱发电 / Afdian</h3>
+        <p style="font-family:var(--serif);font-size:13px;color:var(--ink-dim);line-height:1.9">月度支持，稳定赞助。适合长期喜欢玄帷的朋友。</p>
+        <button class="su-btn" onclick="window.open('https://afdian.com/','_blank')">前往爱发电 →</button>
+      </div>
+      <div class="su-card">
+        <div class="su-ico">🌍</div>
+        <h3>Ko-fi / 海外支持</h3>
+        <p style="font-family:var(--serif);font-size:13px;color:var(--ink-dim);line-height:1.9">支持信用卡 / PayPal，海外朋友可用。</p>
+        <button class="su-btn ghost" onclick="window.open('https://ko-fi.com/','_blank')">前往 Ko-fi →</button>
+      </div>
+      <div class="su-card hot">
+        <span class="badge">直接</span>
+        <div class="su-ico">🧧</div>
+        <h3>微信 / 支付宝赞赏</h3>
+        <p style="font-family:var(--serif);font-size:13px;color:var(--ink-dim);line-height:1.9">扫码即赞，随时随心意。收款码由站长配置。</p>
+        <button class="su-btn" onclick="var a=document.getElementById('qrArea');a.style.display=a.style.display==='none'?'flex':'none'">显示赞赏码 ↓</button>
+      </div>
+    </div>
+    <div class="su-qr" id="qrArea" style="display:none">
+      <figure><div style="width:160px;height:160px;display:grid;place-items:center;border:1px dashed var(--line);color:var(--ink-dim);font-family:var(--mono);font-size:11px">微信赞赏码<br>（站长配置）</div><figcaption>WECHAT</figcaption></figure>
+      <figure><div style="width:160px;height:160px;display:grid;place-items:center;border:1px dashed var(--line);color:var(--ink-dim);font-family:var(--mono);font-size:11px">支付宝收款码<br>（站长配置）</div><figcaption>ALIPAY</figcaption></figure>
+    </div>
+    <div class="su-note">赞助打赏为<strong>自愿支持</strong>，不解锁任何特权，不涉及虚拟商品交付，合规风险最低。<b>你只需把三个链接/二维码换成自己的收款信息即可上线。</b></div>
+  </div>
+
+  <!-- 会员计划 -->
+  <div class="su-panel" data-panel="member">
+    <div class="su-grid">
+      <div class="su-card">
+        <div class="su-ico">📖</div><h3>编纂者 · 月卡</h3>
+        <div class="su-price">¥12 <small>/ 月</small></div>
+        <ul class="su-feats"><li>专属「编纂者」身份标识</li><li>去广告浏览</li><li>每月 100 虚拟币</li><li>会员专属徽章</li></ul>
+        <button class="su-btn" onclick="buy('member_month',12)">开通会员</button>
+      </div>
+      <div class="su-card hot">
+        <span class="badge">推荐</span>
+        <div class="su-ico">👑</div><h3>守望者 · 年卡</h3>
+        <div class="su-price">¥98 <small>/ 年</small></div>
+        <ul class="su-feats"><li>享月卡全部权益</li><li>额外每月 200 虚拟币</li><li>限定「守望者」动态徽章</li><li>优先体验新功能</li></ul>
+        <button class="su-btn" onclick="buy('member_year',98)">开通会员</button>
+      </div>
+      <div class="su-card">
+        <div class="su-ico">🏛️</div><h3> overseer · 终身</h3>
+        <div class="su-price">¥298 <small>/ 永久</small></div>
+        <ul class="su-feats"><li>终身会员身份</li><li>全部限定徽章</li><li>专属头像框</li><li>名字铭刻于鸣谢页</li></ul>
+        <button class="su-btn" onclick="buy('member_life',298)">开通会员</button>
+      </div>
+    </div>
+    <div class="su-note">会员为<strong>虚拟权益服务</strong>。当前同样处于演示模式，开通后本地即时生效；<b>接入支付商户号并迁移 Supabase Auth 后即可转为真实购买</b>。</div>
+  </div>
+
+</div></div>
+
+<!-- 充值确认弹窗 -->
+<div class="su-mask" id="suMask">
+  <div class="su-modal">
+    <h3>确认充值</h3>
+    <div class="msub">CONFIRM TOPUP · 沙盒演示</div>
+    <div class="mline"><span>充值档位</span><b id="mCoin">100 🪙</b></div>
+    <div class="mline"><span>对应金额</span><b id="mPrice">¥1</b></div>
+    <div class="mline"><span>到账余额</span><b id="mTotal">100 🪙</b></div>
+    <div class="mtotal" id="mNote">点击下方确认，演示币即时到账</div>
+    <div class="su-demo-tip" style="margin-top:0">⚠️ 这是<b>演示币</b>，不涉及真实扣款。确认即代表你理解这是沙盒体验。</div>
+    <div class="mbtns"><button class="cancel" onclick="closeMask()">取消</button><button onclick="confirmTopup()">确认充值</button></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var KEY='xuanveil:coins', LED='xuanveil:coin_ledger';
+  var pending=null;
+  var tabs=document.querySelectorAll('.su-tab');
+  tabs.forEach(function(t){t.onclick=function(){switchTab(t.getAttribute('data-p'));};});
+  window.switchTab=function(p){
+    tabs.forEach(function(x){x.classList.toggle('active',x.getAttribute('data-p')===p);});
+    document.querySelectorAll('.su-panel').forEach(function(pp){pp.classList.toggle('on',pp.getAttribute('data-panel')===p);});
+  };
+  window.goCoin=function(){switchTab('coin');window.scrollTo({top:0,behavior:'smooth'});};
+  var opts=document.querySelectorAll('.su-coin-opt');
+  opts.forEach(function(o){o.onclick=function(){opts.forEach(function(x){x.classList.remove('sel');});o.classList.add('sel');};});
+
+  function getBal(){try{return parseInt(localStorage.getItem(KEY)||'0',10)||0;}catch(e){return 0;}}
+  function setBal(n){try{localStorage.setItem(KEY,String(n));}catch(e){} }
+  function getLedger(){try{return JSON.parse(localStorage.getItem(LED)||'[]');}catch(e){return [];}}
+  function setLedger(a){try{localStorage.setItem(LED,JSON.stringify(a.slice(0,20)));}catch(e){} }
+  function fmtTime(ts){var d=new Date(ts);return (d.getMonth()+1)+'/'+d.getDate()+' '+(d.getHours()<10?'0':'')+d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes();}
+  function renderBal(){
+    var u=null;try{u=JSON.parse(localStorage.getItem('xuanveil:user')||'null');}catch(e){}
+    document.getElementById('coinUser').textContent=(u&&u.handle?u.handle:'游客身份')+' · '+(u?'账号记录':'本地记录');
+    document.getElementById('coinBal').textContent=getBal();
+    var L=getLedger(),tb=document.getElementById('ledgerBody');
+    if(!L.length){tb.innerHTML='<tr><td colspan="4" style="color:var(--ink-dim)">暂无记录，完成一次充值后显示</td></tr>';return;}
+    tb.innerHTML=L.map(function(x){return '<tr><td>'+fmtTime(x.ts)+'</td><td>'+x.coin+' 🪙</td><td>¥'+x.price+'</td><td><span class="plus">✓ '+x.status+'</span></td></tr>';}).join('');
+  }
+  renderBal();
+
+  window.buy=function(code,price){
+    var sel=document.querySelector('.su-coin-opt.sel');var coin=sel?sel.getAttribute('data-coin'):100;
+    pending={kind:'member',code:code,price:price,coin:0};
+    document.getElementById('mCoin').textContent=code;
+    document.getElementById('mPrice').textContent='¥'+price;
+    document.getElementById('mTotal').textContent='会员权益';
+    document.getElementById('mNote').textContent='开通会员（演示）——本地即时生效';
+    document.getElementById('suMask').classList.add('on');
+  };
+  window.buyCoin=function(){
+    var sel=document.querySelector('.su-coin-opt.sel');
+    var coin=parseInt(sel.getAttribute('data-coin'),10), price=parseInt(sel.getAttribute('data-price'),10);
+    pending={kind:'coin',coin:coin,price:price};
+    document.getElementById('mCoin').textContent=coin+' 🪙';
+    document.getElementById('mPrice').textContent='¥'+price;
+    document.getElementById('mTotal').textContent=(getBal()+coin)+' 🪙';
+    document.getElementById('mNote').textContent='点击下方确认，'+coin+' 演示币即时到账';
+    document.getElementById('suMask').classList.add('on');
+  };
+  window.closeMask=function(){document.getElementById('suMask').classList.remove('on');pending=null;};
+  document.getElementById('suMask').addEventListener('click',function(e){if(e.target===this)closeMask();});
+  window.confirmTopup=function(){
+    if(!pending){closeMask();return;}
+    if(pending.kind==='coin'){
+      var nb=getBal()+pending.coin;setBal(nb);
+      var L=getLedger();L.unshift({ts:Date.now(),coin:pending.coin,price:pending.price,status:'已到账'});setLedger(L);
+      // 已登录时尝试同步云端（失败静默降级，当前 RLS 下 anon 无 profiles 权限）
+      var u=null;try{u=JSON.parse(localStorage.getItem('xuanveil:user')||'null');}catch(e){}
+      if(u&&window.XVCloud){try{window.XVCloud.update('profiles','user_id=eq.'+encodeURIComponent(u.id||''),{coins:nb}).catch(function(){});}catch(e){}}
+      renderBal();
+      if(window.XVToast)XVToast('✓ 充值成功，'+pending.coin+' 演示币已到账','success');
+    }else{
+      var L2=getLedger();L2.unshift({ts:Date.now(),coin:0,price:pending.price,status:'会员'+pending.code+'（演示）'});setLedger(L2);renderBal();
+      if(window.XVToast)XVToast('✓ 会员权益已开通（演示）','success');
+    }
+    closeMask();
+  };
+  // URL 参数直达指定面板：?tab=sponsor / ?tab=member
+  try{var q=new URLSearchParams(location.search).get('tab');if(q&&['sponsor','member','coin'].indexOf(q)>=0)switchTab(q);}catch(e){}
+})();
+</script>
+{% endblock %}

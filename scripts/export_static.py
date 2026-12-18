@@ -19,7 +19,7 @@ PAGES = ["/", "/archive", "/entities", "/universe", "/lore", "/graph", "/timelin
          "/explore", "/leaderboard", "/badges", "/login", "/register", "/about", "/credits", "/game",
          "/classification", "/lexicon", "/facilities", "/compare", "/changelog",
          "/duel", "/saga", "/story", "/arena", "/lab", "/game2", "/arcade", "/nights",
-         "/identify", "/square", "/admin", "/install", "/control", "/gallery", "/promote",
+         "/identify", "/square", "/admin", "/install", "/control", "/gallery", "/promote", "/support",
          "/submit", "/favorites", "/notifications", "/offline", "/ai-settings"]
 
 # 开放 API 静态端点（GET，无鉴权）
