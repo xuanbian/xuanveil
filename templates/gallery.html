@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}影像长廊 · THE GALLERY{% endblock %}
+{% block desc %}玄帷影像长廊 — 真实摄影与动态影像记录的帷幕投影。请勿凝视超过十一秒。{% endblock %}
+{% block content %}
+<section class="gal-hero">
+  <div class="gal-hero-bg"></div>
+  <div class="wrap gal-hero-inner">
+    <div class="eyebrow">[ VISUAL ARCHIVE / 影像档案 ]</div>
+    <h1 class="gal-title">帷幕<em>影像长廊</em></h1>
+    <p class="gal-lead">以下影像据称由观测员在收容间隙记录。它们是真实存在的照片与影像——至少，镜头如此宣称。<br><b style="color:var(--blood-bright)">安全提示：请勿凝视任意影像超过十一秒。</b></p>
+    <div class="gal-rec"><span></span> LIVE FEED · 全部素材本地托管 · 离线可读</div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ MOTION / 动态投影 ]</div>
+    <h2 class="section-title">雾幕<em>实时影像</em></h2>
+    <div class="divider"></div>
+    <div class="gal-feature reveal">
+      <video autoplay muted loop playsinline controls poster="/static/media/veil_mist_poster.jpg">
+        <source src="/static/media/veil_mist.webm" type="video/webm">
+        <source src="/static/media/veil_mist.mp4" type="video/mp4">
+        你的浏览器不支持视频播放。
+      </video>
+      <div class="gal-feature-cap">
+        <div class="gal-code">FEED-001 / VEIL MIST</div>
+        <h3>雾幕投影 · THE VEIL MIST</h3>
+        <p>摄于未知收容间隙。雾气在无人操纵的情况下呈现出规律性的涌动。观测员报告称，雾中偶尔出现不属于此处的轮廓。</p>
+        <div class="gal-tags"><span>● REC</span><span>00:08 LOOP</span><span>REAL FOOTAGE</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
+  <div class="wrap">
+    <div class="eyebrow">[ STILLS / 静态影像 ]</div>
+    <h2 class="section-title">封存的<em>十帧记忆</em></h2>
+    <p class="section-sub">点击任意影像可放大查看。每一帧都对应一段被收容的记忆。</p>
+    <div class="divider"></div>
+    <div class="gal-grid" id="galGrid">
+      {% for p in photos %}
+      <figure class="gal-cell reveal" data-i="{{ loop.index0 }}" onclick="galOpen({{ loop.index0 }})" tabindex="0" onkeydown="if(event.key==='Enter')galOpen({{ loop.index0 }})">
+        <img loading="lazy" src="/static/media/{{ p.file }}" alt="{{ p.cn }}">
+        <figcaption><span class="gal-cell-code">{{ '%02d'|format(loop.index) }}</span><b>{{ p.cn }}</b><small>{{ p.en }}</small></figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<div id="galLightbox" class="gal-lightbox" onclick="galClose()" aria-hidden="true">
+  <button class="gal-lb-close" aria-label="关闭">×</button>
+  <button class="gal-lb-nav gal-lb-prev" onclick="event.stopPropagation();galStep(-1)" aria-label="上一张">‹</button>
+  <figure class="gal-lb-fig" onclick="event.stopPropagation()">
+    <img id="galLbImg" src="" alt="">
+    <figcaption><h3 id="galLbTitle"></h3><p id="galLbNote"></p><span id="galLbCount"></span></figcaption>
+  </figure>
+  <button class="gal-lb-nav gal-lb-next" onclick="event.stopPropagation();galStep(1)" aria-label="下一张">›</button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.gal-hero{position:relative;overflow:hidden;padding:80px 0 60px;background:#08070a}
+.gal-hero-bg{position:absolute;inset:0;background:linear-gradient(180deg,rgba(184,39,45,.10),transparent 55%),url('/static/media/photo_fog.jpg') center/cover;filter:grayscale(.5) brightness(.55);animation:galKen 18s ease-in-out infinite alternate}
+@keyframes galKen{from{transform:scale(1)}to{transform:scale(1.12)}}
+.gal-hero-inner{position:relative;text-align:center}
+.gal-title{font-family:var(--serif);font-size:clamp(38px,8vw,78px);font-weight:900;color:var(--bone);margin:14px 0 20px;letter-spacing:.05em}
+.gal-title em{font-style:normal;color:var(--blood-bright);text-shadow:0 0 34px rgba(229,52,61,.45)}
+.gal-lead{color:var(--ink-dim);font-size:15px;line-height:2;max-width:700px;margin:0 auto}
+.gal-rec{font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--blood-bright);margin-top:26px}
+.gal-rec span{display:inline-block;width:8px;height:8px;background:#e5343d;border-radius:50%;margin-right:7px;animation:adBlink 1.3s infinite}
+.gal-feature{display:grid;grid-template-columns:1.5fr 1fr;gap:0;border:1px solid var(--line);background:var(--panel);overflow:hidden}
+.gal-feature video{width:100%;height:100%;min-height:320px;max-height:460px;object-fit:cover;display:block;filter:contrast(1.08)}
+.gal-feature-cap{padding:30px 28px;display:flex;flex-direction:column;justify-content:center}
+.gal-code{font-family:var(--mono);font-size:10px;color:var(--blood-bright);letter-spacing:.16em;margin-bottom:12px}
+.gal-feature-cap h3{font-family:var(--serif);font-size:24px;color:var(--bone);margin:0 0 14px}
+.gal-feature-cap p{color:var(--ink-dim);font-size:13px;line-height:1.9;margin:0 0 16px}
+.gal-tags{display:flex;gap:8px;flex-wrap:wrap}.gal-tags span{font-family:var(--mono);font-size:10px;color:var(--ink-dim);border:1px solid var(--line);padding:4px 9px}
+.gal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.gal-cell{position:relative;margin:0;aspect-ratio:4/3;overflow:hidden;border:1px solid var(--line);cursor:zoom-in;background:#000}
+.gal-cell img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(.35) contrast(1.08) brightness(.85);transition:transform .6s cubic-bezier(.2,.7,.2,1),filter .5s}
+.gal-cell:hover img,.gal-cell:focus img{transform:scale(1.08);filter:grayscale(0) brightness(1)}
+.gal-cell figcaption{position:absolute;inset:auto 0 0 0;padding:34px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.88));display:flex;flex-direction:column;z-index:2}
+.gal-cell-code{position:absolute;top:12px;left:14px;font-family:var(--mono);font-size:11px;color:var(--blood-bright)}
+.gal-cell figcaption b{color:var(--bone);font-family:var(--serif);font-size:17px}
+.gal-cell figcaption small{color:var(--ink-dim);font-family:var(--mono);font-size:9px;letter-spacing:.15em;margin-top:3px}
+.gal-lightbox{position:fixed;inset:0;z-index:200000;background:rgba(0,0,0,.94);display:none;align-items:center;justify-content:center;padding:40px;cursor:zoom-out}
+.gal-lightbox.open{display:flex}
+.gal-lb-fig{margin:0;max-width:min(900px,92vw);text-align:center}
+.gal-lb-fig img{max-width:100%;max-height:70vh;object-fit:contain;border:1px solid var(--line)}
+.gal-lb-fig figcaption{padding:16px}.gal-lb-fig h3{font-family:var(--serif);font-size:22px;color:var(--bone);margin:0 0 8px}
+.gal-lb-fig p{color:var(--ink-dim);font-size:13px;margin:0 0 10px}
+.gal-lb-fig span{font-family:var(--mono);font-size:10px;color:var(--blood-bright);letter-spacing:.1em}
+.gal-lb-close{position:absolute;top:20px;right:26px;background:none;border:0;color:#fff;font-size:40px;cursor:pointer;line-height:1}
+.gal-lb-nav{position:absolute;top:50%;transform:translateY(-50%);background:none;border:1px solid var(--line);color:var(--bone);width:48px;height:64px;font-size:30px;cursor:pointer}
+.gal-lb-nav:hover{border-color:var(--blood);color:var(--blood-bright)}.gal-lb-prev{left:20px}.gal-lb-next{right:20px}
+@media(max-width:760px){.gal-feature{grid-template-columns:1fr}.gal-feature video{min-height:220px}.gal-lb-nav{width:38px;height:50px;font-size:22px}}
+</style>
+<script>
+var GAL={{ photos|tojson }};var galCur=0;
+function galOpen(i){galCur=i;galRender();document.getElementById('galLightbox').classList.add('open');document.body.style.overflow='hidden';try{XVTrack&&XVTrack.event('gallery_open',GAL[i].cn)}catch(e){}}
+function galClose(){document.getElementById('galLightbox').classList.remove('open');document.body.style.overflow='';}
+function galStep(d){galCur=(galCur+d+GAL.length)%GAL.length;galRender();}
+function galRender(){var p=GAL[galCur];document.getElementById('galLbImg').src='/static/media/'+p.file;document.getElementById('galLbTitle').textContent=p.cn+' · '+p.en;document.getElementById('galLbNote').textContent=p.note;document.getElementById('galLbCount').textContent=(galCur+1)+' / '+GAL.length;}
+document.addEventListener('keydown',function(e){if(!document.getElementById('galLightbox').classList.contains('open'))return;if(e.key==='Escape')galClose();if(e.key==='ArrowLeft')galStep(-1);if(e.key==='ArrowRight')galStep(1);});
+try{XVScare&&null}catch(e){}
+</script>
+{% endblock %}

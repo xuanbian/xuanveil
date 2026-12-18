@@ -74,25 +74,54 @@
     if (savedLang === 'en') setLang('en');
   } catch (e) {}
 
-  /* ---------- PWA 安装 ---------- */
-  var deferredPrompt = null;
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault();
-    deferredPrompt = e;
+  /* ---------- PWA 安装（唯一实现，注册到 window.__xvInstallPrompt） ---------- */
+  function setPrompt(e) {
+    if (e) { e.preventDefault(); window.__xvInstallPrompt = e; }
     var btn = document.getElementById('installBtn');
-    if (btn) btn.style.display = 'inline-flex';
-  });
+    if (btn) { btn.style.display = 'inline-flex'; btn.classList.add('install-ready'); }
+  }
+  // head 内联脚本已最早捕获；此处再补一次监听以覆盖后续触发，统一写入同一变量
+  window.addEventListener('beforeinstallprompt', setPrompt);
   window.XVInstall = function () {
-    if (!deferredPrompt) {
-      window.XVToast('请用浏览器菜单「添加到主屏幕」安装 / Use browser menu to install');
-      return;
+    var p = window.__xvInstallPrompt || window.__xvDeferredPrompt;
+    if (p && typeof p.prompt === 'function') {
+      try { window.XVTrack && XVTrack.event('install_click', 'pwa'); } catch (e) {}
+      p.prompt();
+      return p.userChoice.then(function (r) {
+        if (r.outcome === 'accepted') {
+          window.XVToast('✓ 玄帷已安装 / Installed', 'success');
+          try { window.XVTrack && XVTrack.install('pwa'); } catch (e) {}
+        }
+        window.__xvInstallPrompt = null; window.__xvDeferredPrompt = null;
+      }).catch(function () { window.location.href = '/install'; });
     }
-    deferredPrompt.prompt();
-    deferredPrompt.userChoice.then(function (r) {
-      if (r.outcome === 'accepted') window.XVToast('玄帷已安装 / Installed');
-      deferredPrompt = null;
-    });
+    // 无原生事件：弹出平台化指引（iOS 用 Safari「分享→添加到主屏幕」）
+    showInstallGuide();
   };
+  function showInstallGuide() {
+    if (document.getElementById('xvInstallGuide')) { document.getElementById('xvInstallGuide').remove(); }
+    var ua = navigator.userAgent || '';
+    var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var wx = /MicroMessenger/i.test(ua);
+    var steps = wx
+      ? '你正在微信内：请先点右上角「···」→「在浏览器打开」，再按下方步骤操作。'
+      : (ios
+        ? '① 点击 Safari 底部中间的「分享」图标 ⬆️　② 下滑选择「添加到主屏幕」　③ 点右上角「添加」'
+        : '① 点击浏览器右上角「⋮」菜单　② 选择「安装应用」或「添加到主屏幕」　③ 确认安装');
+    try { window.XVTrack && XVTrack.event('install_click', 'guide'); } catch (e) {}
+    var box = document.createElement('div');
+    box.id = 'xvInstallGuide';
+    box.style.cssText = 'position:fixed;inset:0;z-index:100060;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;padding:20px';
+    box.innerHTML = '<div style="max-width:440px;width:100%;background:#111318;border:1px solid #b8272d;padding:26px;color:#e8e4db;line-height:1.9">' +
+      '<div style="font-family:var(--serif);font-size:22px;margin-bottom:6px">安装玄帷到主屏幕</div>' +
+      '<div style="font-size:13px;color:#9a9aa2;margin-bottom:16px">像 App 一样全屏使用，支持离线浏览，永久免费。</div>' +
+      '<div style="font-size:14px">' + steps + '</div>' +
+      '<div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"><a href="/install" style="flex:1;text-align:center;background:#b8272d;color:#fff;padding:11px;text-decoration:none;font-weight:700">查看图文教程</a><button id="xvGuideClose" style="flex:1;background:transparent;color:#e8e4db;border:1px solid #444;padding:11px;cursor:pointer">知道了</button></div>' +
+      '</div>';
+    document.body.appendChild(box);
+    document.getElementById('xvGuideClose').onclick = function () { box.remove(); };
+    box.onclick = function (e) { if (e.target === box) box.remove(); };
+  }
 
   /* ---------- Service Worker 注册 + 温和更新提示 ---------- */
   if ('serviceWorker' in navigator) {

@@ -501,8 +501,8 @@ body.textured{background-image:url('/static/images/bg_texture.webp');background-
 .toast.success{border-color:var(--green,#3ba55d);border-left-color:var(--green,#3ba55d)}
 .toast.error{border-color:#e5343d;border-left-color:#e5343d}
 
-/* 安装按钮 */
-#installBtn{display:none;align-items:center;gap:5px}
+/* 安装按钮：始终可见（原生 beforeinstallprompt 仅在部分浏览器触发，不能作为可见性前提，否则 iOS 用户永远看不到安装入口） */
+#installBtn{display:inline-flex;align-items:center;gap:5px}
 
 /* 骨架屏 */
 .skeleton{background:linear-gradient(90deg,var(--panel) 25%,var(--bg2) 50%,var(--panel) 75%);background-size:200% 100%;animation:shimmer 1.4s infinite;border:1px solid var(--line)}
@@ -638,4 +638,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,
 .xv-ad-cta:hover{background:rgba(229,52,61,.1)}
 .xv-ad-x{background:none;border:0;color:var(--ink-dim);font-size:20px;cursor:pointer;padding:0 4px;flex-shrink:0;line-height:1}
 .xv-ad-x:hover{color:var(--bone)}
+/* 内联推广卡片位（页面中段，不遮挡内容） */
+.xv-ad-inline{max-width:1000px;margin:26px auto;padding:0 18px}
+.xv-ad-inline .xv-ad-inner{max-width:none;border:1px solid var(--line);border-left:3px solid var(--blood);padding:14px 18px;background:var(--panel)}
+.xv-ad-inline .xv-ad-tag{background:var(--blood)}
 @media(max-width:640px){.xv-ad-txt span{display:none}.xv-ad-inner{gap:9px}}

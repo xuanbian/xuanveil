@@ -6,7 +6,47 @@
 
 RELEASES = [
     {
-        "version": "1.4.1", "codename": "天枢卷·终 / AXIS FINAL", "date": "2026", "current": True,
+        "version": "1.7.0", "codename": "深渊卷 / ABYSS CODEX", "date": "2026", "current": True,
+        "title_cn": "CSRF 纵深 · 二十四游戏 · 十四夜班 · 真上线",
+        "highlights": [
+            "CSRF 纵深防御：Cloudflare Worker 对写请求校验 Origin 白名单，跨站表单/脚本构造的写入直接 403",
+            "安全响应头升级：新增 HSTS（max-age 一年）、X-XSS-Protection、宽松内容安全策略 CSP（封死 object/base/form-action/frame 注入面，保留站内脚本与 AI 直连）",
+            "游戏厅 18→24 款：新增西蒙记忆灯、数字大小、残像记忆、凑数法则、命运骰子、精准秒表，均接入本地最佳分与云端排行榜",
+            "夜班宇宙 12→14 剧本：新增《午夜图书馆》《深渊观测站》（共189节点119结局），全剧本分支静态校验零坏链",
+            "广告位扩展至 12 条并全部指向真实站内页面，所有标题/链接/颜色经安全白名单处理",
+            "修复精准秒表计分：由每轮覆盖改为累计积分，最终分数正确写入排行榜",
+        ],
+        "detail": "本轮聚焦部署前最后一道安全加固与内容扩容，并完成 Cloudflare Pages 真实上线与线上回归验证。",
+    },
+    {
+        "version": "1.6.0", "codename": "铁幕卷 / IRON VEIL", "date": "2026", "current": False,
+        "title_cn": "安全铁幕 · 十八游戏 · 十二夜班 · 搜索推广",
+        "highlights": [
+            "安全加固：修复管理员观测台存储型 XSS（事件 kind 未转义）、广告位 javascript: 链接与 CSS 注入（新增 XVSafeHref / XVSafeColor 白名单）",
+            "凭据保护：localStorage 不再存明文密码，改为混淆令牌；X-AV-Code 口令透传至 Supabase RLS，附可执行 RLS 加固迁移（docs/10）",
+            "Cloudflare Worker 安全响应头：同源 CORS 白名单（替代 *）、nosniff / SAMEORIGIN / Referrer-Policy / Permissions-Policy",
+            "游戏厅 12→18 款：新增色字干扰、心算冲刺、收容反应、档案猜名、奇偶判定、符号速配，全部接入云端排行榜",
+            "夜班宇宙 8→12 剧本：新增停尸房夜班、午夜电台、监控室夜班、深夜便利店；修复既有「镜面宿舍」坏分支（共167节点105结局）",
+            "广告位扩展至12条+离线兜底+轮播；新增 /promote 推广中心（收录提交/广告文案/关键词包）+ 组织结构化数据 + 权重化 sitemap",
+        ],
+        "detail": "本轮为部署前全站安全审计与全维度扩展：修复CSRF/XSS/注入/信息泄露面，扩充游戏/剧情/广告与搜索引擎推广基建。",
+    },
+    {
+        "version": "1.5.0", "codename": "万象镜卷 / MIRROR AXIS", "date": "2026", "current": False,
+        "title_cn": "访问口令保护 · 真实影像 · 安装修复",
+        "highlights": [
+            "新增访问口令门禁：观测台 /admin、/control 的事件流、访客名录、注册用户、广告位需口令解锁才可见",
+            "双层防护：前端锁屏 + Cloudflare Worker 服务端校验 X-AV-Code，直接构造请求也无法绕过；公开社区功能不受影响",
+            "口令可用 Cloudflare 环境变量 ACCESS_CODE 随时修改，默认 xuanveil2026，前端提供锁定按钮",
+            "根治 APP 安装失效：安装按钮此前默认 display:none（仅当 beforeinstallprompt 触发才显示，iOS 永不触发），改为常显并统一三处冲突的监听器为单一事实来源",
+            "无原生安装事件时弹出分平台指引（iOS Safari / 安卓 Chrome / 桌面 / 微信内打开），安装中心一键逻辑同步修复",
+            "新增 10 张真实摄影素材 + Pexels 真实雾幕视频（压缩为 Web 友好体积，本地托管离线可读）",
+            "首页 HERO 与「帷幕幻象」图集改用真实影像，新增沉浸式 /gallery 影像长廊（灯箱、键盘翻页、动态视频）",
+            "全站代码/API/页面全面审计：42 页零 JS 错误、零 4xx/5xx（静态资源），注册登录投稿跨设备链路复测通过",
+        ],
+    },
+    {
+        "version": "1.4.1", "codename": "天枢卷·终 / AXIS FINAL", "date": "2026", "current": False,
         "title_cn": "405 彻底根治 · 开放全模型",
         "highlights": [
             "根治线上 HTTP 405：改用 Cloudflare Pages _worker.js + _routes.json 部署 AI 代理，绕开 wrangler 自动编译 functions 的损坏文件问题",

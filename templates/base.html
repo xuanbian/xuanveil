@@ -15,6 +15,7 @@ window.addEventListener('appinstalled',function(){window.__xvInstallOK=true;try{
 <meta name="author" content="{{ site.author }}">
 <meta name="theme-color" content="#b8272d">
 <link rel="preload" as="script" href="/static/js/xv_cloud.js">
+<link rel="preload" as="script" href="/static/js/xv_gate.js">
 <link rel="preload" as="script" href="/static/js/xv_social.js">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -43,6 +44,20 @@ window.addEventListener('appinstalled',function(){window.__xvInstallOK=true;try{
     "target": "{{ site_base_url or '' }}/search?q={search_term_string}",
     "query-input": "required name=search_term_string"
   }
+}
+</script>
+<!-- 组织/发布方结构化数据：提升搜索引擎知识面板与信任度 -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": "{{ site_base_url or '' }}/#organization",
+  "name": "{{ site.name_cn }} THE XUAN VEIL",
+  "url": "{{ site_base_url or '' }}/",
+  "logo": "{{ site_base_url or '' }}/static/icons/icon-512x512.png",
+  "founder": {"@type": "Person", "name": "{{ site.author }}"},
+  "description": "原创多宇宙异常档案开放平台，任何人都可以自由发布与分享自己的作品。",
+  "sameAs": []
 }
 </script>
 {% endblock %}
@@ -112,12 +127,14 @@ window.addEventListener('appinstalled',function(){window.__xvInstallOK=true;try{
       <a href="/leaderboard">▲ 排行榜</a>
       <a href="/badges">✦ 徽章</a>
       <a href="/install">⬇ 安装APP</a>
+      <a href="/gallery">◉ 影像长廊</a>
+      <a href="/promote">📣 推广中心</a>
       <a href="/control">📡 观测台</a>
       <a href="/api">API</a>
     </div>
     <div class="subbar-user">
       <!-- 企业级工具：安装 / 主题 / 语言 -->
-      <button id="installBtn" class="util-btn" onclick="window.location.href='/install'" title="安装为应用">⬇ 安装</button>
+      <button id="installBtn" class="util-btn" onclick="window.XVInstall?window.XVInstall():(window.location.href='/install')" title="安装为应用">⬇ 安装</button>
       <div style="position:relative">
         <button class="util-btn" onclick="XVTogglePanel('themePanel')" title="主题 / Theme">◐ <span data-i18n="主题">主题</span></button>
         <div id="themePanel" class="theme-panel">
@@ -232,6 +249,7 @@ window.addEventListener('appinstalled',function(){window.__xvInstallOK=true;try{
 
 <!-- 交互/云同步脚本优先加载：确保表单拦截与云端能力尽早就绪，避免用户快速操作时原生提交 -->
 <script src="/static/js/xv_cloud.js"></script>
+<script src="/static/js/xv_gate.js"></script>
 <script src="/static/js/xv_social.js"></script>
 <script src="/static/js/xv_ai.js"></script>
 <script src="/static/js/main.js"></script>

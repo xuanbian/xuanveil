@@ -1,44 +1,96 @@
 /* 玄帷 · 广告/公告位渲染（署名玄编）
- * 从 Supabase ads 表读取 active 推广位，在页面顶部横幅展示。
- * 可关闭（本机记忆），不遮挡、不阻塞。
+ * 优先从 Supabase ads 表读取 active 推广位；云端不可达时用内置推广位兜底，
+ * 保证任何环境都能展示（含离线）。支持 banner 顶部横幅 + 多处 inline 卡片位。
+ * 可关闭（本机记忆），不遮挡、不阻塞。所有外链与颜色经安全校验，杜绝注入。
  */
 (function () {
   'use strict';
   if (window.__XV_ADS_LOADED) return;
   window.__XV_ADS_LOADED = true;
-  function esc(s) { return window.XVEscape ? XVEscape(s) : String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return window.XVEscape ? XVEscape(s) : String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function safeColor(v, d) { return window.XVSafeColor ? XVSafeColor(v, d) : (/^#[0-9a-fA-F]{3,8}$/.test(v || '') ? v : d); }
+  function safeHref(v) { return window.XVSafeHref ? XVSafeHref(v) : '#'; }
 
-  function render(rows) {
-    if (!rows || !rows.length) return;
+  // 内置推广位（离线兜底 / 搜索引擎推广落地）：全部站内相对链接，安全可控
+  var FALLBACK = [
+    { id: 'f1', slot: 'banner', title: '加入玄帷编纂部', subtitle: '你的档案，值得被全世界看见 · 免费注册', cta: '立即加入', href: '/register', accent: '#b8272d', weight: 10 },
+    { id: 'f2', slot: 'banner', title: '开放广场已上线', subtitle: '像社交网络一样发帖、点赞、评论、关注', cta: '进入广场', href: '/square', accent: '#8b5cf6', weight: 9 },
+    { id: 'f3', slot: 'banner', title: '游戏厅全面升级', subtitle: '二十四款原创游戏，成绩跨设备同步排行榜', cta: '去游戏厅', href: '/arcade', accent: '#d4a017', weight: 8 },
+    { id: 'f4', slot: 'banner', title: 'AI 档案锻造台', subtitle: '输入主题，让编纂官为你生成一份异常档案', cta: '开始锻造', href: '/forge', accent: '#2e8b7a', weight: 7 },
+    { id: 'f5', slot: 'banner', title: '夜班宇宙 · 十四段互动叙事', subtitle: '灯塔、急诊、深海、午夜图书馆……你敢值第几个夜班？', cta: '进入夜班', href: '/nights', accent: '#5b8db8', weight: 6 },
+    { id: 'f6', slot: 'banner', title: '影像长廊', subtitle: '来自「另一侧」的真实影像记录', cta: '观看影像', href: '/gallery', accent: '#c2185b', weight: 5 },
+    { id: 'f7', slot: 'banner', title: '二十四款原创小游戏', subtitle: '反应/记忆/心算/策略，成绩跨设备同步', cta: '挑战排行榜', href: '/arcade', accent: '#e07b39', weight: 9 },
+    { id: 'f8', slot: 'banner', title: 'AI 对辩庭', subtitle: '让两个 AI 就异常档案展开辩论，你来做裁判', cta: '进入对辩', href: '/duel', accent: '#7b5cd6', weight: 8 },
+    { id: 'f9', slot: 'banner', title: '收容判定局', subtitle: '上传线索，让 AI 为你鉴定异常等级', cta: '开始鉴定', href: '/identify', accent: '#2e8b7a', weight: 8 },
+    { id: 'f10', slot: 'banner', title: '开放广场', subtitle: '发布你的异常档案，与万名编纂官共建世界观', cta: '去广场', href: '/square', accent: '#b8272d', weight: 7 },
+    { id: 'f11', slot: 'banner', title: '推广中心', subtitle: '为玄帷打广告？领取关键词包与文案素材', cta: '查看推广', href: '/promote', accent: '#4a7c59', weight: 6 },
+    { id: 'f12', slot: 'banner', title: '观测台', subtitle: '实时查看全站访问与互动数据', cta: '进入观测', href: '/admin', accent: '#d4a017', weight: 5 }
+  ];
+
+  function bannerHtml(a) {
+    var accent = safeColor(a.accent, '#b8272d');
+    var href = safeHref(a.href);
+    return '<div class="xv-ad-inner" style="border-color:' + accent + '">' +
+      '<span class="xv-ad-tag" style="background:' + accent + '">' + esc(a.tag || '推广') + '</span>' +
+      '<div class="xv-ad-txt"><b>' + esc(a.title) + '</b>' + (a.subtitle ? '<span>' + esc(a.subtitle) + '</span>' : '') + '</div>' +
+      (a.href ? '<a class="xv-ad-cta" style="color:' + accent + ';border-color:' + accent + '" href="' + esc(href) + '" rel="noopener noreferrer nofollow">' + esc(a.cta || '了解更多') + ' →</a>' : '') +
+      '<button class="xv-ad-x" title="关闭" aria-label="关闭推广">×</button>' +
+    '</div>';
+  }
+
+  function bindClose(host, id) {
+    var x = host.querySelector('.xv-ad-x');
+    if (x) x.onclick = function () {
+      host.style.display = 'none';
+      try { sessionStorage.setItem('xvAdClosed_' + id, '1'); } catch (e) {}
+    };
+  }
+
+  function renderBanner(rows) {
     var host = document.getElementById('xvAdSlot');
     if (!host) return;
-    // 只取 banner 位中权重最高的第一条
-    var banner = rows.filter(function (a) { return a.active && (a.slot === 'banner' || !a.slot); })
-      .sort(function (a, b) { return (b.weight || 0) - (a.weight || 0); })[0];
-    if (!banner) return;
+    var pool = (rows && rows.length ? rows : FALLBACK).filter(function (a) {
+      return a.active !== false && (a.slot === 'banner' || !a.slot);
+    }).sort(function (a, b) { return (b.weight || 0) - (a.weight || 0); });
+    if (!pool.length) return;
+    // 轮播：按访问序号取模，避免每次都是同一条
+    var idx = 0;
+    try { var n = parseInt(sessionStorage.getItem('xvAdCycle') || '0', 10); idx = (isNaN(n) ? 0 : n) % pool.length; sessionStorage.setItem('xvAdCycle', String(n + 1 || 1)); } catch (e) { idx = Math.floor(Math.random() * pool.length); }
+    var banner = pool[idx % pool.length];
     try { if (sessionStorage.getItem('xvAdClosed_' + banner.id) === '1') return; } catch (e) {}
-    var accent = /^#[0-9a-fA-F]{3,8}$/.test(banner.accent || '') ? banner.accent : '#b8272d';
-    host.innerHTML =
-      '<div class="xv-ad-inner" style="border-color:' + accent + '">' +
-        '<span class="xv-ad-tag" style="background:' + accent + '">推广</span>' +
-        '<div class="xv-ad-txt"><b>' + esc(banner.title) + '</b>' + (banner.subtitle ? '<span>' + esc(banner.subtitle) + '</span>' : '') + '</div>' +
-        (banner.href ? '<a class="xv-ad-cta" style="color:' + accent + ';border-color:' + accent + '" href="' + esc(banner.href) + '">' + esc(banner.cta || '了解更多') + ' →</a>' : '') +
-        '<button class="xv-ad-x" title="关闭">×</button>' +
-      '</div>';
+    host.innerHTML = bannerHtml(banner);
     host.style.display = 'block';
-    host.querySelector('.xv-ad-x').onclick = function () {
-      host.style.display = 'none';
-      try { sessionStorage.setItem('xvAdClosed_' + banner.id, '1'); } catch (e) {}
-    };
+    bindClose(host, banner.id);
     try { XVTrack && XVTrack.event('ad_impression', banner.title); } catch (e) {}
   }
 
+  function renderInline(rows) {
+    var hosts = document.querySelectorAll('[data-xv-ad]');
+    if (!hosts.length) return;
+    var pool = (rows && rows.length ? rows : FALLBACK).filter(function (a) { return a.active !== false; });
+    if (!pool.length) return;
+    Array.prototype.forEach.call(hosts, function (host, i) {
+      var a = pool[i % pool.length];
+      host.innerHTML = bannerHtml(a);
+      host.classList.add('xv-ad-inline');
+      bindClose(host, 'inline_' + i + '_' + a.id);
+    });
+  }
+
+  function render(rows) {
+    renderBanner(rows);
+    renderInline(rows);
+  }
+
   function init() {
-    var host = document.getElementById('xvAdSlot');
-    if (!host) return;
     var C = window.XVCloud;
-    if (!C || !C.available()) return;
-    C.get('ads', 'select=*&active=eq.true&order=weight.desc&limit=20').then(render).catch(function () {});
+    if (C && C.available()) {
+      C.get('ads', 'select=*&active=eq.true&order=weight.desc&limit=30')
+        .then(function (rows) { render(rows && rows.length ? rows : FALLBACK); })
+        .catch(function () { render(FALLBACK); });
+    } else {
+      render(FALLBACK);
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else setTimeout(init, 50);

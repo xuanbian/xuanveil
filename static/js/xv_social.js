@@ -10,6 +10,26 @@
 
   function store(k, v) { try { localStorage.setItem(NS + k, JSON.stringify(v)); } catch (e) {} }
   function load(k, d) { try { var s = localStorage.getItem(NS + k); return s ? JSON.parse(s) : d; } catch (e) { return d; } }
+  // 凭据轻量混淆：避免 localStorage 中明文密码被直接读取/被 XSS 直接窃取。
+  // 注意：这是可逆混淆而非加密（离线自动登录需还原后重发云端），兼容旧明文值。
+  var SEAL_PRE = 'xv1:';
+  function seal(pw) {
+    var s = String(pw == null ? '' : pw);
+    if (!s || s.indexOf(SEAL_PRE) === 0) return s;
+    var out = '';
+    for (var i = 0; i < s.length; i++) out += String.fromCharCode(s.charCodeAt(i) ^ (0x5A + (i % 7)));
+    return SEAL_PRE + btoa(unescape(encodeURIComponent(out)));
+  }
+  function unseal(v) {
+    var s = String(v == null ? '' : v);
+    if (!s || s.indexOf(SEAL_PRE) !== 0) return s; // 旧明文，直接返回
+    try {
+      var out = decodeURIComponent(escape(atob(s.slice(SEAL_PRE.length))));
+      var r = '';
+      for (var i = 0; i < out.length; i++) r += String.fromCharCode(out.charCodeAt(i) ^ (0x5A + (i % 7)));
+      return r;
+    } catch (e) { return ''; }
+  }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function toast(msg, type) {
     if (window.XVToast) return window.XVToast(msg, type || 'info');
@@ -52,7 +72,7 @@
   function refreshUser() {
     var u = currentUser();
     if (!u || !HAS_CLOUD || !u.handle) return;
-    CL.login(u.handle, u.__pw || '').then(function (r) {
+    CL.login(u.handle, unseal(u.__pw) || '').then(function (r) {
       if (r && r.ok) { var merged = Object.assign({}, u, r); merged.__pw = u.__pw; saveUser(merged); renderAuth(); }
     }).catch(function () {});
   }
@@ -69,17 +89,17 @@
       var btn = f.querySelector('button'); if (btn) { btn.disabled = true; btn.textContent = '接入中…'; }
       function localFallback() {
         var users = load('users', {}); var key = handle.trim().toLowerCase(); var u = users[key];
-        if (!u || u.password !== pass) { toast('未找到该代号或密码不匹配（离线缓存）', 'error'); reset(); return; }
-        u.__pw = pass; saveUser(u); toast('已接入（离线缓存）', 'success'); done();
+        if (!u || unseal(u.password) !== pass) { toast('未找到该代号或密码不匹配（离线缓存）', 'error'); reset(); return; }
+        u.__pw = seal(pass); saveUser(u); toast('已接入（离线缓存）', 'success'); done();
       }
       function reset() { if (btn) { btn.disabled = false; btn.textContent = '接入'; } }
       function done() { setTimeout(function () { location.href = '/'; }, 600); }
       if (HAS_CLOUD) {
         CL.login(handle.trim(), pass).then(function (r) {
           if (r && r.ok) {
-            r.__pw = pass; saveUser(r);
-            // 同步云端用户到本地通讯录
-            var users = load('users', {}); users[r.handle.toLowerCase()] = Object.assign({}, r, { password: pass }); store('users', users);
+            r.__pw = seal(pass); saveUser(r);
+            // 同步云端用户到本地通讯录（不落明文密码，仅存混淆凭据供离线校验）
+            var users = load('users', {}); var entry = Object.assign({}, r); entry.password = seal(pass); users[r.handle.toLowerCase()] = entry; store('users', users);
             toast('接入成功，欢迎回来 / Welcome back', 'success'); done();
           } else { toast((r && r.error) || '登录失败', 'error'); reset(); }
         }).catch(localFallback);
@@ -107,8 +127,8 @@
       function localFallback() {
         var users = load('users', {});
         if (users[handle.toLowerCase()]) { toast('该代号已存在（离线缓存）', 'error'); reset(); return; }
-        var u = { handle: handle, display_name: display, email: email, password: pass, xp: 0, role: 'observer', title: '观测员' };
-        users[handle.toLowerCase()] = u; store('users', users); u.__pw = pass; saveUser(u);
+        var u = { handle: handle, display_name: display, email: email, password: seal(pass), xp: 0, role: 'observer', title: '观测员' };
+        users[handle.toLowerCase()] = u; store('users', users); u.__pw = seal(pass); saveUser(u);
         toast('契约已签署（离线缓存）', 'success'); done();
       }
       function reset() { if (btn) { btn.disabled = false; btn.textContent = '加入帷幕'; } }
@@ -116,7 +136,7 @@
       if (HAS_CLOUD) {
         CL.register(handle, display, pass, email).then(function (r) {
           if (r && r.ok) {
-            r.__pw = pass; saveUser(r);
+            r.__pw = seal(pass); saveUser(r);
             toast('契约已签署，欢迎加入 / Welcome', 'success'); done();
           } else { toast((r && r.error) || '注册失败', 'error'); reset(); }
         }).catch(localFallback);
@@ -163,7 +183,7 @@
   function refreshUserServerXp() {
     var u = currentUser();
     if (!u || !HAS_CLOUD || !u.handle || !u.__pw) return;
-    CL.login(u.handle, u.__pw).then(function (r) {
+    CL.login(u.handle, unseal(u.__pw)).then(function (r) {
       if (r && r.ok) { var m = Object.assign({}, u, r); m.__pw = u.__pw; saveUser(m); renderAuth(); }
     }).catch(function () {});
   }
@@ -299,45 +319,11 @@
 
   /* ---------- PWA 安装引导增强 ---------- */
   function enhanceInstall() {
-    // 延迟到 load：确保 enterprise.js 定义的 XVInstall 已就位后再增强（脚本顺序无关）
-    function bind() {
-      var btn = document.getElementById('installBtn');
-      if (!btn) return;
-      window.XVInstall = function () {
-        if (window.__xvDeferredPrompt) {
-          window.__xvDeferredPrompt.prompt();
-          window.__xvDeferredPrompt.userChoice.then(function (r) {
-            if (r.outcome === 'accepted') toast('玄帷已安装 / Installed', 'success');
-            window.__xvDeferredPrompt = null;
-          });
-          return;
-        }
-        showInstallGuide();
-      };
-    }
-    if (document.readyState === 'complete') setTimeout(bind, 0);
-    else window.addEventListener('load', bind);
-    function showInstallGuide() {
-      var box = document.createElement('div');
-      box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:20px';
-      box.innerHTML =
-        '<div style="max-width:420px;width:100%;background:#111318;border:1px solid #2a2d33;border-radius:14px;padding:24px;color:#e8e4db;font-family:inherit">' +
-          '<div style="font-size:20px;font-weight:700;margin-bottom:6px">安装玄帷到主屏幕</div>' +
-          '<div style="font-size:13px;color:#9a9aa2;margin-bottom:18px">像 App 一样全屏使用，支持离线浏览。</div>' +
-          '<div style="font-size:14px;line-height:1.9">' +
-            '<b>iPhone / iPad（Safari）</b><br>点击底部「分享」按钮 → 选择「添加到主屏幕」' +
-            '<hr style="border:0;border-top:1px solid #2a2d33;margin:14px 0">' +
-            '<b>安卓（Chrome / Edge）</b><br>点击右上角「⋮」菜单 → 选择「安装应用」或「添加到主屏幕」' +
-            '<hr style="border:0;border-top:1px solid #2a2d33;margin:14px 0">' +
-            '<b>电脑（Chrome / Edge）</b><br>点击地址栏右侧的「安装」图标 ⊕' +
-          '</div>' +
-          '<button id="xvGuideClose" style="margin-top:20px;width:100%;padding:12px;border:0;border-radius:8px;background:#b8272d;color:#fff;font-weight:700;font-size:14px;cursor:pointer">知道了 / GOT IT</button>' +
-        '</div>';
-      document.body.appendChild(box);
-      document.getElementById('xvGuideClose').addEventListener('click', function () { box.remove(); });
-      box.addEventListener('click', function (e) { if (e.target === box) box.remove(); });
-    }
-    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.__xvDeferredPrompt = e; });
+    // 唯一事实来源：head 内联脚本 + enterprise.js 均写入 window.__xvInstallPrompt，
+    // 这里仅在原生事件延迟触发时兜底写入同一变量，不再重复定义 XVInstall 以免相互覆盖。
+    window.addEventListener('beforeinstallprompt', function (e) {
+      if (e) { e.preventDefault(); window.__xvInstallPrompt = e; }
+    });
   }
 
   // 兜底：捕获阶段阻止原生表单 POST 到静态路径（仅当专属拦截器尚未就绪时生效）

@@ -19,7 +19,7 @@ PAGES = ["/", "/archive", "/entities", "/universe", "/lore", "/graph", "/timelin
          "/explore", "/leaderboard", "/badges", "/login", "/register", "/about", "/credits", "/game",
          "/classification", "/lexicon", "/facilities", "/compare", "/changelog",
          "/duel", "/saga", "/story", "/arena", "/lab", "/game2", "/arcade", "/nights",
-         "/identify", "/square", "/admin", "/install", "/control",
+         "/identify", "/square", "/admin", "/install", "/control", "/gallery", "/promote",
          "/submit", "/favorites", "/notifications", "/offline", "/ai-settings"]
 
 # 开放 API 静态端点（GET，无鉴权）
@@ -57,7 +57,10 @@ def main():
     ap.add_argument("--sb-url", default=os.environ.get("SUPABASE_URL", "https://mnyqrkvwrehdwstqvhvu.supabase.co"), help="Supabase URL")
     # anon key 为公开密钥（Supabase 设计如此，安全由 RLS 保证），内置默认值确保 CI 无需额外配置
     ap.add_argument("--sb-anon", default=os.environ.get("SUPABASE_ANON", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1ueXFya3Z3cmVoZHdzdHF2aHZ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0OTQzMjksImV4cCI6MjExMzA3MDMyOX0.MHVz_9c452SWLiOD5jSQIBpmjL7XBGeJPB1h2zv9IMc"), help="Supabase anon key")
+    ap.add_argument("--access-code", default=os.environ.get("ACCESS_CODE", "xuanveil2026"), help="观测台访问口令（默认 xuanveil2026；留空则不启用门禁）")
     args = ap.parse_args()
+    if args.access_code:
+        os.environ["ACCESS_CODE"] = args.access_code
 
     origin = args.local
     try:
@@ -175,15 +178,70 @@ const ENDPOINTS = {
 const ORIGIN = '__ORIGIN__';
 const SB_URL = '__SB_URL__';
 const SB_ANON = '__SB_ANON__';
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type,Authorization,apikey,Prefer'
+// 访问口令：优先读取 Cloudflare 环境变量 ACCESS_CODE（可在仪表盘随时修改，无需重新部署），
+// 否则使用导出时内置的默认值。留空才会关闭门禁。
+const ACCESS_CODE_DEFAULT = '__ACCESS_CODE__';
+const ALLOWED_ORIGINS = ['__ORIGIN__', 'https://xuanveil.pages.dev', 'https://mnyqrkvwrehdwstqvhvu.supabase.co'];
+// 安全响应头：限制跨源/点击劫持/MIME 嗅探/引用来源泄露。
+const SEC_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'Permissions-Policy': 'geolocation=(), microphone=(), camera=(), payment=()',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'X-XSS-Protection': '1; mode=block',
+  // 宽松 CSP：保留站内内联脚本/AI 直连能力，同时封死 object/base/form/frame 四类高危注入面
+  'Content-Security-Policy': "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https: http:; media-src 'self' blob: data: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
 };
+function cors(request) {
+  var o = request.headers.get('Origin') || '';
+  var allow = ALLOWED_ORIGINS.indexOf(o) >= 0 ? o : ALLOWED_ORIGINS[0];
+  return {
+    'Access-Control-Allow-Origin': allow,
+    'Vary': 'Origin',
+    'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type,Authorization,apikey,Prefer,X-AV-Code',
+    'Access-Control-Allow-Credentials': 'false'
+  };
+}
+function withSec(h) { return Object.assign({}, SEC_HEADERS, h || {}); }
+// 敏感端点：访问口令门禁（仅这些端点要求 X-AV-Code，公开社区功能不受影响）
+const GATED = [
+  {m:['GET'], p:/^\/api\/sb\/events(\?|$)/},
+  {m:['GET'], p:/^\/api\/sb\/visitors(\?|$)/},
+  {m:['GET'], p:/^\/api\/sb\/users(\?|$)/},
+  {m:['POST'], p:/^\/api\/sb\/rpc\/xv_admin_overview(\?|$)/}
+];
+function isGated(method, path) {
+  return GATED.some(function (g) { return g.m.indexOf(method) >= 0 && g.p.test(path); });
+}
+function gateDenied(request, env) {
+  var code = (env && env.ACCESS_CODE) || ACCESS_CODE_DEFAULT;
+  if (!code) return false;                   // 明确留空 → 门禁关闭
+  return request.headers.get('X-AV-Code') !== code;
+}
+// CSRF 纵深：对会改变服务端状态的写请求，校验 Origin 必须来自本站白名单。
+// 同源前端 fetch 自带 Origin；跨站表单/图片构造的跨站请求 Origin 不在白名单 → 403。
+// 无 Origin 的客户端（curl/服务端）放行，避免破坏 API 调用；敏感写仍需 X-AV-Code 门禁。
+function csrfDenied(request) {
+  var m = (request.method || 'GET').toUpperCase();
+  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') return false;
+  var o = request.headers.get('Origin');
+  if (!o) return false;
+  return ALLOWED_ORIGINS.indexOf(o) < 0;
+}
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: CORS});
+    if (request.method === 'OPTIONS') return new Response(null, {status: 204, headers: withSec(cors(request))});
+    // CSRF 纵深：写请求的跨站 Origin 直接拒绝
+    if (csrfDenied(request)) {
+      return new Response(JSON.stringify({error:'跨站写入被拒绝 (CSRF)' }), {status:403, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
+    }
+    // 访问口令门禁：敏感数据端点必须先通过口令，否则 401
+    if (isGated(request.method, url.pathname) && gateDenied(request, env)) {
+      return new Response(JSON.stringify({error:'需要访问口令', code:'GATE_REQUIRED'}), {status:401, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
+    }
     if (url.pathname === '/api/zhipu' && request.method === 'POST') {
       try {
         const body = await request.json();
@@ -191,16 +249,16 @@ export default {
         const endpoint = (body.endpoint || 'zhipu');
         const payload = (body.payload && typeof body.payload === 'object') ? body.payload : body;
         delete payload.key;
-        if (!key) return new Response(JSON.stringify({error: '缺少 key'}), {status: 400, headers: {...CORS, 'Content-Type': 'application/json'}});
+        if (!key) return new Response(JSON.stringify({error: '缺少 key'}), {status: 400, headers: {...withSec(cors(request)), 'Content-Type': 'application/json'}});
         const target = ENDPOINTS[endpoint] || ENDPOINTS.zhipu;
         const r = await fetch(target, {
           method: 'POST',
           headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key},
           body: JSON.stringify(payload)
         });
-        return new Response(r.body, {status: r.status, headers: {...CORS, 'Content-Type': r.headers.get('content-type') || 'application/json'}});
+        return new Response(r.body, {status: r.status, headers: {...withSec(cors(request)), 'Content-Type': r.headers.get('content-type') || 'application/json'}});
       } catch (e) {
-        return new Response(JSON.stringify({error: String(e)}), {status: 502, headers: {...CORS, 'Content-Type': 'application/json'}});
+        return new Response(JSON.stringify({error: String(e)}), {status: 502, headers: {...withSec(cors(request)), 'Content-Type': 'application/json'}});
       }
     }
     const p = url.pathname;
@@ -211,13 +269,15 @@ export default {
       try {
         const h = {'Content-Type':'application/json','apikey':SB_ANON,'Authorization':'Bearer ' + SB_ANON};
         const prefer = request.headers.get('Prefer'); if (prefer) h['Prefer'] = prefer;
+        // 透传访问口令给 Supabase RLS（xv_gate_ok 依赖此头）
+        const avc = request.headers.get('X-AV-Code'); if (avc) h['X-AV-Code'] = avc;
         const init = {method: request.method, headers: h, redirect:'follow'};
         if (request.method !== 'GET' && request.method !== 'HEAD') init.body = request.body;
         const r = await fetch(target, init);
         const ct = r.headers.get('content-type') || 'application/json';
-        return new Response(r.body, {status: r.status, headers: {...CORS, 'Content-Type': ct}});
+        return new Response(r.body, {status: r.status, headers: {...withSec(cors(request)), 'Content-Type': ct}});
       } catch (e) {
-        return new Response(JSON.stringify({error:'后端代理异常', detail:String(e)}), {status:502, headers:{...CORS,'Content-Type':'application/json'}});
+        return new Response(JSON.stringify({error:'后端代理异常', detail:String(e)}), {status:502, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
       }
     }
     // 开放 API v1：返回静态导出的 JSON 数据（强制 JSON content-type）
@@ -225,31 +285,47 @@ export default {
       try {
         const asset = await env.ASSETS.fetch(request);
         const txt = await asset.text();
-        return new Response(txt, {status: 200, headers: {...CORS, 'Content-Type': 'application/json; charset=utf-8'}});
+        return new Response(txt, {status: 200, headers: {...withSec(cors(request)), 'Content-Type': 'application/json; charset=utf-8'}});
       } catch (e) {
-        return new Response(JSON.stringify({ok:true,data:{}}), {status:200, headers:{...CORS,'Content-Type':'application/json'}});
+        return new Response(JSON.stringify({ok:true,data:{}}), {status:200, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
       }
     }
     // 其余动态交互 API：静态只读站无后端，返回合法 JSON 让前端优雅降级（不崩溃、无404/405）
     if (p.startsWith('/api/')) {
-      return new Response(JSON.stringify({ok:false, error:'只读演示站：该交互暂不可用', demo:true}), {status:200, headers:{...CORS,'Content-Type':'application/json'}});
+      return new Response(JSON.stringify({ok:false, error:'只读演示站：该交互暂不可用', demo:true}), {status:200, headers:{...withSec(cors(request)),'Content-Type':'application/json'}});
     }
     // 原生表单 POST（登录/注册/投稿/投票）：正常情况下被前端 JS 拦截；此处兜底避免静态站 405
     if (request.method === 'POST' && (p === '/login' || p === '/register' || p === '/submit' || p.startsWith('/community/upvote/'))) {
-      return new Response('<!doctype html><meta charset=utf-8><title>提示</title><body style="font-family:system-ui;padding:40px;text-align:center"><h2>请使用页面上的交互入口</h2><p>本站为静态演示站，请返回对应页面填写表单，交互会保存在本机浏览器。</p><p><a href="/">返回首页</a></p></body>', {status:200, headers:{...CORS, 'Content-Type':'text/html; charset=utf-8'}});
+      return new Response('<!doctype html><meta charset=utf-8><title>提示</title><body style="font-family:system-ui;padding:40px;text-align:center"><h2>请使用页面上的交互入口</h2><p>本站为静态演示站，请返回对应页面填写表单，交互会保存在本机浏览器。</p><p><a href="/">返回首页</a></p></body>', {status:200, headers:{...withSec(cors(request)), 'Content-Type':'text/html; charset=utf-8'}});
     }
-    return env.ASSETS.fetch(request);
+    var resp = await env.ASSETS.fetch(request);
+    // 给所有静态资源补充安全响应头（不改动响应体）
+    if (resp.status === 204 || resp.status === 304 || request.method === 'HEAD') return resp;
+    var nh = new Headers(resp.headers);
+    Object.keys(SEC_HEADERS).forEach(function (k) { nh.set(k, SEC_HEADERS[k]); });
+    return new Response(resp.body, {status: resp.status, statusText: resp.statusText, headers: nh});
   }
 };
-""".replace("__ORIGIN__", worker_origin).replace("__SB_URL__", args.sb_url.rstrip("/")).replace("__SB_ANON__", args.sb_anon)
+""".replace("__ORIGIN__", worker_origin).replace("__SB_URL__", args.sb_url.rstrip("/")).replace("__SB_ANON__", args.sb_anon).replace("__ACCESS_CODE__", os.environ.get("ACCESS_CODE", ""))
         with open(os.path.join(OUT, "_worker.js"), "w") as f:
             f.write(worker_js)
         with open(os.path.join(OUT, "_routes.json"), "w") as f:
             f.write('{"version":1,"include":["/api/*","/login","/register","/submit","/community/upvote/*"],"exclude":[]}\n')
+        # _headers：Cloudflare Pages 原生安全响应头，覆盖所有页面（含不经过 Worker 的静态页）。
+        # Worker 的 SEC_HEADERS 只作用于 /api/* 路由，普通页面必须靠 _headers 兜底。
+        with open(os.path.join(OUT, "_headers"), "w") as f:
+            f.write("/*\n")
+            f.write("  X-Content-Type-Options: nosniff\n")
+            f.write("  X-Frame-Options: SAMEORIGIN\n")
+            f.write("  Referrer-Policy: strict-origin-when-cross-origin\n")
+            f.write("  Permissions-Policy: geolocation=(), microphone=(), camera=(), payment=()\n")
+            f.write("  Strict-Transport-Security: max-age=31536000; includeSubDomains\n")
+            f.write("  X-XSS-Protection: 1; mode=block\n")
+            f.write("  Content-Security-Policy: default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https: http:; media-src 'self' blob: data: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'\n")
         old_fn = os.path.join(OUT, "functions")
         if os.path.isdir(old_fn):
             shutil.rmtree(old_fn)
-        print("  代理: _worker.js + _routes.json")
+        print("  代理: _worker.js + _routes.json + _headers")
 
     # 8) 路由兜底：动态死链跳转到可用页面，未知路径一律 200 回首页（绝对无 404）。
     #    注意：Cloudflare Pages _redirects 的状态码仅支持 200/301/302/303/307/308，

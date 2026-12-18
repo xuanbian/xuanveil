@@ -868,7 +868,7 @@ async def square_page(request: Request):
 
 @app.get("/nights", response_class=HTMLResponse)
 async def nights_page(request: Request):
-    """夜班宇宙：8 个原创守夜互动叙事剧本，分支剧情、理智系统、多结局。"""
+    """夜班宇宙：12 个原创守夜互动叙事剧本，分支剧情、理智系统、多结局。"""
     return templates.TemplateResponse("nights.html", ctx(
         request, title_cn="夜班宇宙", title_en="NIGHT SHIFT UNIVERSE",
     ))
@@ -888,6 +888,34 @@ async def install_page(request: Request):
     """安装中心：PWA 一键安装 + 分平台图文引导 + 扫码 + 复制链接。"""
     return templates.TemplateResponse("install.html", ctx(
         request, title_cn="安装玄帷 APP", title_en="INSTALL",
+    ))
+
+
+@app.get("/promote", response_class=HTMLResponse)
+async def promote_page(request: Request):
+    """推广中心：面向搜索引擎与社媒的落地页 + 可复制的广告文案/关键词包。"""
+    return templates.TemplateResponse("promote.html", ctx(
+        request, title_cn="推广玄帷 · 让更多人看见", title_en="PROMOTE",
+    ))
+
+
+@app.get("/gallery", response_class=HTMLResponse)
+async def gallery_page(request: Request):
+    """影像长廊：真实摄影与动态影像素材的沉浸式展示。"""
+    photos = [
+        {"file": "photo_eye.jpg", "cn": "凝视之眼", "en": "THE GAZER", "note": "它记住了每一个凝视它的人。"},
+        {"file": "photo_corridor.jpg", "cn": "无尽回廊", "en": "ENDLESS CORRIDOR", "note": "第 13 层不存在，但这条走廊通向那里。"},
+        {"file": "photo_dark_forest.jpg", "cn": "幽暗之森", "en": "DARK WOOD", "note": "进入者众，返回者寡。"},
+        {"file": "photo_fog.jpg", "cn": "帷幕之雾", "en": "THE VEIL", "note": "雾起时，现实开始渗漏。"},
+        {"file": "photo_door.jpg", "cn": "第十三扇门", "en": "DOOR THIRTEEN", "note": "千万不要敲第三下。"},
+        {"file": "photo_archive.jpg", "cn": "封存档案", "en": "SEALED ARCHIVE", "note": "每一份文件都是一道封印。"},
+        {"file": "photo_night_city.jpg", "cn": "不眠之城", "en": "SLEEPLESS CITY", "note": "灯亮着，不代表有人。"},
+        {"file": "photo_eyes2.jpg", "cn": "它们", "en": "THEY", "note": "你数到第九十九只时，它们开始回望。"},
+        {"file": "photo_hand.jpg", "cn": "深海之手", "en": "THE HAND", "note": "它在水面之下，静静等待。"},
+        {"file": "photo_mirror.jpg", "cn": "雾中镜像", "en": "MIRROR IN MIST", "note": "镜里的你，慢了半拍。"},
+    ]
+    return templates.TemplateResponse("gallery.html", ctx(
+        request, photos=photos, title_cn="影像长廊", title_en="THE GALLERY",
     ))
 
 
@@ -1122,17 +1150,34 @@ Sitemap: {base}/sitemap.xml
 @app.get("/sitemap.xml", response_class=Response)
 async def sitemap(request: Request):
     base = os.environ.get("SITE_BASE_URL", str(request.base_url).rstrip("/"))
-    urls = ["/", "/archive", "/entities", "/universe", "/lore", "/community", "/api", "/submit",
-            "/graph", "/timeline", "/tags", "/daily", "/explore", "/leaderboard", "/badges",
-            "/forge", "/oracle", "/search", "/login", "/register", "/about", "/credits", "/game",
-            "/classification", "/lexicon", "/facilities", "/compare", "/changelog",
-            "/duel", "/saga", "/story", "/arena", "/lab", "/game2", "/ai-settings"]
-    urls += ["/archive/" + a["id"].lower() for a in C.ANOMALIES]
-    urls += ["/og/" + a["id"] + ".png" for a in C.ANOMALIES[:0]]  # OG 图不进 sitemap，占位保持兼容
+    today = __import__("datetime").date.today().isoformat()
+    # (路径, 优先级) —— 搜索引擎据此分配抓取权重
+    weighted = [
+        ("/", "1.0"), ("/archive", "0.9"), ("/entities", "0.9"), ("/universe", "0.8"),
+        ("/community", "0.9"), ("/arcade", "0.8"), ("/nights", "0.8"), ("/gallery", "0.8"),
+        ("/square", "0.8"), ("/forge", "0.7"), ("/identify", "0.7"), ("/oracle", "0.7"),
+        ("/arena", "0.7"), ("/saga", "0.7"), ("/duel", "0.7"), ("/game", "0.7"),
+        ("/game2", "0.7"), ("/lab", "0.6"), ("/story", "0.6"), ("/lore", "0.6"),
+        ("/graph", "0.6"), ("/timeline", "0.6"), ("/tags", "0.6"), ("/daily", "0.6"),
+        ("/explore", "0.6"), ("/leaderboard", "0.6"), ("/badges", "0.5"),
+        ("/classification", "0.5"), ("/lexicon", "0.5"), ("/facilities", "0.5"),
+        ("/compare", "0.5"), ("/api", "0.5"), ("/install", "0.5"), ("/about", "0.4"),
+        ("/credits", "0.3"), ("/changelog", "0.3"), ("/search", "0.3"),
+        ("/submit", "0.5"), ("/login", "0.2"), ("/register", "0.2"),
+        ("/control", "0.2"), ("/favorites", "0.2"), ("/notifications", "0.2"),
+        ("/offline", "0.2"), ("/ai-settings", "0.3"), ("/promote", "0.6"),
+    ]
     lines = ['<?xml version="1.0" encoding="UTF-8"?>',
-             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
-    for u in urls:
-        lines.append(f"  <url><loc>{html.escape(base + u)}</loc><changefreq>weekly</changefreq></url>")
+             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
+             'xmlns:xhtml="http://www.w3.org/1999/xhtml">']
+    for u, pri in weighted:
+        lines.append(f"  <url><loc>{html.escape(base + u)}</loc>"
+                     f"<lastmod>{today}</lastmod><changefreq>weekly</changefreq>"
+                     f"<priority>{pri}</priority></url>")
+    for a in C.ANOMALIES:
+        lines.append(f"  <url><loc>{html.escape(base + '/archive/' + a['id'].lower())}</loc>"
+                     f"<lastmod>{today}</lastmod><changefreq>monthly</changefreq>"
+                     f"<priority>0.6</priority></url>")
     lines.append("</urlset>")
     return Response("\n".join(lines), media_type="application/xml")
 

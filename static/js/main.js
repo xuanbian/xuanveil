@@ -73,3 +73,15 @@ window.XVEscape = function (s) {
     return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
   });
 };
+// 安全链接：仅允许 http/https/mailto/tel 与站内相对路径，杜绝 javascript:/data: 注入
+window.XVSafeHref = function (s) {
+  var v = String(s == null ? '' : s).trim();
+  if (!v) return '#';
+  if (/^(https?:\/\/|mailto:|tel:|\/|#)/i.test(v)) return v;
+  return '#';
+};
+// 安全颜色：仅允许 #RGB / #RRGGBB / #RRGGBBAA
+window.XVSafeColor = function (s, def) {
+  var v = String(s == null ? '' : s);
+  return /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?([0-9a-fA-F]{2})?$/.test(v) ? v : (def || '#b8272d');
+};

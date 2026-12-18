@@ -14,6 +14,14 @@
 .feature-cell b{font-family:var(--serif);font-size:15px;color:var(--bone)}
 .feature-cell span{font-size:12.5px;line-height:1.8;color:var(--ink-dim)}
 @media(max-width:760px){.promo-shift{grid-template-columns:1fr}.ps-img{min-height:180px}.ps-body{padding:24px 20px}}
+.xv-media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:20px}
+.xv-media-cell{position:relative;margin:0;aspect-ratio:4/3;overflow:hidden;border:1px solid var(--line);background:#000}
+.xv-media-cell img,.xv-media-cell video{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(.35) contrast(1.08) brightness(.86);transition:transform .6s cubic-bezier(.2,.7,.2,1),filter .6s}
+.xv-media-cell:hover img,.xv-media-cell:hover video{transform:scale(1.07);filter:grayscale(0) contrast(1.05) brightness(1)}
+.xv-media-cell figcaption{position:absolute;left:0;right:0;bottom:0;padding:10px 12px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:#e8e4db;background:linear-gradient(transparent,rgba(0,0,0,.85));z-index:2}
+.xv-media-video{grid-column:span 2}
+.xv-media-video::after{content:"● REC";position:absolute;top:10px;left:12px;z-index:3;font-family:var(--mono);font-size:9px;color:#ff4b4b;letter-spacing:.15em;animation:adBlink 1.4s infinite}
+@media(max-width:760px){.xv-media-video{grid-column:span 1}}
 </style>
 {% endblock %}
 
@@ -24,6 +32,8 @@
   <div class="hero-bg"></div>
   <canvas id="livingEye" class="living-eye-canvas" aria-hidden="true"></canvas>
   <video id="heroVideo" class="hero-video" autoplay muted loop playsinline poster="/static/images/hero_eye.webp" aria-hidden="true">
+    <source src="/static/media/veil_mist.webm" type="video/webm">
+    <source src="/static/media/veil_mist.mp4" type="video/mp4">
     <source src="/static/video/intro.webm" type="video/webm">
     <source src="/static/video/intro.mp4" type="video/mp4">
   </video>
@@ -105,6 +115,9 @@
   </div>
 </section>
 
+<!-- 内联推广位（云端可配置，可关闭） -->
+<div data-xv-ad aria-label="推广"></div>
+
 <!-- 事件 / 剧情 -->
 <section>
   <div class="wrap">
@@ -157,19 +170,28 @@
   </div>
 </section>
 
-<!-- 视觉图集 -->
+<!-- 视觉图集（真实摄影素材 + 动态雾幕影像） -->
 <section style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
   <div class="wrap reveal">
     <div class="eyebrow">[ VISUALS / 帷幕幻象 ]</div>
     <h2 class="section-title">来自<em>另一侧</em>的景象</h2>
-    <p class="section-sub">这些影像据称是观测员在收容间隙记录的「帷幕投影」。请勿凝视超过十一秒。</p>
-    <div class="img-strip">
-      <img src="/static/images/hero_eye.webp" alt="帷幕之眼">
-      <img src="/static/images/realm_xuanshu.webp" alt="玄枢界">
-      <img src="/static/images/realm_erebus.webp" alt="厄瑞波斯层">
-      <img src="/static/images/realm_ashtower.webp" alt="灰塔">
-      <img src="/static/images/realm_mirror.webp" alt="镜渊">
-      <img src="/static/images/realm_bureau.webp" alt="基建局">
+    <p class="section-sub">这些影像据称是观测员在收容间隙记录下的真实「帷幕投影」。请勿凝视超过十一秒。</p>
+    <div class="xv-media-grid">
+      <figure class="xv-media-cell xv-media-video">
+        <video autoplay muted loop playsinline poster="/static/media/veil_mist_poster.jpg" aria-label="帷幕动态影像">
+          <source src="/static/media/veil_mist.webm" type="video/webm">
+          <source src="/static/media/veil_mist.mp4" type="video/mp4">
+        </video>
+        <figcaption>REC · 雾幕投影 / LIVE FEED</figcaption>
+      </figure>
+      <figure class="xv-media-cell"><img loading="lazy" src="/static/media/photo_eye.jpg" alt="凝视之眼"><figcaption>凝视者 · THE GAZER</figcaption></figure>
+      <figure class="xv-media-cell"><img loading="lazy" src="/static/media/photo_corridor.jpg" alt="无尽回廊"><figcaption>回廊 · CORRIDOR</figcaption></figure>
+      <figure class="xv-media-cell"><img loading="lazy" src="/static/media/photo_dark_forest.jpg" alt="幽暗之森"><figcaption>幽林 · DARK WOOD</figcaption></figure>
+      <figure class="xv-media-cell"><img loading="lazy" src="/static/media/photo_fog.jpg" alt="帷幕之雾"><figcaption>帷幕 · THE VEIL</figcaption></figure>
+      <figure class="xv-media-cell"><img loading="lazy" src="/static/media/photo_door.jpg" alt="第十三扇门"><figcaption>第十三扇门 · DOOR 13</figcaption></figure>
+      <figure class="xv-media-cell"><img loading="lazy" src="/static/media/photo_archive.jpg" alt="封存档案"><figcaption>封存 · ARCHIVE</figcaption></figure>
+      <figure class="xv-media-cell"><img loading="lazy" src="/static/media/photo_night_city.jpg" alt="不眠之城"><figcaption>不眠城 · NIGHT CITY</figcaption></figure>
+      <figure class="xv-media-cell"><img loading="lazy" src="/static/media/photo_eyes2.jpg" alt="它们"><figcaption>它们 · THEY</figcaption></figure>
     </div>
   </div>
 </section>

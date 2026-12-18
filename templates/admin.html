@@ -188,7 +188,7 @@ function drawDonut(kinds){
   x.clearRect(0,0,300,240);var cx=150,cy=112,r=84,ir=48,a=-Math.PI/2;
   keys.forEach(function(k,i){var sw=vals[i]/sum*Math.PI*2;x.beginPath();x.arc(cx,cy,r,a,a+sw);x.arc(cx,cy,ir,a+sw,a,true);x.closePath();x.fillStyle=PAL[i%PAL.length];x.fill();a+=sw;});
   x.fillStyle='#e8e4db';x.font='bold 24px serif';x.textAlign='center';x.fillText(sum,cx,cy+6);
-  document.getElementById('chLegend').innerHTML=keys.map(function(k,i){return '<span><i style="background:'+PAL[i%PAL.length]+'"></i>'+(KIND_NAMES[k]||k)+' '+vals[i]+'</span>';}).join('');
+  document.getElementById('chLegend').innerHTML=keys.map(function(k,i){return '<span><i style="background:'+PAL[i%PAL.length]+'"></i>'+esc(KIND_NAMES[k]||k)+' '+esc(vals[i])+'</span>';}).join('');
 }
 function drawLine(trend){
   var c=document.getElementById('chLine');if(!c)return;var x=c.getContext('2d');
@@ -205,11 +205,20 @@ function loadAds(){
     var box=document.getElementById('adAds');
     if(!rows||!rows.length){box.innerHTML='<div class="ad-empty">暂无广告位</div>';return;}
     box.innerHTML=rows.map(function(a){
-      return '<div class="ad-aditem"><span class="ad-adtitle" style="border-left:3px solid '+esc(a.accent||'#b8272d')+';padding-left:10px">'+esc(a.title)+'</span>'+
-        '<span class="ad-admeta">'+esc(a.slot)+' → '+esc(a.href||'#')+'</span>'+
-        '<button class="btn btn-ghost" style="padding:5px 10px" onclick="adToggle('+a.id+','+(!a.active)+')">'+(a.active?'停用':'启用')+'</button>'+
-        '<button class="btn btn-ghost" style="padding:5px 10px" onclick="adDel('+a.id+')">删除</button></div>';
+      var aid=Number(a.id)||0;
+      var ac=window.XVSafeColor?XVSafeColor(a.accent,'#b8272d'):'#b8272d';
+      var ah=window.XVSafeHref?XVSafeHref(a.href):'#';
+      return '<div class="ad-aditem"><span class="ad-adtitle" style="border-left:3px solid '+ac+';padding-left:10px">'+esc(a.title)+'</span>'+
+        '<span class="ad-admeta">'+esc(a.slot)+' → '+esc(ah)+'</span>'+
+        '<button class="btn btn-ghost" style="padding:5px 10px" data-act="toggle" data-id="'+aid+'" data-on="'+(!a.active)+'">'+(a.active?'停用':'启用')+'</button>'+
+        '<button class="btn btn-ghost" style="padding:5px 10px" data-act="del" data-id="'+aid+'">删除</button></div>';
     }).join('');
+    box.onclick=function(e){
+      var b=e.target.closest('button[data-act]');if(!b)return;
+      var id=Number(b.getAttribute('data-id'))||0;
+      if(b.getAttribute('data-act')==='toggle')adToggle(id,b.getAttribute('data-on')==='true');
+      else adDel(id);
+    };
   }).catch(function(){});
 }
 function adAdd(){
@@ -229,15 +238,30 @@ document.getElementById('adTabs').addEventListener('click',function(e){
   if(b.getAttribute('data-t')==='charts')loadOverview();
 });
 // 事件筛选
-document.addEventListener('DOMContentLoaded',function(){
+function startDashboard(){
   var keys=['all','pageview','click','register','login','game','ai','publish','install','error'];
-  document.getElementById('adFilters').innerHTML=keys.map(function(k){return '<span class="ad-fchip'+(k==='all'?' active':'')+'" data-k="'+k+'">'+(k==='all'?'全部':(KIND_NAMES[k]||k))+'</span>';}).join('');
+  document.getElementById('adFilters').innerHTML=keys.map(function(k){return '<span class="ad-fchip'+(k==='all'?' active':'')+'" data-k="'+esc(k)+'">'+(k==='all'?'全部':esc(KIND_NAMES[k]||k))+'</span>';}).join('');
   document.getElementById('adFilters').addEventListener('click',function(e){
     var c=e.target.closest('.ad-fchip');if(!c)return;curKind=c.getAttribute('data-k');
     this.querySelectorAll('.ad-fchip').forEach(function(x){x.classList.remove('active');});c.classList.add('active');loadFeed();
   });
   loadAll();
+  if(timer)clearInterval(timer);
   timer=setInterval(function(){if(document.getElementById('adAuto').checked)loadAll();},AUTO);
+}
+document.addEventListener('DOMContentLoaded',function(){
+  // 访问口令门禁：解锁后才加载敏感数据（事件流/访客/注册用户/广告位）
+  if(window.XVGate&&window.XVGate.require){window.XVGate.require(startDashboard);}
+  else{startDashboard();}
+});
+// 退出/锁定入口：KPI 区提供锁定按钮
+document.addEventListener('DOMContentLoaded',function(){
+  var bar=document.querySelector('.ad-livebar');
+  if(bar&&!document.getElementById('adLock')){
+    var b=document.createElement('button');b.id='adLock';b.className='btn btn-ghost';b.style.cssText='padding:5px 12px;margin-left:auto';b.textContent='🔒 锁定';
+    b.onclick=function(){if(window.XVGate)window.XVGate.lock();};
+    bar.appendChild(b);
+  }
 });
 </script>
 {% endblock %}

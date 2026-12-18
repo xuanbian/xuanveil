@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}推广玄帷 · 让更多人看见 | THE XUAN VEIL{% endblock %}
+{% block desc %}了解如何为玄帷 THE XUAN VEIL 投放搜索引擎广告、提交收录、分享传播。内含可直接复制的广告文案、关键词包与推广落地页素材。{% endblock %}
+{% block head %}
+<style>
+#promoRoot{min-height:calc(100vh - 120px);background:radial-gradient(circle at 50% 0%,rgba(184,39,45,.08),transparent 60%)}
+.po-wrap{max-width:960px;margin:0 auto;padding:40px 18px 80px}
+.po-hero{text-align:center;margin-bottom:32px}
+.po-hero h1{font-family:var(--serif);font-size:clamp(30px,7vw,56px);font-weight:900;color:var(--bone);margin:0}
+.po-hero h1 em{font-style:normal;color:var(--blood-bright)}
+.po-hero p{color:var(--ink-dim);font-family:var(--serif);line-height:2;margin-top:12px}
+.po-card{border:1px solid var(--line);background:var(--panel);padding:24px 26px;margin-bottom:20px}
+.po-card h2{font-family:var(--serif);font-size:20px;color:var(--gold);margin:0 0 6px;letter-spacing:.05em}
+.po-card .sub{font-family:var(--mono);font-size:10px;color:var(--ink-dim);letter-spacing:.14em;margin-bottom:18px}
+.po-copy{position:relative;background:var(--bg2);border:1px solid var(--line);padding:16px 18px;font-family:var(--serif);font-size:14px;color:var(--ink);line-height:1.9;white-space:pre-wrap;word-break:break-word}
+.po-copy b{color:var(--bone)}
+.po-btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border:1px solid var(--blood);background:rgba(184,39,45,.14);color:var(--bone);font-family:var(--serif);font-size:13px;font-weight:700;cursor:pointer;transition:.15s;margin-top:12px}
+.po-btn:hover{background:var(--blood);color:#fff}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{padding:7px 12px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);font-family:var(--mono);font-size:11px;cursor:pointer}
+.tag:hover{border-color:var(--gold);color:var(--bone)}
+.links{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.links a{display:block;padding:16px;border:1px solid var(--line);background:var(--bg2);color:var(--bone);font-family:var(--serif);text-decoration:none;transition:.15s}
+.links a:hover{border-color:var(--blood-bright);transform:translateY(-2px)}
+.links a small{display:block;color:var(--ink-dim);font-family:var(--mono);font-size:10px;margin-top:6px}
+.po-steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.po-steps li{position:relative;padding:10px 0 10px 42px;color:var(--ink);font-family:var(--serif);font-size:14px;line-height:1.8;border-bottom:1px dashed var(--line)}
+.po-steps li:before{counter-increment:s;content:counter(s);position:absolute;left:0;top:10px;width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--blood);color:var(--blood-bright);font-family:var(--mono);font-size:12px}
+.po-note{font-size:12px;color:var(--ink-dim);line-height:1.9;margin-top:12px}
+</style>
+{% endblock %}
+{% block content %}
+<div id="promoRoot"><div class="po-wrap">
+  <div class="po-hero">
+    <div class="eyebrow">[ PROMOTE / 让帷幕之外的人看见 ]</div>
+    <h1>推广<em>玄帷</em></h1>
+    <p>这是一份给编纂者与站长的推广工具包。<br>复制文案、提交收录、投放搜索广告——让更多同好发现这片异常档案库。</p>
+  </div>
+
+  <div class="po-card">
+    <h2>① 搜索引擎收录提交</h2>
+    <div class="sub">SEARCH ENGINE SUBMISSION</div>
+    <div class="links">
+      <a href="https://www.google.com/ping?sitemap=https%3A%2F%2Fxuanveil.pages.dev%2Fsitemap.xml" target="_blank" rel="noopener">提交站点地图到 Google<small>GOOGLE SEARCH CONSOLE</small></a>
+      <a href="https://www.bing.com/ping?sitemap=https%3A%2F%2Fxuanveil.pages.dev%2Fsitemap.xml" target="_blank" rel="noopener">提交站点地图到 Bing<small>BING WEBMASTER</small></a>
+      <a href="https://ziyuan.baidu.com/linksubmit/url" target="_blank" rel="noopener">百度链接提交<small>BAIDU WEBMASTER</small></a>
+      <a href="/sitemap.xml" target="_blank" rel="noopener">查看本站 sitemap.xml<small>SITEMAP.XML</small></a>
+    </div>
+    <p class="po-note">提示：站点地图含全站页面与优先级，提交后搜索引擎会逐步抓取。可在 Google Search Console / Bing Webmaster / 百度站长平台验证站点所有权以获得数据。</p>
+  </div>
+
+  <div class="po-card">
+    <h2>② 搜索广告文案（可直接复制）</h2>
+    <div class="sub">SEARCH AD COPY · 标题≤30字 · 描述≤80字</div>
+    <div class="po-copy" id="copyAd1">玄帷 THE XUAN VEIL — 开放异常档案库
+标题：玄帷 · 原创异常档案开放平台
+描述：多宇宙怪谈、都市传说、克苏鲁档案，人人可自由发布。记录，是唯一的收容。
+CTA：立即浏览档案库 → xuanveil.pages.dev</div>
+    <button class="po-btn" data-copy="copyAd1">⧉ 复制文案 1</button>
+
+    <div class="po-copy" id="copyAd2" style="margin-top:14px">游戏广告 · 玄帷游戏厅
+标题：二十四款原创小游戏 · 玄帷游戏厅
+描述：翻牌、心算、反应、解谜…成绩跨设备同步排行榜，免费开玩，无需下载。
+CTA：进入游戏厅 → xuanveil.pages.dev/arcade</div>
+    <button class="po-btn" data-copy="copyAd2">⧉ 复制文案 2</button>
+  </div>
+
+  <div class="po-card">
+    <h2>③ 关键词包（点击复制）</h2>
+    <div class="sub">KEYWORD PACK · 用于搜索广告投放与 SEO</div>
+    <div class="tags" id="kwTags"></div>
+    <button class="po-btn" id="copyKw">⧉ 复制全部关键词</button>
+  </div>
+
+  <div class="po-card">
+    <h2>④ 社交媒体分享文案</h2>
+    <div class="sub">SOCIAL SHARE COPY</div>
+    <div class="po-copy" id="copySocial">我发现了「玄帷」——一个任何人都能写异常档案的开放平台。
+有二十四款小游戏、AI 锻造台、开放广场、夜班互动叙事，还能像 App 一样安装到手机。
+记录，是唯一的收容。来看看 → xuanveil.pages.dev</div>
+    <button class="po-btn" data-copy="copySocial">⧉ 复制分享文案</button>
+    <button class="po-btn" id="shareNative" style="margin-left:8px">↗ 系统分享</button>
+  </div>
+
+  <div class="po-card">
+    <h2>⑤ 零预算推广步骤</h2>
+    <div class="sub">ZERO-BUDGET GROWTH PLAYBOOK</div>
+    <ol class="po-steps">
+      <li>用上方链接把 sitemap 提交到 Google / Bing / 百度，完成站点验证。</li>
+      <li>在 GitHub 仓库 Settings → Pages 确认自定义域名已绑定并开启 HTTPS。</li>
+      <li>把「分享文案」发到知乎、贴吧、豆瓣相关小组与怪谈/SCP 社群。</li>
+      <li>邀请朋友注册并在「开放广场」发帖，产生真实内容与停留时长。</li>
+      <li>将本站加入你的社交签名、博客友情链接，累积自然外链提升排名。</li>
+      <li>如有预算，可用「关键词包」在 Google Ads / 百度推广做精准搜索投放。</li>
+    </ol>
+  </div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var KW=['异常档案','玄帷','都市传说','怪谈','SCP','克苏鲁','原创怪谈','恐怖故事','多宇宙','开放平台','异常收容','互动小说','文字游戏','AI生成故事','档案库','编纂','守夜人','夜班故事','免费小游戏','排行榜'];
+  var box=document.getElementById('kwTags');
+  KW.forEach(function(k){var s=document.createElement('span');s.className='tag';s.textContent=k;
+    s.onclick=function(){copyText(k,'已复制：'+k);};box.appendChild(s);});
+  function copyText(t,msg){
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){XVToast&&XVToast(msg||'已复制','success');}).catch(fallback);}else fallback();
+    function fallback(){var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');XVToast&&XVToast(msg||'已复制','success');}catch(e){XVToast&&XVToast('复制失败，请手动选择','error');}ta.remove();}
+  }
+  document.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){var el=document.getElementById(b.getAttribute('data-copy'));copyText(el.innerText,'文案已复制');};});
+  document.getElementById('copyKw').onclick=function(){copyText(KW.join(', '),'关键词已复制');};
+  document.getElementById('shareNative').onclick=async function(){
+    var data={title:'玄帷 THE XUAN VEIL',text:'开放异常档案库 · 二十四款小游戏 · AI 锻造台',url:location.origin+'/'};
+    try{if(navigator.share){await navigator.share(data);}else{copyText(location.origin+'/','链接已复制');}}catch(e){}
+  };
+})();
+</script>
+{% endblock %}

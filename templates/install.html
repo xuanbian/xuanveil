@@ -193,22 +193,29 @@
   img.src=qr;
 })();
 window.XVDoInstall=function(){
-  try{XVTrack.event('install_click',window.__xvInstallPrompt?'pwa':'guide');}catch(e){}
-  if(window.__xvInstallPrompt){
-    var p=window.__xvInstallPrompt;p.prompt();
-    return p.userChoice.then(function(r){
-      if(r.outcome==='accepted'){document.getElementById('insHint').textContent='✅ 安装成功！玄帷已添加到你的设备';try{XVTrack.install('pwa');}catch(e){}}
-      window.__xvInstallPrompt=null;
-    });
+  var p=window.__xvInstallPrompt||window.__xvDeferredPrompt;
+  try{XVTrack.event('install_click',p?'pwa':'guide');}catch(e){}
+  if(p&&typeof p.prompt==='function'){
+    var hint=document.getElementById('insHint');if(hint)hint.textContent='正在唤起安装…请在弹窗中确认';
+    return p.prompt().then(function(){ return p.userChoice; }).then(function(r){
+      if(r&&r.outcome==='accepted'){
+        var h=document.getElementById('insHint');if(h)h.textContent='✅ 安装成功！玄帷已添加到你的设备';
+        try{XVTrack.install('pwa');}catch(e){}
+      }
+      window.__xvInstallPrompt=null;window.__xvDeferredPrompt=null;
+    }).catch(function(){ fallbackInstall(); });
   }
-  // 无原生事件：滚到对应平台的图文指引并高亮提示
+  fallbackInstall();
+};
+function fallbackInstall(){
   var ua=navigator.userAgent||'';
   var plat=/iPad|iPhone|iPod/.test(ua)?'ios':(/Android/i.test(ua)?'android':'desktop');
   var card=document.querySelector('.ins-card[data-plat="'+plat+'"]');
-  if(card){card.scrollIntoView({behavior:'smooth',block:'center'});card.style.boxShadow='0 0 0 2px var(--blood-bright),0 0 40px rgba(229,52,61,.4)';setTimeout(function(){card.style.boxShadow='';},2600);}
-  document.getElementById('insHint').innerHTML='<b style="color:var(--gold)">当前浏览器不支持一键安装</b>，已为你定位到手动指引 — 按 ① ② ③ 步操作即可';
+  if(card){card.scrollIntoView({behavior:'smooth',block:'center'});card.style.boxShadow='0 0 0 2px var(--blood-bright),0 0 40px rgba(229,52,61,.4)';setTimeout(function(){card.style.boxShadow='';},3000);}
+  var hint=document.getElementById('insHint');
+  if(hint)hint.innerHTML='<b style="color:var(--gold)">该浏览器不支持一键安装</b>，已为你高亮手动指引 — 按 ① ② ③ 步操作即可（iOS 请用 Safari）';
   try{XVTrack.install('manual_'+plat);}catch(e){}
-};
+}
 window.XVCopyLink=function(){
   var url=location.origin+'/';
   var done=function(){document.getElementById('insCopyMsg').textContent='✅ 链接已复制，粘贴到浏览器打开即可安装';try{XVTrack.event('copy_install_link',url);}catch(e){}};

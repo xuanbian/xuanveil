@@ -55,6 +55,7 @@ jobs:
       - name: 导出静态站
         env:
           SITE_BASE_URL: ${{ secrets.API_ORIGIN || 'https://a09666eb2ff6dca9b.app.workbuddy.host' }}
+          ACCESS_CODE: ${{ secrets.ACCESS_CODE || 'xuanveil2026' }}
         run: python scripts/export_static.py --api "$SITE_BASE_URL" --local http://127.0.0.1:8043
 
       - name: 上传静态站 Artifact
