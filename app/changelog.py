@@ -6,7 +6,18 @@
 
 RELEASES = [
     {
-        "version": "1.9.0", "codename": "原生卷 / NATIVE", "date": "2026", "current": True,
+        "version": "1.9.1", "codename": "明辨卷 / CLARITY", "date": "2026", "current": True,
+        "title_cn": "消除 SEO 误判 · 交互页 noscript 兜底 · 全维度终极介绍",
+        "highlights": [
+            "【SEO 误判修复】针对抓取工具把静态多页站误判为 SPA、把 /register 与 /identify 报为「错误/未开放」的问题：为两个交互页补充 noscript 纯 HTML 功能说明，不执行 JS 的爬虫也能读到完整内容；实测两页 noscript 兜底 298/329 字，Googlebot/Baiduspider/ScreamingFrog UA 全部 HTTP 200",
+            "【事实澄清】实测证明站点为 3197 个独立 HTML 的多页站（47 顶层入口 + 3089 档案子页），非 SPA；注册/鉴定/搜索核心交互浏览器实测零 JS 错误",
+            "【开放与收录】线上复验开放 API（entries 1787 条 / random / stats / OpenAPI 规范 / RSS / JSONFeed 全部正确返回），IndexNow 1590 URL 全量重推 HTTP 200",
+            "【文档】新增 docs/20 全维度终极介绍（推广/技术/社交/开放/账号/移动/质量七维拉满版）",
+        ],
+        "detail": "本轮针对抓取工具对交互页的误判做定点修复，用 noscript 兜底让静态内容对爬虫可见；同步完成开放能力复验、收录重推与全维度终版介绍。",
+    },
+    {
+        "version": "1.9.0", "codename": "原生卷 / NATIVE", "date": "2026", "current": False,
         "title_cn": "安卓原生 APK · Auth 迁移蓝图 · 收录实时投送",
         "highlights": [
             "【原生安装包】新增真正的 Android APK（v1.9.0，已签名），安装页提供一键下载——不再是“添加到主屏幕”，而是可安装的原生 App；WebView 全屏承载站点，返回键/进度条/离线缓存齐备",

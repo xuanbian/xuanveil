@@ -48,6 +48,16 @@
 </style>
 {% endblock %}
 {% block content %}
+<noscript><section style="max-width:900px;margin:0 auto;padding:40px 20px;color:var(--bone);font-family:var(--serif)">
+  <h1>AI 鉴定台 · AI CLASSIFIER</h1>
+  <p>玄帷 AI 鉴定台可智能识别并分级任意异常档案的危险等级。本工具为交互式应用，需要 JavaScript 才能运行 AI 鉴定引擎。请开启 JavaScript 后刷新本页面，即可使用以下功能：</p>
+  <ul style="line-height:2">
+    <li><b>AI 识别鉴定</b>：输入对象描述，AI 从可预测性、收容难度、失效后果、认知危害、机动性五维度量化打分，并判定收容等级（Safe / Euclid / Keter / Apollyon / Neutralized）。</li>
+    <li><b>自定义等级体系</b>：创建你自己的分级标准、名称、颜色与判据，用个人体系进行鉴定。</li>
+    <li><b>鉴定指引</b>：完整的分级说明与使用教程。</li>
+  </ul>
+  <p>无需 JS 即可浏览的部分：<a href="/archive" style="color:var(--blood)">异常档案库</a>、<a href="/classification" style="color:var(--blood)">收容等级体系</a>、<a href="/api" style="color:var(--blood)">开放 API</a>。</p>
+</section></noscript>
 <div id="idRoot"><div class="id-wrap">
   <div class="id-hero">
     <h1>AI <em>鉴定台</em></h1>

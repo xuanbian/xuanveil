@@ -1,6 +1,12 @@
 {% extends "base.html" %}
 {% block title %}注册 · JOIN THE VEIL{% endblock %}
 {% block content %}
+<noscript><section style="max-width:640px;margin:0 auto;padding:40px 20px;color:var(--bone);font-family:var(--serif)">
+  <h1>注册 · 成为玄帷编纂者</h1>
+  <p>注册玄帷账号即可提交异常档案、撰写评论、收藏条目、赚取经验值与徽章，早期注册者自动获得「元老」头衔。注册表单需要 JavaScript 以启用跨设备云同步（Supabase）；请开启 JavaScript 后刷新本页面完成注册。</p>
+  <p>注册所需信息：代号（Handle，2 位以上字母数字下划线）、显示名、邮箱（可选）、密码（至少 4 位）。已有账号请前往 <a href="/login" style="color:var(--blood)">登录页</a>。</p>
+  <p>无需注册即可浏览：<a href="/archive" style="color:var(--blood)">异常档案库</a>、<a href="/api" style="color:var(--blood)">开放 API</a>。</p>
+</section></noscript>
 <section>
   <div class="wrap" style="max-width:520px">
     <div class="eyebrow">[ REGISTER / 成为编纂者 ]</div>
@@ -8,7 +14,8 @@
     <p class="section-sub">注册即可提交档案、评论、收藏、赚取经验与徽章。早期注册者自动获得「元老」头衔。</p>
     <div class="divider"></div>
     {% if err %}<div class="alert err">✕ {{ err }}</div>{% endif %}
-    <form method="post" action="/register" onsubmit="if(!window.XVGame){if(window.XVToast)XVToast('交互引擎加载中，请稍候重试','info');else alert('交互引擎加载中，请稍候重试');return false}return true" class="form-grid" style="grid-template-columns:1fr">
+    <noscript><div class="alert" style="border:1px solid var(--gold);padding:12px;color:var(--gold);margin-bottom:14px">本站为渐进增强站点：注册表单由云端账号引擎处理，请开启 JavaScript 后提交；或<a href="/api" style="color:var(--blood)">使用开放 API</a>创建档案。所有档案内容无需 JS 即可浏览。</div></noscript>
+    <form method="post" action="/register" class="form-grid" style="grid-template-columns:1fr">
       <div class="field"><label>代号 / HANDLE <em>*</em></label><input name="handle" required minlength="2" placeholder="字母数字下划线"></div>
       <div class="field"><label>显示名 / DISPLAY NAME <em>*</em></label><input name="display_name" required placeholder="你的名字"></div>
       <div class="field"><label>邮箱 / EMAIL（可选）</label><input type="email" name="email" placeholder="you@example.com"></div>
