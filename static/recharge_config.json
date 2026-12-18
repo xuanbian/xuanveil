@@ -1,0 +1,20 @@
+{
+  "enabled": true,
+  "mode": "personal",
+  "notice": "个人收款码 · 扫码付款后请填写下方登记，站长核对微信到账后为你加币",
+  "qr": {
+    "wechat": "/static/images/pay-placeholder.svg",
+    "alipay": ""
+  },
+  "account": {
+    "wechat": "请在 docs/25 教程里替换为你的微信号或微信昵称",
+    "alipay": ""
+  },
+  "packages": [
+    {"coins": 100, "price": 1, "label": "100 币"},
+    {"coins": 600, "price": 5, "label": "600 币"},
+    {"coins": 1300, "price": 10, "label": "1300 币 +100"},
+    {"coins": 6800, "price": 50, "label": "6800 币 +800"}
+  ],
+  "_setup": "把你的微信收款码图片放到 static/images/wechat-pay.png，然后把上面 qr.wechat 改成 /static/images/wechat-pay.png；account.wechat 填你的微信号。详见 docs/25-微信真实收款接入指南.md"
+}

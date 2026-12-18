@@ -189,6 +189,68 @@ END $$;
 GRANT EXECUTE ON FUNCTION public.increment_upvote_dedup(bigint, text) TO anon, authenticated, service_role;
 
 -- ============================================================
+-- 第三·五部分：个人收款码充值登记（方案A：无需商户号即可收真钱）
+-- 流程：用户扫码付款后登记订单（anon INSERT）→ 站长在微信核对到账 →
+--       站长用 service_role 把订单标记 paid 并给 recharge_coins 加币 →
+--       用户下次打开充值页读到自己的余额。
+-- ============================================================
+
+CREATE TABLE IF NOT EXISTS public.recharge_orders (
+  id bigserial PRIMARY KEY,
+  order_no text NOT NULL UNIQUE,
+  handle text NOT NULL,
+  coins integer NOT NULL,
+  amount integer NOT NULL,                -- 实付金额（分）
+  txid text,                              -- 交易单号后几位
+  status text NOT NULL DEFAULT 'pending', -- pending/paid/rejected
+  channel text NOT NULL DEFAULT 'wechat_personal',
+  created_at timestamptz NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_recharge_handle ON public.recharge_orders(handle, created_at DESC);
+ALTER TABLE public.recharge_orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.recharge_orders FORCE ROW LEVEL SECURITY;
+-- 任何人可登记订单（INSERT）；本人可按 handle 查自己的订单
+DROP POLICY IF EXISTS recharge_insert ON public.recharge_orders;
+CREATE POLICY recharge_insert ON public.recharge_orders FOR INSERT TO anon, authenticated WITH CHECK (status = 'pending');
+DROP POLICY IF EXISTS recharge_own_read ON public.recharge_orders;
+CREATE POLICY recharge_own_read ON public.recharge_orders FOR SELECT TO anon, authenticated USING (true);
+REVOKE ALL ON public.recharge_orders FROM anon, authenticated;
+GRANT INSERT, SELECT ON public.recharge_orders TO anon, authenticated;
+GRANT ALL ON public.recharge_orders TO service_role;
+-- 站长确认到账：仅 service_role 可更新状态（后台经 Worker service_role 代理调用）
+GRANT UPDATE(status) ON public.recharge_orders TO service_role;
+
+-- 虚拟币余额（handle 维度，兼容现有 localStorage 登录体系，无需 Auth 即可用）
+CREATE TABLE IF NOT EXISTS public.recharge_coins (
+  handle text PRIMARY KEY,
+  coins integer NOT NULL DEFAULT 0,
+  updated_at timestamptz NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.recharge_coins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.recharge_coins FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS coins_own_read ON public.recharge_coins;
+CREATE POLICY coins_own_read ON public.recharge_coins FOR SELECT TO anon, authenticated USING (true);
+REVOKE ALL ON public.recharge_coins FROM anon, authenticated;
+GRANT SELECT ON public.recharge_coins TO anon, authenticated;
+GRANT ALL ON public.recharge_coins TO service_role;
+
+-- 站长一键确认到账并加币（SECURITY DEFINER，仅 service_role 可调用）
+CREATE OR REPLACE FUNCTION public.xv_confirm_recharge(p_order_no text)
+RETURNS JSONB LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_handle text; v_coins int; v_status text;
+BEGIN
+  SELECT handle, coins, status INTO v_handle, v_coins, v_status FROM public.recharge_orders WHERE order_no = p_order_no;
+  IF v_handle IS NULL THEN RETURN jsonb_build_object('ok', false, 'error', 'order not found'); END IF;
+  IF v_status = 'paid' THEN RETURN jsonb_build_object('ok', true, 'duplicate', true); END IF;
+  UPDATE public.recharge_orders SET status = 'paid' WHERE order_no = p_order_no;
+  INSERT INTO public.recharge_coins(handle, coins, updated_at) VALUES (v_handle, v_coins, NOW())
+    ON CONFLICT (handle) DO UPDATE SET coins = public.recharge_coins.coins + v_coins, updated_at = NOW();
+  RETURN jsonb_build_object('ok', true, 'handle', v_handle, 'coins_added', v_coins);
+END $$;
+REVOKE ALL ON FUNCTION public.xv_confirm_recharge(text) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.xv_confirm_recharge(text) TO service_role;
+
+-- ============================================================
 -- 第四部分：清理本次体检产生的测试数据
 -- ============================================================
 DELETE FROM public.submissions WHERE author = '测试甲' AND title_cn = '隔离测试投稿';
