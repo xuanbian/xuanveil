@@ -42,6 +42,24 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 templates = Jinja2Templates(directory=TEMPLATES)
 
+# --- 兼容性垫片：同时支持旧版 Starlette(name, context) 与新版 Starlette(request, name, context) ---
+# 新版 Starlette 1.x 将 TemplateResponse 首个位置参数改为 request；全站既有调用为旧式。
+# 这里包装实例方法，检测首个参数是否为模板名字符串，自动转换，避免改动 50+ 处调用。
+_orig_template_response = templates.TemplateResponse
+
+def _compat_template_response(*args, **kwargs):
+    # 旧式：TemplateResponse("index.html", context_dict, status_code=...)
+    if args and isinstance(args[0], str):
+        name = args[0]
+        context = args[1] if len(args) > 1 else (kwargs.pop("context", {}) or {})
+        request = context.get("request") if isinstance(context, dict) else None
+        if request is not None:
+            return _orig_template_response(request, name, context, **kwargs)
+    # 新式：原样透传
+    return _orig_template_response(*args, **kwargs)
+
+templates.TemplateResponse = _compat_template_response
+
 # ---------------------------------------------------------------------
 # 企业级中间件（Timing 最外层 → GZip 最内层）
 # ---------------------------------------------------------------------

@@ -6,7 +6,20 @@
 
 RELEASES = [
     {
-        "version": "1.7.0", "codename": "深渊卷 / ABYSS CODEX", "date": "2026", "current": True,
+        "version": "1.8.0", "codename": "封锁卷 / QUARANTINE", "date": "2026", "current": True,
+        "title_cn": "RLS 封锁 · 零漏洞依赖 · 三十游戏 · 十八夜班",
+        "highlights": [
+            "【严重漏洞修复】执行 Supabase RLS 迁移：清除历史 xv_obs_* 全放行策略，anon 无法再直读 events/visitors/users，xv_admin_overview 无口令返回 GATE_REQUIRED；4 项验证全 PASS，公开社区与埋点写入不受影响",
+            "依赖漏洞清零：升级 FastAPI 0.128→0.168、Starlette 0.52→1.10、python-multipart 0.0.21→0.0.36（修复 24 个已知 CVE），新增 TemplateResponse 兼容垫片确保全站 200",
+            "游戏厅 24→30 款：新增数字闪记、猜拳之王、公牛母牛、极速点击、猜高低、异类词判定，全部可交互并接入排行榜",
+            "夜班宇宙 14→18 剧本：新增《午夜渡轮》《停摆钟楼》《封存档案室》《后山古井》（共224节点142结局），全剧本零坏分支",
+            "广告位 12→20 条，全部指向真实站内页面；计数文案全站同步",
+            "14 项安全复审：XSS/SQL注入/CSRF/开放重定向/路径遍历/敏感文件/AI代理滥用全部通过，线上零 JS 错误",
+        ],
+        "detail": "本轮完成部署前最终安全封锁（数据库 RLS + 依赖零 CVE）与全维度内容扩容，并重新部署 Cloudflare Pages。",
+    },
+    {
+        "version": "1.7.0", "codename": "深渊卷 / ABYSS CODEX", "date": "2026", "current": False,
         "title_cn": "CSRF 纵深 · 二十四游戏 · 十四夜班 · 真上线",
         "highlights": [
             "CSRF 纵深防御：Cloudflare Worker 对写请求校验 Origin 白名单，跨站表单/脚本构造的写入直接 403",

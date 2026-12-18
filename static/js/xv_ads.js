@@ -15,16 +15,24 @@
   var FALLBACK = [
     { id: 'f1', slot: 'banner', title: '加入玄帷编纂部', subtitle: '你的档案，值得被全世界看见 · 免费注册', cta: '立即加入', href: '/register', accent: '#b8272d', weight: 10 },
     { id: 'f2', slot: 'banner', title: '开放广场已上线', subtitle: '像社交网络一样发帖、点赞、评论、关注', cta: '进入广场', href: '/square', accent: '#8b5cf6', weight: 9 },
-    { id: 'f3', slot: 'banner', title: '游戏厅全面升级', subtitle: '二十四款原创游戏，成绩跨设备同步排行榜', cta: '去游戏厅', href: '/arcade', accent: '#d4a017', weight: 8 },
+    { id: 'f3', slot: 'banner', title: '游戏厅全面升级', subtitle: '三十款原创游戏，成绩跨设备同步排行榜', cta: '去游戏厅', href: '/arcade', accent: '#d4a017', weight: 8 },
     { id: 'f4', slot: 'banner', title: 'AI 档案锻造台', subtitle: '输入主题，让编纂官为你生成一份异常档案', cta: '开始锻造', href: '/forge', accent: '#2e8b7a', weight: 7 },
-    { id: 'f5', slot: 'banner', title: '夜班宇宙 · 十四段互动叙事', subtitle: '灯塔、急诊、深海、午夜图书馆……你敢值第几个夜班？', cta: '进入夜班', href: '/nights', accent: '#5b8db8', weight: 6 },
+    { id: 'f5', slot: 'banner', title: '夜班宇宙 · 十八段互动叙事', subtitle: '灯塔、急诊、深海、午夜图书馆、停摆钟楼……你敢值第几个夜班？', cta: '进入夜班', href: '/nights', accent: '#5b8db8', weight: 6 },
     { id: 'f6', slot: 'banner', title: '影像长廊', subtitle: '来自「另一侧」的真实影像记录', cta: '观看影像', href: '/gallery', accent: '#c2185b', weight: 5 },
-    { id: 'f7', slot: 'banner', title: '二十四款原创小游戏', subtitle: '反应/记忆/心算/策略，成绩跨设备同步', cta: '挑战排行榜', href: '/arcade', accent: '#e07b39', weight: 9 },
+    { id: 'f7', slot: 'banner', title: '三十款原创小游戏', subtitle: '反应/记忆/心算/策略/推理，成绩跨设备同步', cta: '挑战排行榜', href: '/arcade', accent: '#e07b39', weight: 9 },
     { id: 'f8', slot: 'banner', title: 'AI 对辩庭', subtitle: '让两个 AI 就异常档案展开辩论，你来做裁判', cta: '进入对辩', href: '/duel', accent: '#7b5cd6', weight: 8 },
     { id: 'f9', slot: 'banner', title: '收容判定局', subtitle: '上传线索，让 AI 为你鉴定异常等级', cta: '开始鉴定', href: '/identify', accent: '#2e8b7a', weight: 8 },
     { id: 'f10', slot: 'banner', title: '开放广场', subtitle: '发布你的异常档案，与万名编纂官共建世界观', cta: '去广场', href: '/square', accent: '#b8272d', weight: 7 },
     { id: 'f11', slot: 'banner', title: '推广中心', subtitle: '为玄帷打广告？领取关键词包与文案素材', cta: '查看推广', href: '/promote', accent: '#4a7c59', weight: 6 },
-    { id: 'f12', slot: 'banner', title: '观测台', subtitle: '实时查看全站访问与互动数据', cta: '进入观测', href: '/admin', accent: '#d4a017', weight: 5 }
+    { id: 'f12', slot: 'banner', title: '观测台', subtitle: '实时查看全站访问与互动数据', cta: '进入观测', href: '/admin', accent: '#d4a017', weight: 5 },
+    { id: 'f13', slot: 'banner', title: '原创世界观圣经', subtitle: '玄书界域、收容分级、异常档案完整设定', cta: '探索世界观', href: '/universe', accent: '#8b5cf6', weight: 7 },
+    { id: 'f14', slot: 'banner', title: 'AI 互动叙事', subtitle: '与编纂官共创属于你的异常故事', cta: '开始共创', href: '/story', accent: '#2e8b7a', weight: 7 },
+    { id: 'f15', slot: 'banner', title: 'AI 实时对战', subtitle: '档案盲猜、限时辩论，与玩家实时过招', cta: '进入竞技场', href: '/arena', accent: '#b8272d', weight: 6 },
+    { id: 'f16', slot: 'banner', title: '档案对比器', subtitle: '并排比对两份异常档案的异同', cta: '开始对比', href: '/compare', accent: '#5b8db8', weight: 5 },
+    { id: 'f17', slot: 'banner', title: '编年时间线', subtitle: '梳理玄书世界的关键事件与因果', cta: '查看年表', href: '/timeline', accent: '#d4a017', weight: 5 },
+    { id: 'f18', slot: 'banner', title: '徽章成就', subtitle: '探索、创作、竞技，解锁你的编纂官徽章', cta: '查看徽章', href: '/badges', accent: '#4a7c59', weight: 6 },
+    { id: 'f19', slot: 'banner', title: '知识图谱', subtitle: '可视化浏览档案之间的关联网络', cta: '打开图谱', href: '/graph', accent: '#7b5cd6', weight: 5 },
+    { id: 'f20', slot: 'banner', title: '每日档案', subtitle: '每天一份精选异常，日日更新', cta: '读今日档案', href: '/daily', accent: '#c2185b', weight: 6 }
   ];
 
   function bannerHtml(a) {

@@ -59,7 +59,7 @@ CTA：立即浏览档案库 → xuanveil.pages.dev</div>
     <button class="po-btn" data-copy="copyAd1">⧉ 复制文案 1</button>
 
     <div class="po-copy" id="copyAd2" style="margin-top:14px">游戏广告 · 玄帷游戏厅
-标题：二十四款原创小游戏 · 玄帷游戏厅
+标题：三十款原创小游戏 · 玄帷游戏厅
 描述：翻牌、心算、反应、解谜…成绩跨设备同步排行榜，免费开玩，无需下载。
 CTA：进入游戏厅 → xuanveil.pages.dev/arcade</div>
     <button class="po-btn" data-copy="copyAd2">⧉ 复制文案 2</button>
@@ -76,7 +76,7 @@ CTA：进入游戏厅 → xuanveil.pages.dev/arcade</div>
     <h2>④ 社交媒体分享文案</h2>
     <div class="sub">SOCIAL SHARE COPY</div>
     <div class="po-copy" id="copySocial">我发现了「玄帷」——一个任何人都能写异常档案的开放平台。
-有二十四款小游戏、AI 锻造台、开放广场、夜班互动叙事，还能像 App 一样安装到手机。
+有三十款小游戏、AI 锻造台、开放广场、夜班互动叙事，还能像 App 一样安装到手机。
 记录，是唯一的收容。来看看 → xuanveil.pages.dev</div>
     <button class="po-btn" data-copy="copySocial">⧉ 复制分享文案</button>
     <button class="po-btn" id="shareNative" style="margin-left:8px">↗ 系统分享</button>
@@ -110,7 +110,7 @@ CTA：进入游戏厅 → xuanveil.pages.dev/arcade</div>
   document.querySelectorAll('[data-copy]').forEach(function(b){b.onclick=function(){var el=document.getElementById(b.getAttribute('data-copy'));copyText(el.innerText,'文案已复制');};});
   document.getElementById('copyKw').onclick=function(){copyText(KW.join(', '),'关键词已复制');};
   document.getElementById('shareNative').onclick=async function(){
-    var data={title:'玄帷 THE XUAN VEIL',text:'开放异常档案库 · 二十四款小游戏 · AI 锻造台',url:location.origin+'/'};
+    var data={title:'玄帷 THE XUAN VEIL',text:'开放异常档案库 · 三十款小游戏 · AI 锻造台',url:location.origin+'/'};
     try{if(navigator.share){await navigator.share(data);}else{copyText(location.origin+'/','链接已复制');}}catch(e){}
   };
 })();

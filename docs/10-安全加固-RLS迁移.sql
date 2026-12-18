@@ -29,6 +29,24 @@ END; $$;
 REVOKE ALL ON FUNCTION public.xv_gate_ok() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.xv_gate_ok() TO anon, authenticated, service_role;
 
+-- ---------- 1b. 清空敏感表上的全部历史策略（关键！） ----------
+-- RLS 多策略是 OR 关系：历史遗留的 xv_obs_* (USING true, ALL) 全放行策略
+-- 会让门禁策略 xv_*_select_gated 形同虚设。必须先删光，再按下文重建。
+DO $$
+DECLARE r record;
+BEGIN
+  FOR r IN
+    SELECT polname, polrelid::regclass::text AS tbl
+    FROM pg_policy
+    WHERE polrelid IN (
+      'public.users'::regclass, 'public.events'::regclass,
+      'public.visitors'::regclass, 'public.ads'::regclass
+    )
+  LOOP
+    EXECUTE format('DROP POLICY %I ON %s', r.polname, r.tbl);
+  END LOOP;
+END $$;
+
 -- ---------- 2. users：禁止 anon 读取密码哈希/邮箱 ----------
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS xv_all_users ON public.users;
@@ -98,6 +116,16 @@ GRANT UPDATE ON public.submissions, public.comments, public.game_scores,
   public.game_saves, public.notifications TO anon, authenticated;
 GRANT SELECT ON public.users TO anon, authenticated;  -- 行由 RLS 门禁过滤
 GRANT SELECT ON public.ads TO anon, authenticated;    -- 广告位公开可读（active 过滤由 RLS/查询条件控制）
+
+-- ---------- 6. ads：广告位公开可读（清空历史策略后重建，仅 SELECT） ----------
+DO $$
+BEGIN
+  IF to_regclass('public.ads') IS NOT NULL THEN
+    EXECUTE 'ALTER TABLE public.ads ENABLE ROW LEVEL SECURITY';
+    EXECUTE 'DROP POLICY IF EXISTS xv_ads_public_read ON public.ads';
+    EXECUTE 'CREATE POLICY xv_ads_public_read ON public.ads FOR SELECT TO anon, authenticated USING (true)';
+  END IF;
+END $$;
 
 -- ============================================================
 -- 验证（运行后应看到：anon 无口令读 users 返回 0 行、overview 返回 GATE_REQUIRED）

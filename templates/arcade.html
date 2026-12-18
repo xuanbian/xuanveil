@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}玄帷游戏厅 · THE ARCADE{% endblock %}
-{% block desc %}玄帷游戏厅：翻牌配对、界域速配、色字干扰、心算冲刺、收容反应、档案猜名等二十四款原创小游戏，题库取自全量档案，成绩跨设备同步排行榜。{% endblock %}
+{% block desc %}玄帷游戏厅：翻牌配对、界域速配、色字干扰、心算冲刺、收容反应、档案猜名等三十款原创小游戏，题库取自全量档案，成绩跨设备同步排行榜。{% endblock %}
 {% block head %}
 <style>
 #arcRoot{min-height:calc(100vh - 120px);background:radial-gradient(circle at 50% 20%,rgba(184,39,45,.07),transparent 62%)}
@@ -120,7 +120,7 @@
 <div id="arcRoot"><div class="ar-wrap">
   <div class="ar-hero">
     <h1>玄帷<em>游戏厅</em></h1>
-    <div class="sub">THE ARCADE · 二十四款原创游戏 · 成绩跨设备同步</div>
+    <div class="sub">THE ARCADE · 三十款原创游戏 · 成绩跨设备同步</div>
   </div>
 
   <div class="ar-grid" id="gameMenu">
@@ -148,6 +148,12 @@
     <div class="ar-card" data-g="sumup"><div class="ic">➕</div><h3>凑数法则</h3><small>SUM UP</small></div>
     <div class="ar-card" data-g="lucky"><div class="ic">🎲</div><h3>命运骰子</h3><small>LUCKY DICE</small></div>
     <div class="ar-card" data-g="countdown"><div class="ic">⏱️</div><h3>精准秒表</h3><small>PRECISE TIMER</small></div>
+    <div class="ar-card" data-g="memory"><div class="ic">🔢</div><h3>数字闪记</h3><small>NUMBER MEMORY</small></div>
+    <div class="ar-card" data-g="rps"><div class="ic">✊</div><h3>猜拳之王</h3><small>ROCK PAPER</small></div>
+    <div class="ar-card" data-g="bulls"><div class="ic">🐂</div><h3>公牛母牛</h3><small>BULLS &amp; COWS</small></div>
+    <div class="ar-card" data-g="tapfast"><div class="ic">👆</div><h3>极速点击</h3><small>TAP RUSH</small></div>
+    <div class="ar-card" data-g="highlow"><div class="ic">📊</div><h3>猜高低</h3><small>HIGH LOW</small></div>
+    <div class="ar-card" data-g="oddword"><div class="ic">🔤</div><h3>异类词判定</h3><small>ODD WORD</small></div>
   </div>
 
   <div class="ar-stage">
@@ -180,13 +186,16 @@
     stroop:{name:'色字干扰',key:'stroop'}, calc:{name:'心算冲刺',key:'calc'}, reflex:{name:'收容反应',key:'reflex'},
     hang:{name:'档案猜名',key:'hang'}, oddeven:{name:'奇偶判定',key:'oddeven'}, matchpair:{name:'符号速配',key:'matchpair'},
     simon:{name:'西蒙记忆灯',key:'simon'}, bigger:{name:'数字大小',key:'bigger'}, recall:{name:'残像记忆',key:'recall'},
-    sumup:{name:'凑数法则',key:'sumup'}, lucky:{name:'命运骰子',key:'lucky'}, countdown:{name:'精准秒表',key:'countdown'}
+    sumup:{name:'凑数法则',key:'sumup'}, lucky:{name:'命运骰子',key:'lucky'}, countdown:{name:'精准秒表',key:'countdown'},
+    memory:{name:'数字闪记',key:'memory'}, rps:{name:'猜拳之王',key:'rps'}, bulls:{name:'公牛母牛',key:'bulls'},
+    tapfast:{name:'极速点击',key:'tapfast'}, highlow:{name:'猜高低',key:'highlow'}, oddword:{name:'异类词判定',key:'oddword'}
   };
-  var ICONS={flip:'🃏',realm:'🌐',contain:'🎯',cipher:'🔐',seq:'🧠',quiz:'📋',chain:'🔗',odd:'🔍',type:'⌨️',guess:'🎲',sort:'🗂️',maze:'🌀',stroop:'🎨',calc:'🧮',reflex:'⚡',hang:'🕯️',oddeven:'⚖️',matchpair:'🔠',simon:'🔔',bigger:'📈',recall:'🖼️',sumup:'➕',lucky:'🎲',countdown:'⏱️'};
+  var ICONS={flip:'🃏',realm:'🌐',contain:'🎯',cipher:'🔐',seq:'🧠',quiz:'📋',chain:'🔗',odd:'🔍',type:'⌨️',guess:'🎲',sort:'🗂️',maze:'🌀',stroop:'🎨',calc:'🧮',reflex:'⚡',hang:'🕯️',oddeven:'⚖️',matchpair:'🔠',simon:'🔔',bigger:'📈',recall:'🖼️',sumup:'➕',lucky:'🎲',countdown:'⏱️',memory:'🔢',rps:'✊',bulls:'🐂',tapfast:'👆',highlow:'📊',oddword:'🔤'};
   var DESCS={flip:'翻开卡片找出配对',realm:'限时判断档案所属界域',contain:'点击收容逃逸的异常',cipher:'破译加密的档案编号',seq:'记住序列并原样输入',
     quiz:'10 道收容知识选择题',chain:'首尾字接龙，考验词汇',odd:'找出混入的异常档案',type:'限时盲打档案名',guess:'读线索猜档案',sort:'按危险等级快速归档',maze:'方向键走出收容迷宫',
     stroop:'说出字体颜色而非文字',calc:'限时心算加减乘除',reflex:'灯变绿瞬间点击',hang:'逐字猜出档案名',oddeven:'速判数字奇偶',matchpair:'找出相同的符号',
-    simon:'跟着记忆灯复述光序列',bigger:'秒选更大的那个数字',recall:'记住闪现的符号再认出它',sumup:'选出相加等于目标的两数',lucky:'押注点数，赌命运骰子',countdown:'在正好整秒时按下停止'};
+    simon:'跟着记忆灯复述光序列',bigger:'秒选更大的那个数字',recall:'记住闪现的符号再认出它',sumup:'选出相加等于目标的两数',lucky:'押注点数，赌命运骰子',countdown:'在正好整秒时按下停止',
+    memory:'记住闪现数字并原样输入',rps:'与编纂官猜拳比胜负',bulls:'逻辑推理猜出四位密码',tapfast:'10秒内疯狂点击',highlow:'用最少次数猜中数字',oddword:'找出不属于同类的词'};
   var cur='flip', score=0, timer=null, bestKey='xuanveil:arcbest:';
   function esc(s){return window.XVEscape?window.XVEscape(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function toast(m,t){if(window.XVToast)window.XVToast(m,t||'info');}
@@ -771,7 +780,146 @@
     stage.onclick=start;
   }
 
-  var STARTERS={flip:gameFlip,realm:gameRealm,contain:gameContain,cipher:gameCipher,seq:gameSeq,quiz:gameQuiz,chain:gameChain,odd:gameOdd,type:gameType,guess:gameGuess,sort:gameSort,maze:gameMaze,stroop:gameStroop,calc:gameCalc,reflex:gameReflex,hang:gameHang,oddeven:gameOddEven,matchpair:gameMatchPair,simon:gameSimon,bigger:gameBigger,recall:gameRecall,sumup:gameSumup,lucky:gameLucky,countdown:gameCountdown};
+
+  /* ---------- 25. 数字闪记 ---------- */
+  function gameMemory(){
+    var level=0,total=0;
+    setScore(0);
+    $('arBody').innerHTML='<div class="ar-msg" style="text-align:center;margin-bottom:6px">记住闪现的数字串，然后原样输入。每关多一位。</div><div class="seq-display" id="mDisp">准备…</div><input class="seq-input" id="mIn" autocomplete="off" placeholder="输入刚看到的数字"><button class="ar-btn" id="mOk">提交</button><div class="ar-msg" id="mMsg" style="margin-top:10px"></div>';
+    function round(){
+      level++;var len=Math.min(level+2,9);var seq='';
+      for(var i=0;i<len;i++)seq+=Math.floor(Math.random()*10);
+      $('hExtra').textContent='第 '+level+' 关 · '+len+' 位';
+      $('mDisp').textContent=seq;$('mIn').value='';$('mMsg').textContent='记住它…';$('mIn').disabled=true;
+      setTimeout(function(){$('mDisp').textContent='❔';$('mIn').disabled=false;$('mMsg').textContent='现在输入';$('mIn').focus();},Math.max(900,len*350));
+    }
+    $('mOk').onclick=function(){
+      if($('mIn').disabled)return;
+      if($('mIn').value.trim()===window.__xvMemSeq){total+=level*10;setScore(total);$('mMsg').textContent='正确！';toast('记住了','success');setTimeout(round,600);}
+      else{$('mMsg').textContent='错了，答案是 '+window.__xvMemSeq;toast('记错了','error');submitScore(total);setTimeout(gameMemory,1200);}
+    };
+    // 重写 round 以保存答案
+    round=function(){
+      level++;var len=Math.min(level+2,9);var seq='';
+      for(var i=0;i<len;i++)seq+=Math.floor(Math.random()*10);
+      window.__xvMemSeq=seq;
+      $('hExtra').textContent='第 '+level+' 关 · '+len+' 位';
+      $('mDisp').textContent=seq;$('mIn').value='';$('mMsg').textContent='记住它…';$('mIn').disabled=true;
+      setTimeout(function(){$('mDisp').textContent='❔';$('mIn').disabled=false;$('mMsg').textContent='现在输入';$('mIn').focus();},Math.max(900,len*350));
+    };
+    $('mIn').onkeydown=function(e){if(e.key==='Enter')$('mOk').click();};
+    round();
+  }
+
+  /* ---------- 26. 猜拳之王 ---------- */
+  function gameRps(){
+    var win=0,lose=0,draw=0;
+    setScore(0);$('hExtra').textContent='先胜 5 局';
+    $('arBody').innerHTML='<div class="ar-msg" style="text-align:center;margin-bottom:6px">与编纂官猜拳，先赢 5 局者胜。</div><div class="dice" id="rpsShow" style="font-size:80px">✊</div><div class="sum-pool" id="rpsPool"><div class="sum-n" data-p="0">✊ 石头</div><div class="sum-n" data-p="1">✌️ 剪刀</div><div class="sum-n" data-p="2">🖐️ 布</div></div><div class="ar-msg" id="rpsMsg" style="text-align:center;margin-top:10px">选择你的手势</div>';
+    var faces=['✊','✌️','🖐️'];
+    Array.prototype.forEach.call(document.querySelectorAll('#rpsPool .sum-n'),function(b){
+      b.onclick=function(){
+        var p=parseInt(b.getAttribute('data-p'),10),ai=Math.floor(Math.random()*3);
+        $('rpsShow').textContent=faces[ai];
+        var r=(p-ai+3)%3; // 0平 1玩家负 2玩家胜
+        if(r===2){win++;setScore(win*20);$('rpsMsg').textContent='你赢了！';toast('胜','success');}
+        else if(r===1){lose++;setScore(Math.max(0,win*20-5));$('rpsMsg').textContent='你输了';}
+        else{draw++;$('rpsMsg').textContent='平局';}
+        $('hExtra').textContent=win+'胜 '+lose+'负 '+draw+'平';
+        if(win>=5){$('rpsMsg').textContent='五连胜！你击败了编纂官';submitScore(win*20);toast('冠军','success');setTimeout(gameRps,1600);}
+      };
+    });
+  }
+
+  /* ---------- 27. 公牛母牛 ---------- */
+  function gameBulls(){
+    var secret='',tries=0,MAX=12;
+    setScore(0);
+    var picks=[],dg='0123456789'.split('');
+    while(picks.length<4){var d=dg[Math.floor(Math.random()*10)];if(picks.indexOf(d)<0)picks.push(d);}
+    secret=picks.join('');
+    $('arBody').innerHTML='<div class="ar-msg" style="text-align:center;margin-bottom:6px">猜一个 4 位不重复数字。<b>A</b>=数字位置全对，<b>B</b>=数字对位置错。'+MAX+' 次机会。</div><div class="cipher-q" style="font-size:44px">🔢</div><input class="cipher-input" id="bIn" autocomplete="off" maxlength="4" placeholder="输入4位数字"><button class="ar-btn" id="bOk">猜</button><div class="ar-msg" id="bLog" style="margin-top:10px;text-align:center"></div>';
+    $('hExtra').textContent='剩余 '+MAX+' 次';
+    $('bOk').onclick=function(){
+      var g=($('bIn').value||'').trim();$('bIn').value='';
+      if(!/^\d{4}$/.test(g)){toast('请输入 4 位数字','error');return;}
+      tries++;var a=0,b=0;
+      for(var i=0;i<4;i++){if(g.charAt(i)===secret.charAt(i))a++;else if(secret.indexOf(g.charAt(i))>=0)b++;}
+      var line='<div>#'+tries+'　'+g+' → <b style="color:var(--gold)">'+a+'A'+b+'B</b></div>';
+      $('bLog').innerHTML=line+$('bLog').innerHTML;
+      if(a===4){var pts=(MAX-tries+1)*12;setScore(pts);submitScore(pts);$('bLog').innerHTML='<div style="color:#4caf7d">猜中 '+secret+'！得分 '+pts+'</div>'+$('bLog').innerHTML;toast('破解成功','success');setTimeout(gameBulls,1800);}
+      else if(tries>=MAX){submitScore(0);$('bLog').innerHTML='<div style="color:var(--blood)">机会用尽，答案 '+secret+'</div>'+$('bLog').innerHTML;setTimeout(gameBulls,1800);}
+      else{setScore(Math.max(0,(MAX-tries)*5));$('hExtra').textContent='剩余 '+(MAX-tries)+' 次';}
+    };
+    $('bIn').onkeydown=function(e){if(e.key==='Enter')$('bOk').click();};
+  }
+
+  /* ---------- 28. 极速点击 ---------- */
+  function gameTapFast(){
+    var count=0,running=false,t0=0;
+    setScore(0);$('hExtra').textContent='';
+    $('arBody').innerHTML='<div class="ar-msg" style="text-align:center;margin-bottom:6px">10 秒内点击方块尽可能多次。</div><div class="reflex-pad go" id="tapPad" style="user-select:none">点击开始</div><div class="ar-msg" id="tapMsg" style="text-align:center;margin-top:10px"></div>';
+    var pad=$('tapPad');
+    pad.onclick=function(){
+      if(!running){
+        running=true;count=0;t0=performance.now();pad.textContent='0 次';$('tapMsg').textContent='疯狂点击！';
+        clearTimer();timer=setInterval(function(){
+          var left=10-(performance.now()-t0)/1000;
+          if(left<=0){clearTimer();running=false;pad.onclick=null;pad.style.cursor='default';setScore(count);submitScore(count);$('tapMsg').textContent='本轮点击 '+count+' 次 · 得分 '+count;toast('挑战完成','success');setTimeout(gameTapFast,1600);}
+          else $('hExtra').textContent='剩余 '+left.toFixed(1)+'s';
+        },100);
+      }
+      if(running){count++;setScore(count);pad.textContent=count+' 次';}
+    };
+  }
+
+  /* ---------- 29. 猜高低 ---------- */
+  function gameHighLow(){
+    var secret=Math.floor(Math.random()*100)+1,tries=0,MAX=8;
+    setScore(0);$('hExtra').textContent='剩余 '+MAX+' 次';
+    $('arBody').innerHTML='<div class="ar-msg" style="text-align:center;margin-bottom:6px">猜 1-100 的数字，会提示太大/太小。'+MAX+' 次机会。</div><div class="bigger-num" style="cursor:default;max-width:160px;margin:16px auto">?</div><div class="sum-pool" style="margin-top:6px"><input class="cipher-input" id="hlIn" autocomplete="off" placeholder="1-100"><button class="ar-btn" id="hlOk">猜</button></div><div class="ar-msg" id="hlMsg" style="text-align:center;margin-top:10px">输入你的猜测</div>';
+    $('hlOk').onclick=function(){
+      var g=parseInt(($('hlIn').value||'').trim(),10);$('hlIn').value='';
+      if(isNaN(g)||g<1||g>100){toast('请输入 1-100','error');return;}
+      tries++;
+      if(g===secret){var pts=(MAX-tries+1)*15;setScore(pts);submitScore(pts);$('hlMsg').textContent='猜中 '+secret+'！得分 '+pts;toast('正确','success');setTimeout(gameHighLow,1800);}
+      else{$('hlMsg').textContent=(g<secret?'↑ 太小了，往大猜':'↓ 太大了，往小猜');$('hExtra').textContent='剩余 '+(MAX-tries)+' 次';setScore(Math.max(0,(MAX-tries)*5));if(tries>=MAX){submitScore(0);$('hlMsg').textContent='机会用尽，答案是 '+secret;setTimeout(gameHighLow,1800);}}
+    };
+    $('hlIn').onkeydown=function(e){if(e.key==='Enter')$('hlOk').click();};
+  }
+
+  /* ---------- 30. 异类词判定 ---------- */
+  function gameOddWord(){
+    var GROUPS=[
+      {inGroup:['灯塔','医院','地铁','便利店','图书馆','观测站'], label:'地点'},
+      {inGroup:['红色','蓝色','绿色','黄色','紫色','青色'], label:'颜色'},
+      {inGroup:['Keter','Euclid','Safe','Apollyon','Thaumiel'], label:'收容等级'},
+      {inGroup:['猫','狗','鸟','鱼','马','牛'], label:'动物'}
+    ];
+    var OUT=['收容所','异常体','档案柜','编纂部','界域门','观测点','编号牌','封锁线'];
+    var level=0,total=0;
+    setScore(0);
+    $('arBody').innerHTML='<div class="ar-msg" style="text-align:center;margin-bottom:6px">五个词里有四个属于同一类，找出那个异类。</div><div class="stroop-opts" id="owOpts"></div><div class="ar-msg" id="owMsg" style="text-align:center;margin-top:10px"></div>';
+    function round(){
+      level++;var grp=GROUPS[Math.floor(Math.random()*GROUPS.length)];
+      var three=sample(grp.inGroup,4);var odd=OUT[Math.floor(Math.random()*OUT.length)];
+      var opts=shuffle(three.concat([odd]));
+      $('hExtra').textContent='第 '+level+' 关 · 共 '+grp.label+'类';
+      $('owMsg').textContent='哪个不属于「'+grp.label+'」？';
+      var box=$('owOpts');box.innerHTML='';
+      opts.forEach(function(w){
+        var b=document.createElement('div');b.className='stroop-opt';b.textContent=w;
+        b.onclick=function(){
+          if(w===odd){total+=15;setScore(total);$('owMsg').textContent='正确！'+w+' 不是同类';toast('找到了','success');setTimeout(round,500);}
+          else{$('owMsg').textContent=w+' 是同类的，再看看';toast('不对','error');setScore(Math.max(0,total-5));}
+        };
+        box.appendChild(b);
+      });
+    }
+    round();
+  }
+
+  var STARTERS={flip:gameFlip,realm:gameRealm,contain:gameContain,cipher:gameCipher,seq:gameSeq,quiz:gameQuiz,chain:gameChain,odd:gameOdd,type:gameType,guess:gameGuess,sort:gameSort,maze:gameMaze,stroop:gameStroop,calc:gameCalc,reflex:gameReflex,hang:gameHang,oddeven:gameOddEven,matchpair:gameMatchPair,simon:gameSimon,bigger:gameBigger,recall:gameRecall,sumup:gameSumup,lucky:gameLucky,countdown:gameCountdown,memory:gameMemory,rps:gameRps,bulls:gameBulls,tapfast:gameTapFast,highlow:gameHighLow,oddword:gameOddWord};
   function select(g){
     cur=g;clearTimer();setScore(0);
     document.querySelectorAll('#gameMenu .ar-card').forEach(function(c){c.classList.toggle('sel',c.dataset.g===g);});
