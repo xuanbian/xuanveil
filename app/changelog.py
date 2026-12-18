@@ -6,7 +6,18 @@
 
 RELEASES = [
     {
-        "version": "1.8.1", "codename": "铁壁卷 / BULWARK", "date": "2026", "current": True,
+        "version": "1.9.0", "codename": "原生卷 / NATIVE", "date": "2026", "current": True,
+        "title_cn": "安卓原生 APK · Auth 迁移蓝图 · 收录实时投送",
+        "highlights": [
+            "【原生安装包】新增真正的 Android APK（v1.9.0，已签名），安装页提供一键下载——不再是“添加到主屏幕”，而是可安装的原生 App；WebView 全屏承载站点，返回键/进度条/离线缓存齐备",
+            "【账号蓝图】产出 docs/19 Supabase Auth 架构改造清单：逐表/逐函数/逐文件列出从伪身份(localStorage handle)迁移到真身份(auth.uid()+JWT+RLS按用户隔离)的 6 阶段方案与存量迁移策略",
+            "【收录投送】IndexNow 全站 1590 URL 实时推送 Bing/Yandex/Seznam/NAVER（HTTP 200），修复 sitemap/robots 域名占位 BUG，提供一键复投脚本与投送效果报告截图",
+            "【安全延续】P0-2 社区表越权写隔离、visitors UPDATE 封锁持续生效；后台广告写走口令门禁 + service_role 代理",
+        ],
+        "detail": "本轮把“移动版”从 PWA 提升到真正的原生 APK，给出账号体系向 Supabase Auth 演进的完整工程蓝图，并完成搜索引擎实时收录投送与可视化留档。",
+    },
+    {
+        "version": "1.8.1", "codename": "铁壁卷 / BULWARK", "date": "2026", "current": False,
         "title_cn": "RLS 根治 · 密钥入密 · 主题面板全适配",
         "highlights": [
             "【绕过根治】执行 RLS v1.1：撤销 anon 对 users/events/visitors 的全部表级权限与策略（含 FORCE RLS），即使口令泄露也无法直连拖库；anon 直连全部 401，公开社区/埋点/排行榜不受影响",

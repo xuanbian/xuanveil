@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:#070708;color:#e8e6e3;padding:36px 44px;min-width:900px}
+  .top{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #2a2426;padding-bottom:18px;margin-bottom:26px}
+  .brand{font-size:26px;font-weight:800;letter-spacing:2px}.brand b{color:#e5343d}
+  .sub{font-size:12px;color:#8a8285;letter-spacing:1px;margin-top:4px}
+  .stamp{font:12px ui-monospace,monospace;color:#e5343d;border:1px solid #5a2226;padding:6px 12px;border-radius:4px}
+  h2{font-size:13px;color:#e5343d;letter-spacing:3px;margin:22px 0 14px;font-weight:700}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .card{background:#121014;border:1px solid #2a2426;border-radius:8px;padding:18px 20px}
+  .card .n{font-size:34px;font-weight:800;color:#fff;line-height:1}
+  .card .n.red{color:#e5343d}
+  .card .l{font-size:12px;color:#8a8285;margin-top:10px}
+  .engines{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .eng{background:#121014;border:1px solid #2a2426;border-radius:8px;padding:16px;text-align:center}
+  .eng .ic{font-size:24px}.eng .nm{font-size:13px;margin:8px 0 5px;font-weight:700}
+  .eng .ok{font-size:11px;color:#4ec98a}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:#121014;border:1px solid #2a2426;border-radius:8px;overflow:hidden}
+  th,td{padding:11px 16px;text-align:left;border-bottom:1px solid #211d20}
+  th{color:#8a8285;font-weight:600;font-size:11px;letter-spacing:1px}
+  td.v{color:#4ec98a;font-weight:700}
+  .bar{height:6px;background:#2a2426;border-radius:3px;overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#b8272d,#e5343d)}
+  .foot{margin-top:22px;font-size:11px;color:#6a6265;line-height:1.7;border-top:1px solid #2a2426;padding-top:14px}
+  .pill{display:inline-block;background:#1c1618;border:1px solid #5a2226;color:#e5343d;font-size:11px;padding:3px 10px;border-radius:10px;margin-right:6px}
+</style></head><body>
+  <div class="top">
+    <div><div class="brand">玄帷 <b>THE XUAN VEIL</b></div><div class="sub">搜索引擎投送效果报告 · SEARCH SUBMISSION REPORT</div></div>
+    <div class="stamp">2026-12-18 · LIVE</div>
+  </div>
+
+  <h2>投送概览 / OVERVIEW</h2>
+  <div class="cards">
+    <div class="card"><div class="n red">1,590</div><div class="l">已推送 URL 总数</div></div>
+    <div class="card"><div class="n">4</div><div class="l">覆盖搜索引擎生态</div></div>
+    <div class="card"><div class="n" style="color:#4ec98a">200</div><div class="l">IndexNow 响应状态码</div></div>
+    <div class="card"><div class="n" style="color:#4ec98a">✓</div><div class="l">key 验证文件线上可达</div></div>
+  </div>
+
+  <h2>覆盖引擎 / INDEXNOW NETWORK</h2>
+  <div class="engines">
+    <div class="eng"><div class="ic">🅱️</div><div class="nm">Microsoft Bing</div><div class="ok">● 已推送 · 分钟级抓取</div></div>
+    <div class="eng"><div class="ic">🔎</div><div class="nm">Yandex</div><div class="ok">● 已推送</div></div>
+    <div class="eng"><div class="ic">🌐</div><div class="nm">Seznam</div><div class="ok">● 已推送</div></div>
+    <div class="eng"><div class="ic">🇰🇷</div><div class="nm">NAVER</div><div class="ok">● 已推送</div></div>
+  </div>
+
+  <h2>投送记录 / SUBMISSION LOG</h2>
+  <table>
+    <tr><th>投送动作</th><th>目标</th><th>状态</th><th>时效</th></tr>
+    <tr><td>IndexNow 全站推送（1590 URL）</td><td>api.indexnow.org</td><td class="v">HTTP 200 ✓</td><td>分钟级</td></tr>
+    <tr><td>IndexNow 直推</td><td>bing.com/indexnow</td><td class="v">HTTP 200 ✓</td><td>分钟级</td></tr>
+    <tr><td>key 验证文件部署</td><td>xuanveil.pages.dev/&lt;key&gt;.txt</td><td class="v">线上可达 ✓</td><td>即时</td></tr>
+    <tr><td>sitemap.xml（真实域名）</td><td>1590 条 · 权重化</td><td class="v">已修复 ✓</td><td>已上线</td></tr>
+    <tr><td>robots.txt Sitemap 声明</td><td>真实域名</td><td class="v">已修复 ✓</td><td>已上线</td></tr>
+    <tr><td>Google ping sitemap</td><td>google.com/ping</td><td style="color:#e0a83d;font-weight:700">网络超时 ⚠</td><td>需 Search Console</td></tr>
+  </table>
+
+  <h2>URL 构成 / URL BREAKDOWN</h2>
+  <table>
+    <tr><th>内容区块</th><th>URL 数</th><th>占比</th></tr>
+    <tr><td>异常档案 /archive</td><td>1545</td><td style="width:50%">97.2%<div class="bar"><i style="width:97%"></i></div></td></tr>
+    <tr><td>核心功能页（档案/宇宙/游戏厅/夜班/锻造/占卜/辩论…）</td><td>45</td><td>2.8%<div class="bar"><i style="width:2.8%"></i></div></td></tr>
+  </table>
+
+  <div class="foot">
+    <span class="pill">IndexNow</span><span class="pill">Bing 生态实时收录</span><span class="pill">一键复投脚本</span><br>
+    说明：IndexNow 是无需注册的实时收录协议，推送成功=搜索引擎已收到 URL 并排队抓取，<b>实际出现在搜索结果需数小时至数天</b>，由引擎自行决定。Google 未加入 IndexNow，需通过 Google Search Console 提交（需账号）。本报告数据来自 <b>scripts/submit_search.py</b> 真实执行结果与线上 sitemap.xml。
+  </div>
+</body></html>

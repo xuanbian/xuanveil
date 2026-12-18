@@ -328,6 +328,12 @@ export default {
             f.write(INDEXNOW_KEY)
         with open(os.path.join(OUT, "indexnow_key.txt"), "w") as f:
             f.write(INDEXNOW_KEY)
+        # Android 原生 APK（若仓库 downloads/ 存在则随导出一起部署，供安装页直接下载）。
+        _apk_src = os.path.join(BASE, "downloads", "xuanveil-v1.9.0.apk")
+        if os.path.exists(_apk_src):
+            os.makedirs(os.path.join(OUT, "downloads"), exist_ok=True)
+            shutil.copy2(_apk_src, os.path.join(OUT, "downloads", "xuanveil-v1.9.0.apk"))
+            print("  已打包 Android APK: downloads/xuanveil-v1.9.0.apk")
         with open(os.path.join(OUT, "_routes.json"), "w") as f:
             f.write('{"version":1,"include":["/api/*","/login","/register","/submit","/community/upvote/*"],"exclude":[]}\n')
         # _headers：Cloudflare Pages 原生安全响应头，覆盖所有页面（含不经过 Worker 的静态页）。
@@ -341,6 +347,9 @@ export default {
             f.write("  Strict-Transport-Security: max-age=31536000; includeSubDomains\n")
             f.write("  X-XSS-Protection: 1; mode=block\n")
             f.write("  Content-Security-Policy: default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https: http:; media-src 'self' blob: data: https:; font-src 'self' data: https:; connect-src 'self' https: wss:; frame-ancestors 'self'; object-src 'none'; base-uri 'self'; form-action 'self'\n")
+            f.write("\n/downloads/*\n")
+            f.write("  Content-Type: application/vnd.android.package-archive\n")
+            f.write("  Content-Disposition: attachment\n")
         old_fn = os.path.join(OUT, "functions")
         if os.path.isdir(old_fn):
             shutil.rmtree(old_fn)
