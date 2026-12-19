@@ -169,6 +169,13 @@ async def entities(request: Request):
     ))
 
 
+@app.get("/atlas", response_class=HTMLResponse)
+async def atlas_page(request: Request):
+    return templates.TemplateResponse("atlas.html", ctx(
+        request, title_cn="站点星图", title_en="ATLAS",
+    ))
+
+
 @app.get("/universe", response_class=HTMLResponse)
 async def universe_page(request: Request):
     return templates.TemplateResponse("universe.html", ctx(
@@ -943,6 +950,12 @@ async def gallery_page(request: Request):
         {"file": "photo_eyes2.jpg", "cn": "它们", "en": "THEY", "note": "你数到第九十九只时，它们开始回望。"},
         {"file": "photo_hand.jpg", "cn": "深海之手", "en": "THE HAND", "note": "它在水面之下，静静等待。"},
         {"file": "photo_mirror.jpg", "cn": "雾中镜像", "en": "MIRROR IN MIST", "note": "镜里的你，慢了半拍。"},
+        {"file": "art_eye.webp", "dir": "images", "cn": "帷幕之眼", "en": "THE VEIL EYE", "note": "它不眨，却看见了一切。"},
+        {"file": "art_rings.webp", "dir": "images", "cn": "收容涟漪", "en": "CONTAINMENT RIPPLE", "note": "每一次突破，都在帷幕上荡开一圈。"},
+        {"file": "art_grid.webp", "dir": "images", "cn": "编号迷宫", "en": "NUMBER LABYRINTH", "note": "所有档案终将归于这张网格。"},
+        {"file": "art_sigil.webp", "dir": "images", "cn": "七芒封印", "en": "SEPTIC SEAL", "note": "七个坐标，锁住无法命名之物。"},
+        {"file": "art_waves.webp", "dir": "images", "cn": "渗漏频率", "en": "LEAK FREQUENCY", "note": "现实以波的形态，从另一侧渗出。"},
+        {"file": "art_barcode.webp", "dir": "images", "cn": "馆藏编码", "en": "ARCHIVE BARCODE", "note": "每个编号背后，都是一段被抹去的历史。"},
     ]
     return templates.TemplateResponse("gallery.html", ctx(
         request, photos=photos, title_cn="影像长廊", title_en="THE GALLERY",
@@ -1213,7 +1226,7 @@ async def sitemap(request: Request):
         ("/arena", "0.7"), ("/saga", "0.7"), ("/duel", "0.7"), ("/game", "0.7"),
         ("/game2", "0.7"), ("/lab", "0.6"), ("/story", "0.6"), ("/lore", "0.6"),
         ("/graph", "0.6"), ("/timeline", "0.6"), ("/tags", "0.6"), ("/daily", "0.6"),
-        ("/explore", "0.6"), ("/leaderboard", "0.6"), ("/badges", "0.5"),
+        ("/explore", "0.6"), ("/atlas", "0.8"), ("/leaderboard", "0.6"), ("/badges", "0.5"),
         ("/classification", "0.5"), ("/lexicon", "0.5"), ("/facilities", "0.5"),
         ("/compare", "0.5"), ("/api", "0.5"), ("/install", "0.5"), ("/about", "0.4"),
         ("/credits", "0.3"), ("/changelog", "0.3"), ("/search", "0.3"),

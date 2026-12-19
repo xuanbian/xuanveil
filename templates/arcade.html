@@ -114,6 +114,11 @@
 .mp-cell.no{border-color:var(--blood);background:rgba(184,39,45,.2)}
 .simon-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:340px;margin:18px auto}.simon-pad{aspect-ratio:1;border:2px solid var(--line);cursor:pointer;transition:.08s;filter:brightness(.55)}.simon-pad:nth-child(1){background:#b8272d;border-radius:100% 8px 8px 8px}.simon-pad:nth-child(2){background:#2e8b7a;border-radius:8px 100% 8px 8px}.simon-pad:nth-child(3){background:#d4a017;border-radius:8px 8px 8px 100%}.simon-pad:nth-child(4){background:#5b6ec9;border-radius:8px 8px 100% 8px}.simon-pad.lit{filter:brightness(1.5);box-shadow:0 0 26px currentColor}.bigger-nums{display:flex;gap:16px;justify-content:center;margin:26px 0}.bigger-num{flex:1;max-width:200px;padding:30px 10px;border:1px solid var(--line);background:var(--bg2);font-family:var(--mono);font-size:clamp(32px,9vw,64px);font-weight:900;color:var(--bone);cursor:pointer}.bigger-num:hover{border-color:var(--gold)}.recall-stage{min-height:180px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;font-size:52px;border:1px dashed var(--line);margin:16px 0}.recall-opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:480px;margin:0 auto}.recall-opt{padding:14px;border:1px solid var(--line);background:var(--bg2);font-size:30px;cursor:pointer}.recall-opt:hover{border-color:var(--gold)}.sum-pool{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:520px;margin:18px auto}.sum-n{padding:14px 18px;border:1px solid var(--line);background:var(--bg2);color:var(--bone);font-family:var(--mono);font-size:22px;cursor:pointer}.sum-n:hover{border-color:var(--gold)}.sum-n.sel{border-color:var(--gold);background:rgba(212,160,23,.2)}.dice{font-size:110px;text-align:center;margin:14px 0;line-height:1}.cd-stage{min-height:220px;border:2px solid var(--line);background:var(--bg2);display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;margin:16px auto;max-width:520px}.cd-time{font-family:var(--mono);font-size:clamp(40px,12vw,80px);font-weight:900;color:var(--gold)}
 @media(max-width:640px){.flip-grid{grid-template-columns:repeat(3,1fr)}.hole-field{gap:6px}.odd-grid{grid-template-columns:repeat(2,1fr)}.guess-opts{grid-template-columns:1fr}.mp-grid{grid-template-columns:repeat(4,1fr)}.recall-opts{grid-template-columns:repeat(4,1fr)}}
+/* 新增4游戏 */
+.pz-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:340px;margin:10px auto}.pz-tile{aspect-ratio:1;border:1px solid var(--line);background:var(--panel);color:var(--bone);font-family:var(--mono);font-size:clamp(24px,7vw,40px);font-weight:900;cursor:pointer;transition:.1s}.pz-tile:hover{border-color:var(--gold);background:var(--panel2)}.pz-tile.blank{background:transparent;border-color:transparent;cursor:default;pointer-events:none}
+.whack-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:420px;margin:0 auto}.whack-hole{aspect-ratio:1;border:2px solid var(--line);border-radius:50%;background:var(--bg2);overflow:hidden;cursor:pointer;position:relative;display:flex;align-items:flex-end;justify-content:center}.whack-mole{font-size:clamp(30px,8vw,52px);transform:translateY(110%);transition:transform .12s}.whack-hole.up .whack-mole{transform:translateY(0)}.whack-hole.hit{background:rgba(76,175,125,.25)}
+.c24-wrap{max-width:520px;margin:0 auto}.c24-cards{display:flex;gap:12px;justify-content:center;margin:20px 0}.c24-card{width:62px;height:88px;border:2px solid var(--line);border-radius:8px;background:var(--panel);display:grid;place-items:center;font-family:var(--serif);font-size:32px;font-weight:900;color:var(--bone)}
+.gm-grid{display:grid;gap:8px;max-width:420px;margin:0 auto}.gm-cell{aspect-ratio:1;border:1px solid var(--line);background:var(--bg2);cursor:pointer;transition:.12s;border-radius:4px}.gm-cell.lit{background:rgba(229,52,61,.75);box-shadow:0 0 18px rgba(229,52,61,.6)}.gm-cell.ok{background:rgba(76,175,125,.6)}.gm-cell.bad{background:rgba(184,39,45,.55)}
 </style>
 {% endblock %}
 {% block content %}
@@ -154,6 +159,10 @@
     <div class="ar-card" data-g="tapfast"><div class="ic">👆</div><h3>极速点击</h3><small>TAP RUSH</small></div>
     <div class="ar-card" data-g="highlow"><div class="ic">📊</div><h3>猜高低</h3><small>HIGH LOW</small></div>
     <div class="ar-card" data-g="oddword"><div class="ic">🔤</div><h3>异类词判定</h3><small>ODD WORD</small></div>
+    <div class="ar-card" data-g="puzzle"><div class="ic">🔳</div><h3>数字华容道</h3><small>SLIDE PUZZLE</small></div>
+    <div class="ar-card" data-g="whack"><div class="ic">🔨</div><h3>异常打地鼠</h3><small>WHACK-A-MOLE</small></div>
+    <div class="ar-card" data-g="calc24"><div class="ic">❓</div><h3>算术24点</h3><small>MAKE 24</small></div>
+    <div class="ar-card" data-g="gridmem"><div class="ic">🔲</div><h3>记忆矩阵</h3><small>GRID MEMORY</small></div>
   </div>
 
   <div class="ar-stage">
@@ -188,14 +197,16 @@
     simon:{name:'西蒙记忆灯',key:'simon'}, bigger:{name:'数字大小',key:'bigger'}, recall:{name:'残像记忆',key:'recall'},
     sumup:{name:'凑数法则',key:'sumup'}, lucky:{name:'命运骰子',key:'lucky'}, countdown:{name:'精准秒表',key:'countdown'},
     memory:{name:'数字闪记',key:'memory'}, rps:{name:'猜拳之王',key:'rps'}, bulls:{name:'公牛母牛',key:'bulls'},
-    tapfast:{name:'极速点击',key:'tapfast'}, highlow:{name:'猜高低',key:'highlow'}, oddword:{name:'异类词判定',key:'oddword'}
+    tapfast:{name:'极速点击',key:'tapfast'}, highlow:{name:'猜高低',key:'highlow'}, oddword:{name:'异类词判定',key:'oddword'},
+    puzzle:{name:'数字华容道',key:'puzzle'}, whack:{name:'异常打地鼠',key:'whack'}, calc24:{name:'算术24点',key:'calc24'}, gridmem:{name:'记忆矩阵',key:'gridmem'}
   };
-  var ICONS={flip:'🃏',realm:'🌐',contain:'🎯',cipher:'🔐',seq:'🧠',quiz:'📋',chain:'🔗',odd:'🔍',type:'⌨️',guess:'🎲',sort:'🗂️',maze:'🌀',stroop:'🎨',calc:'🧮',reflex:'⚡',hang:'🕯️',oddeven:'⚖️',matchpair:'🔠',simon:'🔔',bigger:'📈',recall:'🖼️',sumup:'➕',lucky:'🎲',countdown:'⏱️',memory:'🔢',rps:'✊',bulls:'🐂',tapfast:'👆',highlow:'📊',oddword:'🔤'};
+  var ICONS={flip:'🃏',realm:'🌐',contain:'🎯',cipher:'🔐',seq:'🧠',quiz:'📋',chain:'🔗',odd:'🔍',type:'⌨️',guess:'🎲',sort:'🗂️',maze:'🌀',stroop:'🎨',calc:'🧮',reflex:'⚡',hang:'🕯️',oddeven:'⚖️',matchpair:'🔠',simon:'🔔',bigger:'📈',recall:'🖼️',sumup:'➕',lucky:'🎲',countdown:'⏱️',memory:'🔢',rps:'✊',bulls:'🐂',tapfast:'👆',highlow:'📊',oddword:'🔤',puzzle:'🔳',whack:'🔨',calc24:'❓',gridmem:'🔲'};
   var DESCS={flip:'翻开卡片找出配对',realm:'限时判断档案所属界域',contain:'点击收容逃逸的异常',cipher:'破译加密的档案编号',seq:'记住序列并原样输入',
     quiz:'10 道收容知识选择题',chain:'首尾字接龙，考验词汇',odd:'找出混入的异常档案',type:'限时盲打档案名',guess:'读线索猜档案',sort:'按危险等级快速归档',maze:'方向键走出收容迷宫',
     stroop:'说出字体颜色而非文字',calc:'限时心算加减乘除',reflex:'灯变绿瞬间点击',hang:'逐字猜出档案名',oddeven:'速判数字奇偶',matchpair:'找出相同的符号',
     simon:'跟着记忆灯复述光序列',bigger:'秒选更大的那个数字',recall:'记住闪现的符号再认出它',sumup:'选出相加等于目标的两数',lucky:'押注点数，赌命运骰子',countdown:'在正好整秒时按下停止',
-    memory:'记住闪现数字并原样输入',rps:'与编纂官猜拳比胜负',bulls:'逻辑推理猜出四位密码',tapfast:'10秒内疯狂点击',highlow:'用最少次数猜中数字',oddword:'找出不属于同类的词'};
+    memory:'记住闪现数字并原样输入',rps:'与编纂官猜拳比胜负',bulls:'逻辑推理猜出四位密码',tapfast:'10秒内疯狂点击',highlow:'用最少次数猜中数字',oddword:'找出不属于同类的词',
+    puzzle:'滑动方块复原 3×3 数字阵',whack:'击打随机冒出的异常',calc24:'用四张牌算出 24 点',gridmem:'记住矩阵中亮起的格子'};
   var cur='flip', score=0, timer=null, bestKey='xuanveil:arcbest:';
   function esc(s){return window.XVEscape?window.XVEscape(s):String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];});}
   function toast(m,t){if(window.XVToast)window.XVToast(m,t||'info');}
@@ -919,7 +930,139 @@
     round();
   }
 
-  var STARTERS={flip:gameFlip,realm:gameRealm,contain:gameContain,cipher:gameCipher,seq:gameSeq,quiz:gameQuiz,chain:gameChain,odd:gameOdd,type:gameType,guess:gameGuess,sort:gameSort,maze:gameMaze,stroop:gameStroop,calc:gameCalc,reflex:gameReflex,hang:gameHang,oddeven:gameOddEven,matchpair:gameMatchPair,simon:gameSimon,bigger:gameBigger,recall:gameRecall,sumup:gameSumup,lucky:gameLucky,countdown:gameCountdown,memory:gameMemory,rps:gameRps,bulls:gameBulls,tapfast:gameTapFast,highlow:gameHighLow,oddword:gameOddWord};
+  /* ---------- 31. 数字华容道（3×3 滑块） ---------- */
+  function gamePuzzle(){
+    var solved=[1,2,3,4,5,6,7,8,0], tiles=solved.slice(), moves=0, t0=Date.now();
+    // 随机打乱（保证有解：从已完成态随机走 200 步）
+    function neighbors(i){var r=Math.floor(i/3),c=i%3,a=[];if(r>0)a.push(i-3);if(r<2)a.push(i+3);if(c>0)a.push(i-1);if(c<2)a.push(i+1);return a;}
+    for(var s=0;s<200;s++){var z=tiles.indexOf(0),nb=neighbors(z),pick=nb[Math.floor(Math.random()*nb.length)];tiles[z]=tiles[pick];tiles[pick]=0;}
+    if(tiles.join()===solved.join()){var z2=tiles.indexOf(0),nb2=neighbors(z2);tiles[z2]=tiles[nb2[0]];tiles[nb2[0]]=0;}
+    function isSolved(){return tiles.join()===solved.join();}
+    function draw(){
+      $('hExtra').textContent='步数 '+moves;
+      var html='<div class="pz-grid">';
+      tiles.forEach(function(v,i){html+='<button class="pz-tile'+(v?'':' blank')+'" data-i="'+i+'">'+(v||'')+'</button>';});
+      html+='</div><p style="text-align:center;color:var(--ink-dim);font-size:13px;margin-top:14px">点击空位旁边的方块滑动 · 复原 1-8</p>';
+      $('arBody').innerHTML=html;
+      $('arBody').querySelectorAll('.pz-tile').forEach(function(b){
+        b.onclick=function(){
+          var i=+b.dataset.i,z=tiles.indexOf(0);
+          if(neighbors(z).indexOf(i)<0){toast('只能移动空位旁边的方块','warn');return;}
+          tiles[z]=tiles[i];tiles[i]=0;moves++;
+          if(isSolved()){clearTimer();var sec=Math.max(1,Math.round((Date.now()-t0)/1000));var sc=Math.max(20,300-moves*3-sec*2);setScore(sc);submitScore(sc);$('arBody').innerHTML='<div class="ar-msg" style="text-align:center;padding:50px 10px"><div style="font-size:44px">✅</div><h3>复原成功！</h3><p>步数 '+moves+' · 用时 '+sec+'秒</p><button class="ar-btn" id="arAgain">再来一局</button></div>';$('arAgain').onclick=gamePuzzle;return;}
+          draw();
+        };
+      });
+    }
+    draw();
+  }
+
+  /* ---------- 32. 异常打地鼠 ---------- */
+  function gameWhack(){
+    var total=0,hits=0,miss=0,TIME=20,left=TIME,mole=-1,tick=null,moleTimer=null;
+    setScore(0);$('hExtra').textContent='剩余 '+left+'s';
+    $('arBody').innerHTML='<p style="text-align:center;color:var(--ink-dim);font-size:13px;margin-bottom:14px">点击冒出的异常 👹，别打空！</p><div class="whack-grid" id="whackGrid"></div>';
+    var grid=$('whackGrid');var holes=[];
+    for(var i=0;i<9;i++){var h=document.createElement('button');h.className='whack-hole';h.dataset.i=i;h.innerHTML='<span class="whack-mole">👹</span>';grid.appendChild(h);holes.push(h);}
+    function showMole(){
+      holes.forEach(function(h){h.classList.remove('up');});
+      if(mole>=0){} 
+      mole=Math.floor(Math.random()*9);holes[mole].classList.add('up');
+      moleTimer=setTimeout(showMole,Math.max(420,900-(total/10)*40));
+    }
+    holes.forEach(function(h){h.onclick=function(){
+      var i=+h.dataset.i;
+      if(i===mole){hits++;total+=12;h.classList.remove('up');mole=-1;h.classList.add('hit');setTimeout(function(){h.classList.remove('hit');},150);}
+      else{miss=Math.max(0,miss+1);total=Math.max(0,total-3);}
+      setScore(total);
+    };});
+    showMole();
+    tick=setInterval(function(){
+      left--; $('hExtra').textContent='剩余 '+left+'s';
+      if(left<=0){clearInterval(tick);clearTimeout(moleTimer);holes.forEach(function(h){h.classList.remove('up');});
+        submitScore(total);
+        $('arBody').innerHTML='<div class="ar-msg" style="text-align:center;padding:50px 10px"><div style="font-size:44px">🔨</div><h3>收容完成</h3><p>命中 '+hits+' · 打空 '+miss+' · 得分 '+total+'</p><button class="ar-btn" id="arAgain">再来一局</button></div>';
+        $('arAgain').onclick=gameWhack;
+      }
+    },1000);
+    timer=tick;
+  }
+
+  /* ---------- 33. 算术24点 ---------- */
+  function gameCalc24(){
+    var total=0,round=0,N=8;
+    function makeCards(){
+      // 随机四张牌 1-13，保证有解（用暴力搜索验证）
+      for(var attempt=0;attempt<500;attempt++){
+        var c=[1+Math.floor(Math.random()*13),1+Math.floor(Math.random()*13),1+Math.floor(Math.random()*13),1+Math.floor(Math.random()*13)];
+        if(can24(c))return c;
+      }
+      return [4,6,8,8]; // 已知有解兜底
+    }
+    function can24(a){
+      function rec(x){
+        if(x.length===1)return Math.abs(x[0]-24)<1e-6;
+        for(var i=0;i<x.length;i++)for(var j=0;j<x.length;j++){if(i===j)continue;
+          var rest=[];for(var k=0;k<x.length;k++)if(k!==i&&k!==j)rest.push(x[k]);
+          var p=x[i],q=x[j];
+          var vals=[p+q,p-q,p*q];if(q!==0)vals.push(p/q);
+          for(var v=0;v<vals.length;v++)if(rec(rest.concat([vals[v]])))return true;
+        }
+        return false;
+      }
+      return rec(a.map(Number));
+    }
+    function next(){
+      round++;if(round>N){submitScore(total);$('arBody').innerHTML='<div class="ar-msg" style="text-align:center;padding:50px 10px"><div style="font-size:44px">🧮</div><h3>挑战完成</h3><p>得分 '+total+' / '+(N*20)+'</p><button class="ar-btn" id="arAgain">再来一局</button></div>';$('arAgain').onclick=gameCalc24;return;}
+      var cards=makeCards();$('hExtra').textContent='第 '+(round-1)+' / '+N+' 题';
+      $('arBody').innerHTML='<div class="c24-wrap"><p style="text-align:center;color:var(--ink-dim);font-size:13px">用这四张牌算出 <b style="color:var(--blood-bright)">24</b>（加减乘除，每张用一次）</p><div class="c24-cards" id="c24Cards">'+cards.map(function(v){return '<div class="c24-card">'+v+'</div>';}).join('')+'</div><div style="display:flex;gap:8px;justify-content:center;margin-top:16px"><input id="c24Input" class="xv-input" style="max-width:180px;text-align:center" placeholder="输入算式,如 (1+2)*3" autocomplete="off"><button class="ar-btn" id="c24Go">验算</button></div><p id="c24Msg" style="text-align:center;color:var(--ink-dim);font-size:13px;margin-top:12px;min-height:20px"></p></div>';
+      function check(){
+        var expr=($('c24Input').value||'').trim();
+        if(!expr){$('c24Msg').textContent='请输入算式';return;}
+        if(!/^[0-9+\-*/().\s]+$/.test(expr)){$('c24Msg').textContent='算式含非法字符';return;}
+        var val;try{val=Function('"use strict";return ('+expr+')')();}catch(e){$('c24Msg').textContent='算式无效';return;}
+        // 校验是否用了且仅用了这四张牌（提取数字比对多重集）
+        var used=(expr.match(/\d+/g)||[]).map(Number).sort(function(a,b){return a-b;});
+        var need=cards.slice().sort(function(a,b){return a-b;});
+        if(used.join()!==need.join()){$('c24Msg').textContent='必须每张牌恰好用一次';return;}
+        if(Math.abs(val-24)<1e-6){total+=20;setScore(total);$('c24Msg').textContent='✓ 正确！+20';$('c24Input').disabled=true;$('c24Go').disabled=true;setTimeout(next,800);}
+        else{$('c24Msg').textContent='结果='+(Math.round(val*100)/100)+'，不是 24';}
+      }
+      $('c24Go').onclick=check;
+      $('c24Input').onkeydown=function(e){if(e.key==='Enter')check();};
+    }
+    setScore(0);next();
+  }
+
+  /* ---------- 34. 记忆矩阵 ---------- */
+  function gameGridMem(){
+    var total=0,level=3,t0=Date.now();
+    function round(){
+      var cells=level*level,seq=[],showTime=Math.max(500,1200-level*100);
+      // 本关点亮 level 个格子
+      var idx=shuffle(Array.from({length:cells},function(_,i){return i;})).slice(0,level);
+      $('hExtra').textContent='第 '+level+' 阶 · 记住 '+level+' 格';
+      $('arBody').innerHTML='<p style="text-align:center;color:var(--ink-dim);font-size:13px;margin-bottom:14px">记住亮起的格子顺序，然后按顺序点回去</p><div class="gm-grid" id="gmGrid" style="grid-template-columns:repeat('+level+',1fr)"></div><p id="gmMsg" style="text-align:center;color:var(--ink-dim);font-size:13px;margin-top:12px;min-height:20px">观察中…</p>';
+      var grid=$('gmGrid');var els=[];
+      for(var i=0;i<cells;i++){var d=document.createElement('button');d.className='gm-cell';grid.appendChild(d);els.push(d);}
+      var k=0;
+      var iv=setInterval(function(){
+        if(k>0)els[idx[k-1]].classList.remove('lit');
+        if(k>=idx.length){clearInterval(iv);setTimeout(function(){
+          $('gmMsg').textContent='现在按顺序点击！';var step=0;
+          els.forEach(function(el,i){el.onclick=function(){
+            if(i===idx[step]){el.classList.add('ok');step++;
+              if(step===idx.length){total+=level*10;setScore(total);$('gmMsg').textContent='✓ 正确！进入下一阶';setTimeout(function(){level++;round();},700);}
+            }else{el.classList.add('bad');$('gmMsg').textContent='顺序错了，重新开始本阶';setTimeout(round,800);}
+          };});
+        },300);return;}
+        els[idx[k]].classList.add('lit');k++;
+      },showTime);
+    }
+    setScore(0);round();
+  }
+
+  var STARTERS={flip:gameFlip,realm:gameRealm,contain:gameContain,cipher:gameCipher,seq:gameSeq,quiz:gameQuiz,chain:gameChain,odd:gameOdd,type:gameType,guess:gameGuess,sort:gameSort,maze:gameMaze,stroop:gameStroop,calc:gameCalc,reflex:gameReflex,hang:gameHang,oddeven:gameOddEven,matchpair:gameMatchPair,simon:gameSimon,bigger:gameBigger,recall:gameRecall,sumup:gameSumup,lucky:gameLucky,countdown:gameCountdown,memory:gameMemory,rps:gameRps,bulls:gameBulls,tapfast:gameTapFast,highlow:gameHighLow,oddword:gameOddWord,puzzle:gamePuzzle,whack:gameWhack,calc24:gameCalc24,gridmem:gameGridMem};
   function select(g){
     cur=g;clearTimer();setScore(0);
     document.querySelectorAll('#gameMenu .ar-card').forEach(function(c){c.classList.toggle('sel',c.dataset.g===g);});

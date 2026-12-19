@@ -31,11 +31,9 @@
 <section class="hero hero-image">
   <div class="hero-bg"></div>
   <canvas id="livingEye" class="living-eye-canvas" aria-hidden="true"></canvas>
-  <video id="heroVideo" class="hero-video" autoplay muted loop playsinline poster="/static/images/hero_eye.webp" aria-hidden="true">
+  <video id="heroVideo" class="hero-video" muted loop playsinline preload="metadata" poster="/static/images/hero_eye.webp" aria-hidden="true">
     <source src="/static/media/veil_mist.webm" type="video/webm">
     <source src="/static/media/veil_mist.mp4" type="video/mp4">
-    <source src="/static/video/intro.webm" type="video/webm">
-    <source src="/static/video/intro.mp4" type="video/mp4">
   </video>
   <div class="hero-inner">
     <div class="hero-kicker">PROJECT XUANSHU · 玄枢计划 · EST. ████</div>
@@ -43,8 +41,8 @@
       <span class="glitch red" data-text="玄">玄</span><span class="glitch" data-text="帷">帷</span>
     </h1>
     <div style="font-family:var(--cinzel);letter-spacing:.42em;font-size:clamp(13px,2.4vw,26px);color:var(--ink);margin:22px 0 10px">THE XUAN VEIL</div>
-    <div style="font-family:var(--mono);letter-spacing:.3em;font-size:12px;color:var(--blood)">开 放 异 常 档 案 库　/　OPEN ANOMALY ARCHIVE</div>
-    <p style="max-width:560px;margin:30px auto;color:var(--ink-dim);font-size:15px;line-height:2">
+    <div class="hero-subline" style="font-family:var(--mono);letter-spacing:.3em;font-size:12px;color:var(--blood)">开 放 异 常 档 案 库　/　OPEN ANOMALY ARCHIVE</div>
+    <p class="hero-lead" style="max-width:560px;margin:30px auto;color:var(--ink);font-size:15px;line-height:2">
       三界五层，帷幕相隔。这里是异常的交汇处，也是所有编纂者的笔。<br>
       记录，是唯一的收容。
     </p>
@@ -179,9 +177,9 @@
     <p class="section-sub">这些影像据称是观测员在收容间隙记录下的真实「帷幕投影」。请勿凝视超过十一秒。</p>
     <div class="xv-media-grid">
       <figure class="xv-media-cell xv-media-video">
-        <video autoplay muted loop playsinline poster="/static/media/veil_mist_poster.jpg" aria-label="帷幕动态影像">
-          <source src="/static/media/veil_mist.webm" type="video/webm">
-          <source src="/static/media/veil_mist.mp4" type="video/mp4">
+        <video class="xv-lazy-video" muted loop playsinline preload="none" poster="/static/media/veil_mist_poster.jpg" aria-label="帷幕动态影像">
+          <source data-src="/static/media/veil_mist.webm" type="video/webm">
+          <source data-src="/static/media/veil_mist.mp4" type="video/mp4">
         </video>
         <figcaption>REC · 雾幕投影 / LIVE FEED</figcaption>
       </figure>
@@ -210,4 +208,43 @@
 {% endblock %}
 {% block scripts %}
 <script src="/static/js/living-eye.js"></script>
+<script>
+(function(){
+  // P1 性能优化：移动端降级为海报图，桌面端视频进入视口/空闲时才加载播放
+  var isCoarse = window.matchMedia && window.matchMedia('(pointer:coarse)').matches;
+  var isNarrow = (window.innerWidth||1024) < 760;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var lowData = reduce || (isCoarse && isNarrow);
+
+  function attachSources(v){
+    v.querySelectorAll('source[data-src]').forEach(function(s){ s.src = s.getAttribute('data-src'); });
+    v.load();
+  }
+  function playSafe(v){ try{ var p=v.play(); if(p&&p.catch)p.catch(function(){}); }catch(e){} }
+
+  // 图集视频：懒加载
+  var lazy = document.querySelectorAll('.xv-lazy-video');
+  if ('IntersectionObserver' in window && !lowData){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){ attachSources(en.target); playSafe(en.target); io.unobserve(en.target); }
+      });
+    },{rootMargin:'120px'});
+    lazy.forEach(function(v){ io.observe(v); });
+  } else if(!lowData){
+    lazy.forEach(function(v){ attachSources(v); playSafe(v); });
+  }
+
+  // HERO 视频：低数据设备直接隐藏视频用 poster，桌面端空闲后加载
+  var hero = document.getElementById('heroVideo');
+  if(hero){
+    if(lowData){ hero.removeAttribute('src'); hero.style.display='none'; }
+    else {
+      var start = function(){ attachSources(hero); playSafe(hero); };
+      if('requestIdleCallback' in window) requestIdleCallback(start,{timeout:1200});
+      else setTimeout(start, 600);
+    }
+  }
+})();
+</script>
 {% endblock %}

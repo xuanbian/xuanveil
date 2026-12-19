@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}站点星图 · ATLAS{% endblock %}
+{% block desc %}玄帷全站导航星图 — 一图纵览所有档案、游戏、AI、社交与工具板块，按分类检索，直达任意角落。{% endblock %}
+{% block content %}
+<section>
+  <div class="wrap">
+    <div class="eyebrow">[ ATLAS / 站点星图 ]</div>
+    <h1 class="section-title">纵览<em>帷幕</em>全境</h1>
+    <p class="section-sub">六十余处渗漏点，尽在眼前。按分类检索，点击任意星卡直达。这是玄帷的导航中枢。</p>
+    <div class="divider"></div>
+
+    <div class="atlas-tools">
+      <input id="atlasSearch" class="xv-input" type="search" placeholder="搜索板块 / Search sections…" autocomplete="off" aria-label="搜索板块">
+      <div class="atlas-filters" id="atlasFilters"></div>
+    </div>
+    <div class="atlas-stat" id="atlasStat"></div>
+    <div class="atlas-grid" id="atlasGrid"></div>
+  </div>
+</section>
+<style>
+.atlas-tools{display:flex;flex-direction:column;gap:14px;margin:24px 0 10px}
+.atlas-tools .xv-input{max-width:520px;width:100%;padding:12px 16px;font-size:15px}
+.atlas-filters{display:flex;flex-wrap:wrap;gap:8px}
+.atlas-fchip{padding:7px 14px;border:1px solid var(--line);background:var(--bg2);color:var(--ink-dim);font-family:var(--mono);font-size:12px;cursor:pointer;border-radius:20px;transition:.15s}
+.atlas-fchip:hover{border-color:var(--gold);color:var(--bone)}
+.atlas-fchip.on{background:rgba(229,52,61,.16);border-color:var(--blood-bright);color:var(--blood-bright)}
+.atlas-stat{font-family:var(--mono);font-size:12px;color:var(--ink-dim);margin:6px 0 20px}
+.atlas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:12px}
+.atlas-card{display:flex;flex-direction:column;gap:6px;padding:16px;border:1px solid var(--line);background:var(--panel);text-decoration:none;color:var(--ink);position:relative;overflow:hidden;transition:.18s;min-height:112px}
+.atlas-card:hover{border-color:var(--gold);background:var(--panel2);transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.atlas-card .ac-ic{font-size:26px;line-height:1}
+.atlas-card .ac-name{font-family:var(--serif);font-size:16px;color:var(--bone);font-weight:700}
+.atlas-card .ac-en{font-family:var(--mono);font-size:10px;color:var(--ink-dim);letter-spacing:.08em}
+.atlas-card .ac-desc{font-size:12px;color:var(--ink-dim);line-height:1.5;margin-top:2px;flex:1}
+.atlas-card .ac-cat{position:absolute;top:10px;right:10px;font-family:var(--mono);font-size:9px;padding:2px 7px;border-radius:10px;background:rgba(255,255,255,.05);color:var(--ink-dim)}
+.atlas-card.hide{display:none}
+@media(max-width:640px){.atlas-grid{grid-template-columns:repeat(2,1fr);gap:9px}.atlas-card{padding:12px;min-height:104px}.atlas-card .ac-ic{font-size:22px}.atlas-card .ac-name{font-size:14px}}
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var S=[
+    // 档案与知识
+    {n:'档案库',en:'ARCHIVE',u:'/archive',ic:'🗂️',c:'档案',d:'检索全部异常档案条目'},
+    {n:'实体图鉴',en:'ENTITIES',u:'/entities',ic:'👁️',c:'档案',d:'异常实体、地点与组织'},
+    {n:'世界分区',en:'UNIVERSE',u:'/universe',ic:'🌌',c:'档案',d:'五层帷幕与宇宙分区'},
+    {n:'世界观圣经',en:'LORE',u:'/lore',ic:'📜',c:'档案',d:'设定、历史与深层背景'},
+    {n:'异常词典',en:'LEXICON',u:'/lexicon',ic:'📖',c:'档案',d:'术语与黑话速查'},
+    {n:'收容分级',en:'CLASSIFY',u:'/classification',ic:'🚧',c:'档案',d:'Safe 到 Keter 的分级体系'},
+    {n:'设施档案',en:'FACILITIES',u:'/facilities',ic:'🏛️',c:'档案',d:'收容设施与站点名录'},
+    {n:'编年时间线',en:'TIMELINE',u:'/timeline',ic:'🕰️',c:'档案',d:'按时间轴浏览事件'},
+    {n:'知识图谱',en:'GRAPH',u:'/graph',ic:'🕸️',c:'档案',d:'档案与标签的可视化关系'},
+    {n:'标签云',en:'TAGS',u:'/tags',ic:'🏷️',c:'档案',d:'热门标签一览'},
+    {n:'档案对比器',en:'COMPARE',u:'/compare',ic:'⚖️',c:'档案',d:'并排对比两份档案'},
+    {n:'随机探索',en:'EXPLORE',u:'/explore',ic:'🎲',c:'档案',d:'命运盲抽一份档案'},
+    {n:'每日档案',en:'DAILY',u:'/daily',ic:'📅',c:'档案',d:'今天的精选档案'},
+    {n:'影像长廊',en:'GALLERY',u:'/gallery',ic:'🖼️',c:'档案',d:'原创视觉与视频素材'},
+    // 游戏与娱乐
+    {n:'街机厅',en:'ARCADE',u:'/arcade',ic:'🕹️',c:'游戏',d:'34 款即点即玩小游戏'},
+    {n:'收容判定局',en:'GAME',u:'/game',ic:'🎯',c:'游戏',d:'判定与归档挑战'},
+    {n:'游戏矩阵',en:'GAME2',u:'/game2',ic:'🎮',c:'游戏',d:'更多互动玩法合集'},
+    {n:'夜班收容',en:'NIGHTS',u:'/nights',ic:'🌙',c:'游戏',d:'恐怖氛围互动剧情'},
+    {n:'AI 对辩庭',en:'DUEL',u:'/duel',ic:'⚔️',c:'游戏',d:'与 AI 展开观点辩论'},
+    {n:'互动叙事',en:'SAGA',u:'/saga',ic:'📖',c:'游戏',d:'分支剧情共创'},
+    {n:'剧情工坊',en:'STORY',u:'/story',ic:'✍️',c:'游戏',d:'开放剧情引擎'},
+    {n:'AI 对战场',en:'ARENA',u:'/arena',ic:'🏆',c:'游戏',d:'实时联机对战'},
+    // AI 能力
+    {n:'档案锻造台',en:'FORGE',u:'/forge',ic:'🔥',c:'AI',d:'AI 生成全新档案'},
+    {n:'神谕编纂官',en:'ORACLE',u:'/oracle',ic:'🔮',c:'AI',d:'向 AI 提问帷幕奥秘'},
+    {n:'异常鉴定局',en:'IDENTIFY',u:'/identify',ic:'🔍',c:'AI',d:'AI 识别与鉴定'},
+    {n:'数据实验室',en:'LAB',u:'/lab',ic:'🧪',c:'AI',d:'开放工具与代码实验'},
+    {n:'AI 设置中心',en:'AI SETTINGS',u:'/ai-settings',ic:'⚙️',c:'AI',d:'自选模型与密钥'},
+    // 社交与社区
+    {n:'编纂广场',en:'SQUARE',u:'/square',ic:'🏞️',c:'社交',d:'社区动态与互动'},
+    {n:'社区投稿',en:'COMMUNITY',u:'/community',ic:'📢',c:'社交',d:'浏览全站投稿'},
+    {n:'编纂部',en:'SUBMIT',u:'/submit',ic:'🖋️',c:'社交',d:'投稿你的异常档案'},
+    {n:'排行榜',en:'LEADERBOARD',u:'/leaderboard',ic:'🏅',c:'社交',d:'编纂者积分排名'},
+    {n:'成就徽章',en:'BADGES',u:'/badges',ic:'🎖️',c:'社交',d:'解锁各类成就'},
+    {n:'我的收藏',en:'FAVORITES',u:'/favorites',ic:'⭐',c:'社交',d:'收藏的档案条目'},
+    {n:'通知中心',en:'NOTICES',u:'/notifications',ic:'🔔',c:'社交',d:'站内传讯与提醒'},
+    {n:'搜索',en:'SEARCH',u:'/search',ic:'🔎',c:'社交',d:'全站全文检索'},
+    // 用户与设置
+    {n:'账户设置',en:'SETTINGS',u:'/settings',ic:'👤',c:'用户',d:'个人资料与偏好'},
+    {n:'编辑档案',en:'PROFILE EDIT',u:'/profile/edit',ic:'✎️',c:'用户',d:'打造公开编纂者主页'},
+    {n:'权限设置',en:'PERMISSIONS',u:'/permissions',ic:'🔐',c:'用户',d:'角色与权限矩阵'},
+    {n:'观测台',en:'CONTROL',u:'/control',ic:'📊',c:'用户',d:'实时数据监控后台'},
+    {n:'管理后台',en:'ADMIN',u:'/admin',ic:'🛠️',c:'用户',d:'内容与用户管理'},
+    // 站点
+    {n:'安装 APP',en:'INSTALL',u:'/install',ic:'📲',c:'站点',d:'PWA 与原生应用安装'},
+    {n:'支持玄帷',en:'SUPPORT',u:'/support',ic:'❤️',c:'站点',d:'赞助与充值支持'},
+    {n:'推广计划',en:'PROMOTE',u:'/promote',ic:'📣',c:'站点',d:'帮助传播帷幕'},
+    {n:'更新日志',en:'CHANGELOG',u:'/changelog',ic:'📋',c:'站点',d:'版本迭代记录'},
+    {n:'关于玄帷',en:'ABOUT',u:'/about',ic:'◈',c:'站点',d:'项目介绍与理念'},
+    {n:'致谢名单',en:'CREDITS',u:'/credits',ic:'🙌',c:'站点',d:'贡献者与玄编名录'},
+    {n:'开发者 API',en:'API',u:'/api',ic:'🔌',c:'站点',d:'开放数据与接口文档'},
+    {n:'站点星图',en:'ATLAS',u:'/atlas',ic:'🗺️',c:'站点',d:'你正在这里 · 全站导航中枢'}
+  ];
+  var cats=['全部'].concat(Array.from(new Set(S.map(function(x){return x.c;})))  );
+  var cur='全部',q='';
+  var E=window.XVEscape||function(x){return String(x==null?'':x);};
+  var grid=document.getElementById('atlasGrid'),filters=document.getElementById('atlasFilters'),stat=document.getElementById('atlasStat');
+  filters.innerHTML=cats.map(function(c){return '<button class="atlas-fchip'+(c==='全部'?' on':'')+'" data-c="'+E(c)+'">'+E(c)+'</button>';}).join('');
+  function render(){
+    var n=0;
+    S.forEach(function(x){
+      var okC=(cur==='全部'||x.c===cur);
+      var okQ=!q||(x.n+x.en+x.d).toLowerCase().indexOf(q)>=0;
+      var card=grid.querySelector('[data-u="'+x.u+'"]');
+      if(!card){card=document.createElement('a');card.className='atlas-card';card.href=x.u;card.dataset.u=x.u;
+        card.innerHTML='<span class="ac-cat">'+E(x.c)+'</span><span class="ac-ic">'+E(x.ic)+'</span><span class="ac-name">'+E(x.n)+'</span><span class="ac-en">'+E(x.en)+'</span><span class="ac-desc">'+E(x.d)+'</span>';
+        grid.appendChild(card);}
+      var show=okC&&okQ;card.classList.toggle('hide',!show);if(show)n++;
+    });
+    stat.textContent='显示 '+n+' / '+S.length+' 个板块 · 分类：'+cur;
+  }
+  filters.addEventListener('click',function(e){
+    var b=e.target.closest('.atlas-fchip');if(!b)return;cur=b.dataset.c;
+    filters.querySelectorAll('.atlas-fchip').forEach(function(x){x.classList.toggle('on',x===b);});render();
+  });
+  document.getElementById('atlasSearch').addEventListener('input',function(e){q=e.target.value.trim().toLowerCase();render();});
+  render();
+})();
+</script>
+{% endblock %}

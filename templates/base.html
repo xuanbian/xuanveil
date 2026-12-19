@@ -85,10 +85,12 @@ window.addEventListener('orientationchange',function(){setTimeout(classify,180);
 <link rel="stylesheet" href="/static/css/xv_tokens.css">
 <link rel="stylesheet" href="/static/css/xv_device.css">
 <link rel="stylesheet" href="/static/css/xv_adminmenu.css">
+<link rel="stylesheet" href="/static/css/xv_polish.css">
+<link rel="stylesheet" href="/static/css/xv_admin_light.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23070708'/%3E%3Crect x='10' y='10' width='44' height='44' fill='none' stroke='%23b8272d' stroke-width='2' transform='rotate(45 32 32)'/%3E%3Ctext x='32' y='42' font-size='28' fill='%23e5343d' text-anchor='middle'%3E玄%3C/text%3E%3C/svg%3E">
 {% block head %}{% endblock %}
 </head>
-<body>
+<body{% if request.url.path in ['/admin','/control','/permissions','/settings','/profile/edit','/notifications'] %} class="xv-admin-surface"{% endif %}>
 <a href="#main-content" class="skip-link">跳转到主要内容 / Skip to content</a>
 <div id="readProgress"></div>
 
@@ -100,7 +102,7 @@ window.addEventListener('orientationchange',function(){setTimeout(classify,180);
       <small>THE XUAN VEIL</small>
     </div>
   </a>
-  <button class="menu-toggle" onclick="document.querySelector('.nav').classList.toggle('open')">☰</button>
+  <button class="menu-toggle" aria-label="打开菜单" aria-expanded="false" onclick="var n=document.querySelector('.nav');n.classList.toggle('open');this.setAttribute('aria-expanded',n.classList.contains('open')?'true':'false')">☰</button>
   <nav class="nav">
     <a href="/" class="{% if request.url.path=='/' %}active{% endif %}">序</a>
     <a href="/archive" class="{% if request.url.path.startswith('/archive') %}active{% endif %}">档案</a>
@@ -146,6 +148,7 @@ window.addEventListener('orientationchange',function(){setTimeout(classify,180);
 <div class="subbar">
   <div class="wrap subbar-inner">
     <div class="subbar-links">
+      <a href="/atlas">🗺 站点星图</a>
       <a href="/search">⌕ 全站搜索</a>
       <a href="/tags"># 标签云</a>
       <a href="/classification">◈ 分级体系</a>
@@ -307,5 +310,34 @@ window.addEventListener('orientationchange',function(){setTimeout(classify,180);
 <!-- T0 视觉与交互引擎：转场/显现/视差/磁吸/光标/突脸等，延后加载不阻塞 -->
 <script defer src="/static/js/xv_fx.js"></script>
 {% block scripts %}{% endblock %}
+<!-- 手机端拇指导航：全站固定底栏，拇指可达的高频入口 -->
+<nav class="xv-bottom-nav" aria-label="快捷导航">
+  <a href="/" class="xv-bn-item{% if request.url.path=='/' %} active{% endif %}"><span class="xv-bn-ico">⌂</span><span>首页</span></a>
+  <a href="/archive" class="xv-bn-item{% if request.url.path.startswith('/archive') %} active{% endif %}"><span class="xv-bn-ico">▤</span><span>档案</span></a>
+  <a href="/arcade" class="xv-bn-item{% if request.url.path=='/arcade' or request.url.path=='/game2' or request.url.path=='/game' %} active{% endif %}"><span class="xv-bn-ico">◈</span><span>游戏</span></a>
+  <a href="/square" class="xv-bn-item{% if request.url.path=='/square' or request.url.path=='/community' %} active{% endif %}"><span class="xv-bn-ico">✦</span><span>广场</span></a>
+  <a href="/settings" class="xv-bn-item{% if request.url.path=='/settings' or request.url.path.startswith('/profile') or request.url.path=='/notifications' %} active{% endif %}"><span class="xv-bn-ico">◐</span><span>我的</span></a>
+</nav>
+<script>
+/* 手机端菜单增强：把二级工具栏链接与工具项收进汉堡抽屉，桌面端不动 */
+(function(){
+  if(!window.matchMedia) return;
+  function enhance(){
+    var nav=document.querySelector('.nav'); if(!nav||nav.dataset.mobileEnhanced) return;
+    nav.dataset.mobileEnhanced='1';
+    var sub=document.querySelector('.subbar-links');
+    var wrap=document.createElement('div'); wrap.className='xv-mobile-links';
+    var title=document.createElement('div'); title.className='xv-ml-title'; title.textContent='全部板块 / EXPLORE';
+    wrap.appendChild(title);
+    var grid=document.createElement('div'); grid.className='xv-ml-grid';
+    if(sub){ Array.prototype.forEach.call(sub.querySelectorAll('a'),function(a){
+      var c=a.cloneNode(true); grid.appendChild(c);
+    }); }
+    wrap.appendChild(grid);
+    nav.appendChild(wrap);
+  }
+  if(window.matchMedia('(max-width:900px)').matches) enhance();
+})();
+</script>
 </body>
 </html>

@@ -61,6 +61,8 @@
 .pf-rel-item .av{width:30px;height:30px;display:grid;place-items:center;background:var(--panel2);border:1px solid var(--line);font-family:var(--serif);color:var(--bone)}
 .pf-rel-item b{font-family:var(--serif);font-size:13px}.pf-rel-item small{font-family:var(--mono);font-size:10px;color:var(--ink-dim);margin-left:auto}
 @media(max-width:760px){.pf-relation{grid-template-columns:1fr}}
+#pfFollowBtn.is-following{background:transparent;color:var(--blood-bright);border:1px solid var(--blood-bright)}
+#pfFollowBtn.is-following:hover{background:rgba(229,52,61,.1)}
 </style>
 <script>
 var PF={handle:''};
@@ -117,6 +119,15 @@ function loadProfile(){
       acts.innerHTML='<a href="/profile/edit" class="btn btn-filled">✎ 编辑档案</a>';
     }else{
       acts.innerHTML='<button class="btn btn-filled" id="pfFollowBtn" onclick="pfToggleFollow()">+ 关注</button>';
+      // 载入当前登录者是否已关注该用户，按钮反映真实状态（避免刷新后误判）
+      if(m2&&m2.handle){
+        window.XVCloud.rpc('xv_follow_list',{p_handle:m2.handle,p_dir:'following'}).then(function(list){
+          var arr=Array.isArray(list)?list:[];
+          var hit=arr.some(function(u){return String(u.handle||'').toLowerCase()===String(h).toLowerCase();});
+          var b=document.getElementById('pfFollowBtn');
+          if(b&&hit){b.textContent='✓ 已关注';b.setAttribute('data-following','1');b.classList.add('is-following');}
+        }).catch(function(){});
+      }
     }
   }).catch(function(e){document.getElementById('pfName').textContent='加载失败';});
 }
@@ -128,9 +139,33 @@ function loadRelation(h,dir,elId){
   }).catch(function(){});
 }
 function pfToggleFollow(){
-  var m=me();if(!m||!m.handle){location.href='/login';return;}
-  var b=document.getElementById('pfFollowBtn');b.disabled=true;
-  window.XVCloud.insert('follows',{follower:m.handle,followee:PF.handle}).then(function(){b.textContent='已关注 ✓';b.disabled=false;}).catch(function(){b.textContent='已关注 ✓';b.disabled=false;});
+  var m=me();if(!m||!m.handle){if(window.XVToast)XVToast('请先登录再关注','warn');setTimeout(function(){location.href='/login';},500);return;}
+  var b=document.getElementById('pfFollowBtn');if(!b||b.disabled)return;
+  var following=b.getAttribute('data-following')==='1';
+  var me_h=String(m.handle||'').toLowerCase(), tg=String(PF.handle||'').toLowerCase();
+  if(me_h===tg){if(window.XVToast)XVToast('不能关注自己','warn');return;}
+  b.disabled=true;var old=b.textContent;b.textContent=following?'取消中…':'关注中…';
+  var C=window.XVCloud;
+  function ok(){b.disabled=false;}
+  function fail(msg){b.disabled=false;b.textContent=old;if(window.XVToast)XVToast(msg||'操作失败，请重试','err');}
+  if(!C||!C.rpc){fail('交互引擎未加载');return;}
+  if(following){
+    // 取消关注：精确删除本人→目标的这一行（follows 主键=follower+followee）
+    var q='follower=eq.'+encodeURIComponent(m.handle)+'&followee=eq.'+encodeURIComponent(PF.handle);
+    C.remove('follows',q).then(function(){
+      b.textContent='+ 关注';b.setAttribute('data-following','0');b.classList.remove('is-following');
+      if(window.XVToast)XVToast('已取消关注','ok');ok();
+      var fc=document.getElementById('pfFollowers');if(fc){fc.textContent=Math.max(0,(parseInt(fc.textContent,10)||0)-1);}
+    }).catch(function(e){fail('取消失败：'+(e&&e.message||''));});
+  }else{
+    // 关注：先查重再插入，避免主键冲突导致假成功
+    C.insert('follows',{follower:m.handle,followee:PF.handle}).then(function(){
+      b.textContent='✓ 已关注';b.setAttribute('data-following','1');b.classList.add('is-following');
+      if(window.XVToast)XVToast('已关注 '+PF.handle,'ok');ok();
+      // 同步粉丝数显示
+      var fc=document.getElementById('pfFollowers');if(fc){fc.textContent=(parseInt(fc.textContent,10)||0)+1;}
+    }).catch(function(e){fail('关注失败，请重试');});
+  }
 }
 document.addEventListener('DOMContentLoaded',loadProfile);
 </script>

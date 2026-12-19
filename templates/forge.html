@@ -79,7 +79,10 @@
         <button class="btn btn-filled" id="publishBtn" onclick="publishResult()">⬆ 一键发布到社群 / PUBLISH</button>
         <a href="/submit" class="btn">手动编辑后提交 →</a>
         <button class="btn btn-ghost" onclick="copyResult()">复制全文</button>
+        <button class="btn btn-ghost" id="polishBtn" onclick="aiPolish('polish')">✨ AI 润色</button>
+        <button class="btn btn-ghost" id="continueBtn" onclick="aiPolish('continue')">➕ AI 续写</button>
       </div>
+      <div id="polishOut" style="display:none;margin-top:16px;border-left:3px solid var(--blood-bright);padding:12px 16px;background:rgba(229,52,61,.06);font-family:var(--mono);font-size:13px;line-height:1.9;white-space:pre-wrap;color:var(--ink)"></div>
       <div id="publishMsg" style="margin-top:12px;font-family:var(--mono);font-size:12px;color:var(--blood-bright);display:none"></div>
     </div>
 
@@ -229,6 +232,22 @@ async function publishResult(){
 function copyResult(){
   if(!currentData){XVToast('请先锻造档案','info');return;}
   navigator.clipboard.writeText(currentData.raw||document.getElementById('result').innerText).then(function(){XVToast('已复制到剪贴板','success');});
+}
+async function aiPolish(mode){
+  if(!currentData){XVToast('请先锻造档案再润色','info');return;}
+  var d=currentData;
+  var src=[d.summary,d.desc,d.procedure,d.incident].filter(Boolean).join('\n') || d.raw || '';
+  if(src.length<5){XVToast('正文太短，无法处理','info');return;}
+  var btn=document.getElementById(mode==='polish'?'polishBtn':'continueBtn');
+  var old=btn.textContent; btn.disabled=true; btn.textContent='处理中…';
+  var out=document.getElementById('polishOut');out.style.display='block';out.textContent='◈ AI 正在'+(mode==='polish'?'润色':'续写')+'…';
+  try{
+    var r=await fetch('/api/ai/polish',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:src.slice(0,1500),mode:mode})});
+    var j=await r.json();
+    if(j&&j.ok&&j.data&&j.data.text){out.textContent='【'+(mode==='polish'?'AI 润色':'AI 续写')+'】\n'+j.data.text;XVToast('AI 处理完成','success');}
+    else{out.textContent='处理失败：'+((j&&j.error)||'未知错误');XVToast('AI 处理失败','error');}
+  }catch(e){out.textContent='处理失败：'+e.message;XVToast('网络错误','error');}
+  finally{btn.disabled=false;btn.textContent=old;}
 }
 renderHistory();
 </script>

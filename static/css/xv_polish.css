@@ -1,0 +1,256 @@
+/* =====================================================================
+   玄帷 · 门面精修层 / FACADE POLISH  (署名玄编)
+   目标：暗黑风精修质感——统一导航色彩、收敛视觉噪音、
+        提升 Hero 与工具栏可读性、移动端点状修复。
+   只做覆盖增强，不推翻既有结构；加载顺序置于所有 CSS 之后。
+   ===================================================================== */
+
+/* ---------- 1. 主导航：统一沉稳色彩，去掉花哨 inline 色 ---------- */
+.topbar .nav a{
+  color:var(--ink-dim) !important;
+  font-weight:600;
+  letter-spacing:.02em;
+  transition:color .2s var(--xv-ease, ease);
+}
+.topbar .nav a:hover,
+.topbar .nav a.active{color:var(--bone) !important}
+.topbar .nav a[style*="color"]{color:var(--ink-dim) !important}
+.topbar .nav a:hover[style*="color"],
+.topbar .nav a.active[style*="color"]{color:var(--bone) !important}
+/* 仅品牌核心入口保留血色暗示，其余统一沉稳灰，hover 才点亮 */
+.topbar .nav a.nav-cta{color:#fff !important}
+.topbar .nav a[href="/forge"],
+.topbar .nav a[href="/admin"]{color:var(--blood-bright) !important}
+.topbar .nav a[href="/forge"]:hover,
+.topbar .nav a[href="/admin"]:hover{color:#ff5a63 !important}
+.topbar .nav a:hover{filter:brightness(1.4)}
+
+/* 品牌 LOGO 更精致 */
+.brand-sigil{
+  box-shadow:0 0 0 1px rgba(229,52,61,.25),0 0 18px rgba(229,52,61,.12);
+}
+.brand-txt b{
+  background:linear-gradient(180deg,#f5f0e6,#c9c2b5);
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+
+/* ---------- 2. 二级工具栏：降低密度、提升可读性 ---------- */
+.subbar-links a{
+  font-size:11.5px;
+  letter-spacing:.03em;
+  padding:7px 9px;
+  border-radius:5px;
+  opacity:.85;
+}
+.subbar-links a:hover{
+  opacity:1;
+  background:rgba(229,52,61,.08);
+  color:var(--bone);
+}
+.subbar-user .util-btn{
+  border-radius:6px;
+  font-size:12px;
+  padding:6px 11px;
+}
+
+/* ---------- 3. Hero：手机端可读性修复 ---------- */
+/* 副标题字间距过大导致换行重复——收紧 */
+.hero-en{letter-spacing:.32em !important;line-height:1.6}
+.hero-tag{letter-spacing:.14em !important;line-height:1.7}
+/* 介绍文字在视频背景上更清晰：加柔和暗底 + 文字阴影 */
+.hero-inner .hero-desc,
+.hero-inner .hero-sub,
+.hero-inner p{
+  text-shadow:0 2px 12px rgba(0,0,0,.95),0 0 4px rgba(0,0,0,.9);
+}
+/* 视频降亮度，避免盖住文字 */
+.hero-video{opacity:.4 !important;filter:contrast(1.1) brightness(.7) !important}
+
+.hero-subline{
+  text-shadow:0 2px 10px rgba(0,0,0,.9);
+}
+.hero-lead{
+  text-shadow:0 2px 12px rgba(0,0,0,.98),0 0 6px rgba(0,0,0,.95);
+  font-weight:600;
+}
+@media(max-width:640px){
+  .hero-en{letter-spacing:.18em !important;font-size:clamp(10px,2.6vw,13px) !important}
+  .hero-tag{letter-spacing:.08em !important;font-size:12px !important}
+  .hero-subline{
+    letter-spacing:.12em !important;
+    font-size:10px !important;
+    line-height:1.8 !important;
+    padding:0 8px;
+  }
+  .hero-lead{font-size:13px !important;line-height:1.9 !important;padding:0 12px}
+  .hero-title{font-size:clamp(52px,20vw,96px) !important}
+  .hero-inner{padding:24px 16px !important}
+  /* 手机端 CTA 按钮加大触控区 */
+  .hero-btns .btn,.hero-btns a{
+    min-height:48px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+  }
+}
+
+/* ---------- 4. 全局公告横幅：修复手机端截断/只露一半 ---------- */
+#xvAdSlot,[id*="announce"],[class*="announce"],[id*="banner-top"]{
+  max-width:100%;
+  overflow:hidden;
+}
+@media(max-width:640px){
+  /* 顶部横幅在窄屏调整为不截断的两行或自动高度 */
+  .marquee-wrap,.announce-bar,[id*="announce"]{
+    height:auto !important;
+    min-height:34px;
+    white-space:normal !important;
+  }
+  /* 广告位紧凑化：压缩高度，副文案隐藏，减少首屏占用 */
+  #xvAdSlot{height:auto !important;min-height:0 !important;padding:0 !important}
+  #xvAdSlot .xv-ad-inner{padding:7px 12px !important;gap:8px}
+  #xvAdSlot .xv-ad-txt span{display:none !important}
+  #xvAdSlot .xv-ad-txt b{font-size:12px}
+  /* 工具栏单行可横向滚动，避免换行占高 */
+  .subbar-inner{flex-wrap:nowrap !important;overflow-x:auto;scrollbar-width:none}
+  .subbar-inner::-webkit-scrollbar{display:none}
+  .subbar-user{flex:0 0 auto}
+}
+
+/* ---------- 5. 通用焦点环：键盘可达性统一 ---------- */
+a:focus-visible,button:focus-visible,input:focus-visible,
+select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
+  outline:2px solid var(--blood-bright) !important;
+  outline-offset:2px;
+  border-radius:4px;
+}
+
+/* ---------- 6. 通用卡片/按钮质感 ---------- */
+.btn,.xv-btn{
+  transition:transform .18s var(--xv-ease,ease),box-shadow .18s var(--xv-ease,ease),background .2s;
+}
+.btn:hover,.xv-btn:hover{transform:translateY(-1px)}
+.btn:active,.xv-btn:active{transform:translateY(0)}
+
+/* ---------- 7. 减少动画偏好下收敛所有装饰动效 ---------- */
+@media(prefers-reduced-motion:reduce){
+  .btn,.xv-btn,.nav a,.util-btn{transition:none !important}
+  .btn:hover,.xv-btn:hover{transform:none !important}
+}
+
+/* =====================================================================
+   8. 手机端系统性重构 / MOBILE OVERHAUL
+   目标：把首屏还给内容、拇指可达、减少三层顶部堆叠的窒息感
+   ===================================================================== */
+@media(max-width:640px){
+  /* --- 顶部极简：压缩 LOGO 行 --- */
+  .topbar{height:54px !important;padding:0 12px !important}
+  .brand-sigil{width:38px !important;height:38px !important}
+  .brand-sigil span{font-size:24px !important}
+  .brand-txt b{font-size:16px !important}
+  .brand-txt small{font-size:8px !important;letter-spacing:.2em !important}
+  .menu-toggle{
+    width:44px !important;height:44px !important;
+    font-size:22px !important;
+    display:flex !important;align-items:center;justify-content:center;
+    border:1px solid var(--line) !important;border-radius:8px !important;
+    background:rgba(229,52,61,.06) !important;
+  }
+
+  /* --- 广告位：收成极细一条，不占首屏 --- */
+  #xvAdSlot .xv-ad-inner{
+    padding:4px 10px !important;min-height:0 !important;
+    background:transparent !important;border-width:0 0 1px 0 !important;
+  }
+  #xvAdSlot .xv-ad-tag{font-size:9px !important;padding:2px 6px !important}
+  #xvAdSlot .xv-ad-txt b{font-size:11px !important}
+  #xvAdSlot .xv-ad-cta{padding:3px 8px !important;font-size:10px !important}
+  #xvAdSlot .xv-ad-x{width:26px !important;height:26px !important}
+
+  /* --- 二级工具栏：整行隐藏（工具已收进汉堡抽屉） --- */
+  .subbar{display:none !important}
+
+  /* --- 菜单抽屉：全屏可滚动，分区清晰 --- */
+  .nav.open{
+    position:fixed !important;top:54px !important;left:0 !important;right:0 !important;
+    bottom:auto !important;
+    height:calc(100vh - 54px) !important;max-height:calc(100vh - 54px) !important;
+    flex-wrap:nowrap !important;flex-direction:column !important;align-items:stretch !important;
+    align-content:flex-start !important;
+    overflow-y:auto !important;overflow-x:hidden !important;
+    padding:14px 16px 100px !important;
+    gap:0 !important;background:var(--bg2) !important;
+    -webkit-overflow-scrolling:touch;z-index:1300 !important;
+  }
+  .nav.open a{
+    padding:13px 14px !important;font-size:15px !important;
+    border-bottom:1px solid var(--line) !important;
+    display:flex !important;align-items:center;min-height:48px !important;
+  }
+  .nav.open a::after{display:none !important}
+  /* 抽屉内补充的板块网格 */
+  .xv-mobile-links{margin-top:18px !important}
+  .xv-ml-title{
+    font-family:var(--mono);font-size:11px;letter-spacing:.16em;
+    color:var(--blood-bright);padding:10px 14px 8px;
+  }
+  .xv-ml-grid{
+    display:grid;grid-template-columns:repeat(2,1fr);gap:8px;
+  }
+  .xv-ml-grid a{
+    padding:10px 12px !important;font-size:12px !important;
+    min-height:44px !important;border:1px solid var(--line) !important;
+    border-radius:8px !important;background:var(--panel) !important;
+    justify-content:center !important;text-align:center !important;
+  }
+
+  /* --- 底部拇指导航栏 --- */
+  .xv-bottom-nav{
+    position:fixed;left:0;right:0;bottom:0;z-index:1100;
+    display:flex;align-items:stretch;justify-content:space-around;
+    height:60px;padding-bottom:env(safe-area-inset-bottom,0);
+    background:rgba(13,12,14,.96);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+    box-shadow:0 -6px 24px rgba(0,0,0,.6);
+  }
+  .xv-bn-item{
+    flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:3px;font-size:10px;color:var(--ink-dim);
+    min-height:56px;transition:color .2s;
+  }
+  .xv-bn-ico{font-size:20px;line-height:1}
+  .xv-bn-item.active{color:var(--blood-bright)}
+  .xv-bn-item:active{background:rgba(229,52,61,.08)}
+
+  /* 底栏占位：避免遮挡页脚与最后一行内容 */
+  body{padding-bottom:64px !important}
+
+  /* 悬浮按钮上移，避开底栏 */
+  .audio-dock{bottom:74px !important}
+  .xv-top{bottom:74px !important}
+  .tour-help{bottom:74px !important;left:14px !important}
+  #xvFxBtn{bottom:124px !important;left:14px !important}
+  /* 引导/特效在手机上更小，减少遮挡 */
+  .tour-help{width:34px !important;height:34px !important}
+  #xvFxBtn{width:34px !important;height:34px !important;font-size:15px !important}
+  /* 菜单展开时隐藏悬浮按钮，避免干扰抽屉 */
+  body:has(.nav.open) #xvFxBtn,
+  body:has(.nav.open) .tour-help,
+  body:has(.nav.open) .audio-dock{display:none !important}
+
+  /* --- 游戏厅：单列大卡片改紧凑双列 --- */
+  .ar-grid,.arcade-grid,.game-grid,[class*="arcade-grid"],[class*="game-grid"]{
+    grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:10px !important;
+  }
+  .ar-card{padding:14px 8px !important}
+  .ar-card .ic{font-size:24px !important;margin-bottom:6px !important}
+  .ar-card h3{font-size:14px !important}
+  .ar-card small{font-size:8px !important}
+}
+/* 桌面端隐藏底栏与移动端板块网格 */
+@media(min-width:641px){
+  .xv-bottom-nav{display:none !important}
+  .xv-mobile-links{display:none !important}
+}

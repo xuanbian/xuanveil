@@ -33,15 +33,22 @@
   };
 
   function probe(code) {
-    if (!window.XVCloud || !window.XVCloud.rpc) return Promise.resolve('pass');
-    setCode(code || '');
-    // 用 POST RPC（与 Worker 门禁方法一致），确保 401 能被正确识别
-    return window.XVCloud.rpc('xv_admin_overview', {})
-      .then(function () { return 'pass'; })
-      .catch(function (err) {
-        var st = err && (err.status || (err.data && err.data.status));
-        return st === 401 ? 'deny' : 'pass';
-      });
+    // P2：无口令直接判定未解锁，绝不在未解锁时发探测请求（避免无谓 401 与暴露 Supabase 端点）
+    if (!code) { clearCode(); return Promise.resolve('deny'); }
+    if (!window.XVCloud || !window.XVCloud.rpc) { setCode(code); return Promise.resolve('pass'); }
+    setCode(code);
+    // 仅走同源代理，禁止直连回退暴露真实 Supabase URL
+    var url = '/api/sb/rpc/xv_admin_overview';
+    var c = code;
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': (window.XVCloud.cfg && window.XVCloud.cfg.anon) || '', 'X-AV-Code': c },
+      body: '{}', cache: 'no-store'
+    }).then(function (r) {
+      if (r.status === 401) return 'deny';
+      if (r.ok) return 'pass';
+      return 'deny';
+    }).catch(function () { return 'pass'; });
   }
 
   var style = document.createElement('style');

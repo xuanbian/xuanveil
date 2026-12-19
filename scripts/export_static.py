@@ -14,7 +14,7 @@ OUT = os.path.join(BASE, "cloudflare")
 SRC_STATIC = os.path.join(BASE, "static")
 sys.path.insert(0, BASE)
 
-PAGES = ["/", "/archive", "/entities", "/universe", "/lore", "/graph", "/timeline",
+PAGES = ["/", "/archive", "/entities", "/universe", "/lore", "/graph", "/timeline", "/atlas",
          "/forge", "/oracle", "/community", "/api", "/search", "/tags", "/daily",
          "/explore", "/leaderboard", "/badges", "/login", "/register", "/about", "/credits", "/game",
          "/classification", "/lexicon", "/facilities", "/compare", "/changelog",

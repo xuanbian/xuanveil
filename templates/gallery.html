@@ -18,9 +18,9 @@
     <h2 class="section-title">雾幕<em>实时影像</em></h2>
     <div class="divider"></div>
     <div class="gal-feature reveal">
-      <video autoplay muted loop playsinline controls poster="/static/media/veil_mist_poster.jpg">
-        <source src="/static/media/veil_mist.webm" type="video/webm">
-        <source src="/static/media/veil_mist.mp4" type="video/mp4">
+      <video class="xv-lazy-video" muted loop playsinline controls preload="none" poster="/static/media/veil_mist_poster.jpg">
+        <source data-src="/static/media/veil_mist.webm" type="video/webm">
+        <source data-src="/static/media/veil_mist.mp4" type="video/mp4">
         你的浏览器不支持视频播放。
       </video>
       <div class="gal-feature-cap">
@@ -36,13 +36,13 @@
 <section style="background:var(--bg2);border-top:1px solid var(--line);border-bottom:1px solid var(--line)">
   <div class="wrap">
     <div class="eyebrow">[ STILLS / 静态影像 ]</div>
-    <h2 class="section-title">封存的<em>十帧记忆</em></h2>
+    <h2 class="section-title">封存的<em>十六帧记忆</em></h2>
     <p class="section-sub">点击任意影像可放大查看。每一帧都对应一段被收容的记忆。</p>
     <div class="divider"></div>
     <div class="gal-grid" id="galGrid">
       {% for p in photos %}
       <figure class="gal-cell reveal" data-i="{{ loop.index0 }}" onclick="galOpen({{ loop.index0 }})" tabindex="0" onkeydown="if(event.key==='Enter')galOpen({{ loop.index0 }})">
-        <img loading="lazy" src="/static/media/{{ p.file }}" alt="{{ p.cn }}">
+        <img loading="lazy" src="/static/{{ p.dir or 'media' }}/{{ p.file }}" alt="{{ p.cn }}">
         <figcaption><span class="gal-cell-code">{{ '%02d'|format(loop.index) }}</span><b>{{ p.cn }}</b><small>{{ p.en }}</small></figcaption>
       </figure>
       {% endfor %}
@@ -104,8 +104,17 @@ var GAL={{ photos|tojson }};var galCur=0;
 function galOpen(i){galCur=i;galRender();document.getElementById('galLightbox').classList.add('open');document.body.style.overflow='hidden';try{XVTrack&&XVTrack.event('gallery_open',GAL[i].cn)}catch(e){}}
 function galClose(){document.getElementById('galLightbox').classList.remove('open');document.body.style.overflow='';}
 function galStep(d){galCur=(galCur+d+GAL.length)%GAL.length;galRender();}
-function galRender(){var p=GAL[galCur];document.getElementById('galLbImg').src='/static/media/'+p.file;document.getElementById('galLbTitle').textContent=p.cn+' · '+p.en;document.getElementById('galLbNote').textContent=p.note;document.getElementById('galLbCount').textContent=(galCur+1)+' / '+GAL.length;}
+function galRender(){var p=GAL[galCur];document.getElementById('galLbImg').src='/static/'+(p.dir||'media')+'/'+p.file;document.getElementById('galLbTitle').textContent=p.cn+' · '+p.en;document.getElementById('galLbNote').textContent=p.note;document.getElementById('galLbCount').textContent=(galCur+1)+' / '+GAL.length;}
 document.addEventListener('keydown',function(e){if(!document.getElementById('galLightbox').classList.contains('open'))return;if(e.key==='Escape')galClose();if(e.key==='ArrowLeft')galStep(-1);if(e.key==='ArrowRight')galStep(1);});
 try{XVScare&&null}catch(e){}
+// P1：图集视频懒加载（进视口才播放，低数据设备用海报）
+(function(){
+  var v=document.querySelector('.xv-lazy-video');if(!v)return;
+  var lowData=(window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches)||((window.matchMedia&&window.matchMedia('(pointer:coarse)').matches)&&(window.innerWidth||1024)<760);
+  function attach(){v.querySelectorAll('source[data-src]').forEach(function(s){s.src=s.getAttribute('data-src')});v.load();try{var p=v.play();if(p&&p.catch)p.catch(function(){})}catch(e){}}
+  if(lowData)return;
+  if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){attach();io.unobserve(en.target)}})},{rootMargin:'120px'});io.observe(v);}
+  else attach();
+})();
 </script>
 {% endblock %}

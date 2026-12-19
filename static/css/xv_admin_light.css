@@ -1,0 +1,210 @@
+/* =====================================================================
+   玄帷 · 后台明亮皮肤 / ADMIN LIGHT SURFACE  (署名玄编)
+   双轨视觉：后台页(settings/permissions/admin/profile/notifications)
+   采用明亮 shadcn 质感；内容页维持暗黑档案风，互不影响。
+   作用域：仅 body.xv-admin-surface，变量覆盖驱动整页转亮。
+   ===================================================================== */
+
+body.xv-admin-surface{
+  /* 语义色：明亮中性底 + 克制的品牌红 */
+  --bg:#f6f7f9;
+  --bg2:#ffffff;
+  --panel:#ffffff;
+  --panel2:#f4f4f5;
+  --ink:#27272a;
+  --ink-dim:#71717a;
+  --bone:#18181b;
+  --line:#e4e4e7;
+  --blood:#dc2626;
+  --blood-bright:#e11d48;
+  --gold:#b45309;
+  /* token 语义同步 */
+  --xv-bg:var(--bg);
+  --xv-surface:var(--panel);
+  --xv-surface-2:var(--panel2);
+  --xv-fg:var(--bone);
+  --xv-fg-muted:var(--ink-dim);
+  --xv-primary:var(--blood-bright);
+  --xv-border:var(--line);
+  --xv-ring:var(--blood-bright);
+  --xv-shadow-sm:0 1px 2px rgba(24,24,27,.06);
+  --xv-shadow:0 4px 16px rgba(24,24,27,.08);
+  --xv-shadow-lg:0 12px 32px rgba(24,24,27,.12);
+
+  background:var(--bg);
+  color:var(--ink);
+}
+
+/* 关闭暗黑噪点/扫描线覆盖层，避免明亮底显脏 */
+body.xv-admin-surface::before,
+body.xv-admin-surface::after{display:none !important}
+
+/* 明亮底上隐藏暗黑氛围层（血色雾/暗角/光晕光标），否则透出灰块与圆形分界线 */
+body.xv-admin-surface .xv-cursor-glow,
+body.xv-admin-surface .xv-cursor-dot,
+body.xv-admin-surface #xvBloodHaze,
+body.xv-admin-surface #xvVig{display:none !important}
+
+/* ---------- 顶部导航：白底细边、深色字 ---------- */
+body.xv-admin-surface .topbar{
+  background:#ffffff !important;
+  border-bottom:1px solid var(--line);
+  box-shadow:0 1px 3px rgba(24,24,27,.04);
+}
+body.xv-admin-surface .brand-txt b{
+  background:none !important;
+  -webkit-text-fill-color:var(--bone) !important;
+  color:var(--bone) !important;
+}
+body.xv-admin-surface .brand-sigil{
+  box-shadow:none !important;
+  border-color:var(--blood);
+}
+body.xv-admin-surface .topbar .nav a{color:var(--ink-dim) !important}
+body.xv-admin-surface .topbar .nav a:hover,
+body.xv-admin-surface .topbar .nav a.active{color:var(--bone) !important}
+body.xv-admin-surface .topbar .nav a[href="/forge"],
+body.xv-admin-surface .topbar .nav a[href="/admin"]{color:var(--blood-bright) !important}
+body.xv-admin-surface .nav-cta{
+  background:var(--blood-bright) !important;color:#fff !important;
+}
+
+/* ---------- 二级工具栏：浅灰底 ---------- */
+body.xv-admin-surface .subbar{
+  background:#fafafa !important;
+  border-bottom:1px solid var(--line);
+}
+body.xv-admin-surface .subbar-links a{color:var(--ink-dim)}
+body.xv-admin-surface .subbar-links a:hover{color:var(--bone);background:rgba(225,29,72,.06)}
+body.xv-admin-surface .util-btn{
+  background:#fff !important;color:var(--ink) !important;
+  border:1px solid var(--line) !important;
+}
+
+/* ---------- 通用卡片：白底、圆角、柔和阴影 ---------- */
+body.xv-admin-surface .card,
+body.xv-admin-surface .panel,
+body.xv-admin-surface [class*="card"],
+body.xv-admin-surface .xv-card{
+  background:#fff !important;
+  border:1px solid var(--line) !important;
+  border-radius:12px !important;
+  box-shadow:var(--xv-shadow-sm) !important;
+}
+
+/* ---------- 表单控件：白底、清晰边框、focus 环 ---------- */
+body.xv-admin-surface input,
+body.xv-admin-surface select,
+body.xv-admin-surface textarea{
+  background:#fff !important;
+  color:var(--bone) !important;
+  border:1px solid #d4d4d8 !important;
+  border-radius:8px !important;
+  transition:border-color .2s,box-shadow .2s;
+}
+body.xv-admin-surface input:focus,
+body.xv-admin-surface select:focus,
+body.xv-admin-surface textarea:focus{
+  border-color:var(--blood-bright) !important;
+  box-shadow:0 0 0 3px rgba(225,29,72,.12) !important;
+  outline:none !important;
+}
+body.xv-admin-surface input::placeholder,
+body.xv-admin-surface textarea::placeholder{color:#a1a1aa}
+
+/* ---------- 按钮：shadcn 质感 ---------- */
+body.xv-admin-surface .btn,
+body.xv-admin-surface .xv-btn{
+  border-radius:8px !important;
+  font-weight:600 !important;
+  box-shadow:none !important;
+}
+body.xv-admin-surface .btn-filled{
+  background:var(--blood-bright) !important;
+  color:#fff !important;
+  border:1px solid var(--blood-bright) !important;
+}
+body.xv-admin-surface .btn-filled:hover{background:#be123c !important}
+
+/* ---------- 表格：清晰行分隔、斑马纹 ---------- */
+body.xv-admin-surface table{
+  background:#fff !important;
+  border-collapse:separate !important;
+  border-spacing:0;
+  border:1px solid var(--line) !important;
+  border-radius:10px !important;
+  overflow:hidden;
+}
+body.xv-admin-surface th{
+  background:#fafafa !important;
+  color:var(--ink) !important;
+  font-weight:700 !important;
+  border-bottom:1px solid var(--line) !important;
+}
+body.xv-admin-surface td{
+  border-bottom:1px solid #f0f0f2 !important;
+  color:var(--ink) !important;
+}
+body.xv-admin-surface tbody tr:nth-child(even){background:#fcfcfd !important}
+body.xv-admin-surface tbody tr:hover{background:rgba(225,29,72,.035) !important}
+
+/* ---------- 标签/徽章 ---------- */
+body.xv-admin-surface [class*="badge"],
+body.xv-admin-surface [class*="tag"]{
+  border-radius:6px !important;
+}
+
+/* ---------- 管理下拉菜单：明亮适配 ---------- */
+body.xv-admin-surface .xv-am-drop{
+  background:#fff !important;
+  border:1px solid var(--line) !important;
+  box-shadow:var(--xv-shadow-lg) !important;
+}
+body.xv-admin-surface .xv-am-drop a{color:var(--ink) !important}
+body.xv-admin-surface .xv-am-drop a:hover{background:rgba(225,29,72,.06) !important}
+body.xv-admin-surface .xv-am-head{color:var(--ink) !important;border-bottom-color:var(--line) !important}
+
+/* ---------- 主题面板：明亮适配 ---------- */
+body.xv-admin-surface .theme-panel{
+  background:#fff !important;
+  border:1px solid var(--line) !important;
+  box-shadow:var(--xv-shadow-lg) !important;
+}
+body.xv-admin-surface .theme-opt{color:var(--ink) !important}
+body.xv-admin-surface .theme-opt:hover{background:rgba(225,29,72,.06) !important}
+
+/* ---------- 标题区：更清晰的字重层次 ---------- */
+body.xv-admin-surface h1,
+body.xv-admin-surface h2,
+body.xv-admin-surface h3,
+body.xv-admin-surface .section-title{
+  color:var(--bone) !important;
+  letter-spacing:.01em !important;
+}
+body.xv-admin-surface .eyebrow,
+body.xv-admin-surface [class*="kicker"]{color:var(--blood-bright) !important}
+
+/* ---------- 页脚：浅色 ---------- */
+body.xv-admin-surface footer{
+  background:#fff !important;
+  border-top:1px solid var(--line) !important;
+  color:var(--ink-dim) !important;
+}
+body.xv-admin-surface footer b,
+body.xv-admin-surface .footer-brand .brand-txt b{color:var(--bone) !important}
+
+/* ---------- 滚动条：明亮 ---------- */
+body.xv-admin-surface ::-webkit-scrollbar-track{background:var(--bg)}
+body.xv-admin-surface ::-webkit-scrollbar-thumb{background:#c4c4c8;border:2px solid var(--bg)}
+
+/* ---------- 门禁弹窗：保持暗黑安全锁质感（内联样式，无需覆盖） ---------- */
+
+/* ---------- 手机端底栏：明亮适配 ---------- */
+@media(max-width:640px){
+  body.xv-admin-surface .xv-bottom-nav{
+    background:rgba(255,255,255,.96) !important;
+    border-top-color:var(--line) !important;
+  }
+  body.xv-admin-surface .xv-bn-item{color:var(--ink-dim)}
+  body.xv-admin-surface .xv-bn-item.active{color:var(--blood-bright)}
+}
