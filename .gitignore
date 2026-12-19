@@ -9,3 +9,4 @@ app/_ai_config.py
 cloudflare/
 .wrangler/
 node_modules/
+.preview/
